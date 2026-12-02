@@ -36,7 +36,7 @@ The app compares the file's header with the PayPal statement header in `SPEC.md`
 
 Header: the file name, the date range of its rows, and the number of rows with data ("Nov 1 to Nov 30, 2026 · 112 rows"). A link: "Choose a different file".
 
-Three counts, each with "Show them" to list the rows:
+Three counts, each with "Show them" to list the rows in a table under the counts ("Hide them" closes it). New payments and duplicates show date, payer, description or Transaction ID, and amount. Rows that are not money in show the row number in the file, the description and the amount. Bank Name, Bank Account and Balance are never shown, and nothing of those rows is stored.
 
 | Count        | Label                       | Text under it                                                                 |
 | ------------ | --------------------------- | ----------------------------------------------------------------------------- |

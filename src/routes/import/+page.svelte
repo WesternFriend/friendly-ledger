@@ -10,7 +10,12 @@
 	} from '#lib/db/import.ts';
 	import { appSql } from '#lib/db/sql.ts';
 	import { refreshTodo } from '#lib/todo.svelte.ts';
-	import { closedMonthNotice, formatDate, type ImportPlan } from '#lib/domain/import-plan.ts';
+	import {
+		closedMonthNotice,
+		formatAmount,
+		formatDate,
+		type ImportPlan
+	} from '#lib/domain/import-plan.ts';
 	import { formatCents } from '#lib/domain/money.ts';
 
 	// docs/screens/import.md. Nothing is saved until "Import".
@@ -27,6 +32,8 @@
 	let busy = $state(false);
 	let error = $state('');
 	let message = $state('');
+	/** Which of the three preview counts has its rows listed. */
+	let shown = $state<'new' | 'duplicates' | 'not-money-in' | null>(null);
 	let undoTarget = $state<ImportSummary | null>(null);
 	let undoDialog = $state<HTMLDialogElement>();
 	let fileInput = $state<HTMLInputElement>();
@@ -71,6 +78,7 @@
 		message = '';
 		try {
 			const prepared = await prepareImport(appSql, await file.text());
+			shown = null;
 			if (prepared.ok) step = { name: 'preview', fileName: file.name, plan: prepared.plan };
 			else if (prepared.looksLikeStatement) {
 				step = { name: 'missing-columns', columns: prepared.missingColumns };
@@ -119,6 +127,10 @@
 		} finally {
 			busy = false;
 		}
+	}
+
+	function toggle(list: 'new' | 'duplicates' | 'not-money-in') {
+		shown = shown === list ? null : list;
 	}
 
 	function range(from: string | null, to: string | null): string {
@@ -229,11 +241,45 @@
 						? 'Nothing new in this file.'
 						: `Will be added to the ${taxYears(plan)} records.`}
 				</dd>
+				{#if newCount > 0}
+					<dd>
+						<button
+							type="button"
+							class="link"
+							aria-expanded={shown === 'new'}
+							aria-controls="preview-rows"
+							onclick={() => {
+								toggle('new');
+							}}
+						>
+							{shown === 'new' ? 'Hide them' : 'Show them'}<span class="visually-hidden">
+								: new payments
+							</span>
+						</button>
+					</dd>
+				{/if}
 			</div>
 			<div>
 				<dt>Already imported, skipped</dt>
 				<dd class="big">{plan.duplicates.length}</dd>
 				<dd class="muted">Same PayPal Transaction ID as an earlier import.</dd>
+				{#if plan.duplicates.length > 0}
+					<dd>
+						<button
+							type="button"
+							class="link"
+							aria-expanded={shown === 'duplicates'}
+							aria-controls="preview-rows"
+							onclick={() => {
+								toggle('duplicates');
+							}}
+						>
+							{shown === 'duplicates' ? 'Hide them' : 'Show them'}<span class="visually-hidden">
+								: payments already imported
+							</span>
+						</button>
+					</dd>
+				{/if}
 			</div>
 			<div>
 				<dt>Not money in, skipped</dt>
@@ -242,8 +288,93 @@
 					Transfers to the bank and PayPal holds.
 					{plan.notMoneyIn.map((entry) => `${entry.description} (${entry.count})`).join(', ')}
 				</dd>
+				{#if plan.notMoneyInRows.length > 0}
+					<dd>
+						<button
+							type="button"
+							class="link"
+							aria-expanded={shown === 'not-money-in'}
+							aria-controls="preview-rows"
+							onclick={() => {
+								toggle('not-money-in');
+							}}
+						>
+							{shown === 'not-money-in' ? 'Hide them' : 'Show them'}<span class="visually-hidden">
+								: rows that are not money in
+							</span>
+						</button>
+					</dd>
+				{/if}
 			</div>
 		</dl>
+
+		<div id="preview-rows" class="rows">
+			{#if shown === 'new'}
+				<table class="list">
+					<caption>New payments</caption>
+					<thead>
+						<tr>
+							<th scope="col">Date</th>
+							<th scope="col">Payer</th>
+							<th scope="col">PayPal description</th>
+							<th scope="col" class="amount">Amount</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each plan.payments as { payment } (payment.rowNumber)}
+							<tr>
+								<td>{formatDate(payment.dateLocal)}</td>
+								<td>{payment.payerName ?? payment.payerEmail ?? 'No name'}</td>
+								<td>{payment.description}</td>
+								<td class="amount">{formatAmount(payment.grossCents, payment.currency)}</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			{:else if shown === 'duplicates'}
+				<table class="list">
+					<caption>Already imported, skipped</caption>
+					<thead>
+						<tr>
+							<th scope="col">Date</th>
+							<th scope="col">Payer</th>
+							<th scope="col">PayPal Transaction ID</th>
+							<th scope="col" class="amount">Amount</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each plan.duplicates as payment (payment.rowNumber)}
+							<tr>
+								<td>{formatDate(payment.dateLocal)}</td>
+								<td>{payment.payerName ?? payment.payerEmail ?? 'No name'}</td>
+								<td>{payment.transactionId ?? 'None'}</td>
+								<td class="amount">{formatAmount(payment.grossCents, payment.currency)}</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			{:else if shown === 'not-money-in'}
+				<table class="list">
+					<caption>Not money in, skipped</caption>
+					<thead>
+						<tr>
+							<th scope="col">Row in the file</th>
+							<th scope="col">PayPal description</th>
+							<th scope="col" class="amount">Amount</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each plan.notMoneyInRows as row (row.rowNumber)}
+							<tr>
+								<td>{row.rowNumber}</td>
+								<td>{row.description}</td>
+								<td class="amount">{formatAmount(row.grossCents, row.currency)}</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			{/if}
+		</div>
 
 		{#each plan.closedMonths as entry (entry.month)}
 			<p class="notice warn">{closedMonthNotice(entry)}</p>
@@ -495,6 +626,12 @@
 
 	dd {
 		margin: 0;
+	}
+
+	.rows caption {
+		text-align: start;
+		font-weight: 600;
+		padding: 12px 0 4px;
 	}
 
 	.big {

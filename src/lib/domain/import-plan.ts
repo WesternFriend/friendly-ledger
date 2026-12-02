@@ -157,6 +157,13 @@ export interface ImportPlan {
 	/** Rows dated in a closed month. They are not imported (examples A12a). */
 	closedMonths: { month: string; count: number }[];
 	notMoneyIn: { description: string; count: number }[];
+	/** The same rows one by one, in file order, for "Show them". Never stored. */
+	notMoneyInRows: {
+		rowNumber: number;
+		description: string;
+		currency: string;
+		grossCents: number;
+	}[];
 	/** Description values not in the list, with a positive amount. Stored as needs decision. */
 	unknownTypes: { description: string; count: number }[];
 	unknownNegative: { rowNumber: number; description: string; grossCents: number }[];
@@ -193,6 +200,12 @@ export function monthName(isoDate: string): string {
 export function formatDate(isoDate: string): string {
 	const [year = '', , day = ''] = isoDate.split('-');
 	return `${monthName(isoDate).slice(0, 3)} ${Number(day)}, ${year}`;
+}
+
+/** "$54.10" for US dollars, and "50.00 EUR" for any other currency. */
+export function formatAmount(cents: number, currency: string): string {
+	const dollars = formatCents(cents);
+	return currency === 'USD' ? dollars : `${dollars.replace('$', '')} ${currency}`;
 }
 
 function countBy(values: readonly string[]): { description: string; count: number }[] {
@@ -399,6 +412,18 @@ export function planImport(rows: readonly RowOutcome[], context: ImportContext):
 			.sort((a, b) => a.month.localeCompare(b.month)),
 		notMoneyIn: countBy(
 			rows.flatMap((row) => (row.kind === 'not_money_in' ? [row.description] : []))
+		),
+		notMoneyInRows: rows.flatMap((row) =>
+			row.kind === 'not_money_in'
+				? [
+						{
+							rowNumber: row.rowNumber,
+							description: row.description,
+							currency: row.currency,
+							grossCents: row.grossCents
+						}
+					]
+				: []
 		),
 		unknownTypes: countBy(
 			fresh.flatMap((row) => (row.role === 'unknown' ? [row.payment.description] : []))

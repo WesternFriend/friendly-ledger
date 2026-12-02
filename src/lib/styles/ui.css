@@ -143,3 +143,14 @@ dialog::backdrop {
 	clip-path: inset(50%);
 	white-space: nowrap;
 }
+
+/* A button that reads as a link, for small actions inside text. */
+button.link {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--accent-text);
+	font: inherit;
+	text-decoration: underline;
+	cursor: pointer;
+}

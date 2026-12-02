@@ -5,6 +5,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
 	closedMonthNotice,
+	formatAmount,
 	formatDate,
 	planImport,
 	suggestRefund,
@@ -159,6 +160,24 @@ describe('duplicates (examples A5, A7)', () => {
 
 	it('counts what is not imported, by reason', () => {
 		expect(first.notMoneyIn.map((entry) => entry.count).reduce((a, b) => a + b, 0)).toBe(6);
+		expect(first.notMoneyInRows).toHaveLength(6);
+		expect(first.notMoneyInRows.slice(0, 3)).toEqual([
+			{ rowNumber: 11, description: 'General Withdrawal', currency: 'USD', grossCents: -150_000 },
+			{
+				rowNumber: 18,
+				description: 'General Currency Conversion',
+				currency: 'EUR',
+				grossCents: -4851
+			},
+			{
+				rowNumber: 19,
+				description: 'General Currency Conversion',
+				currency: 'USD',
+				grossCents: 5410
+			}
+		]);
+		expect(formatAmount(-4851, 'EUR')).toBe('-48.51 EUR');
+		expect(formatAmount(5410, 'USD')).toBe('$54.10');
 		expect(first.unknownTypes).toEqual([{ description: 'Mystery Credit', count: 1 }]);
 		expect(first.unknownNegative).toMatchObject([{ description: 'Fee Adjustment' }]);
 		expect(first.unreadable).toEqual([]);
