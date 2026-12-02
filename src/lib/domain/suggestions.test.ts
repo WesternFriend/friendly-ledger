@@ -406,7 +406,15 @@ describe('one-time payment (SPEC 5.1 step 3)', () => {
 
 	it('B8a: an organization at a subscription price still needs a decision', () => {
 		const result = suggestSplit(payment({ grossCents: 9000, donorType: 'organization' }), RULES);
-		expect(result.code).toBe('one_time_at_subscription_price');
+		// As in B7: no lines, and nothing about the organization added to the reason.
+		expect(result).toEqual({
+			status: 'needs_decision',
+			code: 'one_time_at_subscription_price',
+			reason:
+				'$90.00 is also the Patron Subscription - Print price. Check whether this is a contribution or a subscription.',
+			planId: null,
+			lines: []
+		});
 	});
 
 	it('a donor the editor confirmed as a person is not asked about again', () => {
@@ -525,9 +533,30 @@ describe('other payments', () => {
 		[{ grossCents: 3, feeCents: -1, convertedUsdCents: 1 }, 2],
 		[{ grossCents: 5000, feeCents: -149, convertedUsdCents: null }, null],
 		// A fee as large as the payment leaves nothing to divide by.
-		[{ grossCents: 100, feeCents: -100, convertedUsdCents: 0 }, null]
+		[{ grossCents: 100, feeCents: -100, convertedUsdCents: 0 }, null],
+		// The largest whole number a double holds stays exact.
+		[
+			{ grossCents: 20_394_401, feeCents: -20_394_400, convertedUsdCents: 441_650_591 },
+			Number.MAX_SAFE_INTEGER
+		]
 	])('usdGrossCents(%j) is %j', (input, expected) => {
 		expect(usdGrossCents(input)).toBe(expected);
+	});
+
+	it('C5: a refund in another currency adds up to its share of the original dollars', () => {
+		const original = { currency: 'EUR', grossCents: 5000, feeCents: -149, convertedUsdCents: 5410 };
+		const refund = { currency: 'EUR', feeCents: 149, convertedUsdCents: null };
+		expect(splitTotalCents({ ...refund, grossCents: -5000, refundOf: original })).toBe(-5576);
+		expect(splitTotalCents({ ...refund, grossCents: -2000, refundOf: original })).toBe(-2230);
+		// No dollar amount for the original, or no original: nothing to add up to yet.
+		expect(
+			splitTotalCents({
+				...refund,
+				grossCents: -5000,
+				refundOf: { ...original, convertedUsdCents: null }
+			})
+		).toBeNull();
+		expect(splitTotalCents({ ...refund, grossCents: -5000, refundOf: null })).toBeNull();
 	});
 
 	it('a payment in US dollars splits its own gross amount', () => {

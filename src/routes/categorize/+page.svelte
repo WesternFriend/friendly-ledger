@@ -480,9 +480,9 @@
 			</select>
 		</label>
 		<p class="muted">
-			Only this payment moves. The payer's email stays with the donor it has now, so later payments
-			from that email still go to that donor. If the payment is not confirmed yet, the app suggests
-			its accounts again.
+			Only this payment moves, with any refund of it. The payer's email stays with the donor it has
+			now, so later payments from that email still go to that donor. If the payment is not confirmed
+			yet, the app suggests its accounts again.
 		</p>
 		<div class="actions end">
 			<button

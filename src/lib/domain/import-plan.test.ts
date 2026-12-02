@@ -59,6 +59,7 @@ function context(overrides: Partial<ImportContext> = {}): ImportContext {
 	return {
 		existingTransactionIds: new Set(),
 		existingFallbackKeys: new Set(),
+		waitingForConversion: new Set(),
 		closedMonths: new Set(),
 		donors: [],
 		subscriptionPlans: new Map(),
@@ -354,6 +355,7 @@ describe('refunds (examples section C)', () => {
 		id: 31,
 		dateLocal: '2026-03-03',
 		grossCents: 10000,
+		currency: 'USD',
 		confirmed: true,
 		lines: [{ accountCode: '420', classCode: 'magazine', amountCents: 10000 }],
 		sentLetterYear: null
@@ -406,6 +408,29 @@ describe('refunds (examples section C)', () => {
 		expect(
 			suggestRefund({ grossCents: -10000, taxYear: 2026 }, { ...original, confirmed: false }).reason
 		).toBe('Refund of the $100.00 payment on Mar 3, 2026. Categorize that payment first.');
+	});
+
+	it('C5: a refund in another currency takes its dollars from the original', () => {
+		// A12b: 50.00 EUR, confirmed as one 420 line of $55.76.
+		const euro: KnownOriginal = {
+			...original,
+			dateLocal: '2026-10-02',
+			grossCents: 5000,
+			currency: 'EUR',
+			lines: [{ accountCode: '420', classCode: 'magazine', amountCents: 5576 }]
+		};
+		expect(suggestRefund({ grossCents: -5000, taxYear: 2026 }, euro)).toEqual({
+			status: 'suggested',
+			code: 'refund',
+			reason: 'Refund of the 50.00 EUR payment on Oct 2, 2026. It takes back the same accounts.',
+			planId: null,
+			lines: [
+				{ accountCode: '420', classCode: 'magazine', amountCents: -5576, source: 'suggested' }
+			]
+		});
+		// 20.00 of 50.00 EUR is the same share of $55.76: $22.30.
+		const partial = suggestRefund({ grossCents: -2000, taxYear: 2026 }, euro);
+		expect(partial.lines.map((line) => line.amountCents)).toEqual([-2230]);
 	});
 
 	it('C4: a refund of an earlier year needs a decision once that letter was sent', () => {

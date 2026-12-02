@@ -310,6 +310,29 @@ describe('a payment in another currency (examples A12b)', () => {
 		).rejects.toThrow('This payment is in EUR, and the app has no US dollar amount for it yet.');
 		expect((await euro()).status).toBe('suggested');
 	});
+
+	it('C5: its refund is confirmed in the dollars of the original', async () => {
+		const payment = await euro();
+		await confirmPayments(sql, [{ paymentId: payment.id, lines: payment.lines, linkPlanId: null }]);
+		const header = readFileSync(FIXTURE, 'utf8').split('\n')[0] ?? '';
+		const row = `11/20/2026,09:00:00,America/Los_Angeles,Payment Refund,EUR,-50.00,1.49,-48.51,"1.00",FAKE0000000000090,quinn@example.com,Quinn Abroad,,,0.00,0.00,,${payment.transactionId ?? ''}`;
+		const prepared = await prepareImport(sql, `${header}\n${row}\n`);
+		if (!prepared.ok) throw new Error('The refund file was not read.');
+		await saveImport(sql, 'refund.csv', prepared.plan);
+
+		const refund = find(await listPayments(sql, 2026, 11), 'FAKE0000000000090');
+		expect(refund).toMatchObject({
+			status: 'suggested',
+			suggestionReason:
+				'Refund of the 50.00 EUR payment on Nov 4, 2026. It takes back the same accounts.',
+			lines: [{ accountCode: '420', amountCents: -5576 }]
+		});
+		await confirmPayments(sql, [{ paymentId: refund.id, lines: refund.lines, linkPlanId: null }]);
+		const confirmed = find(await listPayments(sql, 2026, 11), 'FAKE0000000000090');
+		expect(confirmed.status).toBe('confirmed');
+		// The pair adds up to nothing on the donor's letter.
+		expect(confirmed.otherContributionCents).toBe(5576);
+	});
 });
 
 describe('bulk confirm', () => {
@@ -522,5 +545,24 @@ describe('"Change" on the donor line', () => {
 
 		sql.run("UPDATE months SET status = 'closed' WHERE year = 2026 AND month = 10");
 		await expect(changeDonor(sql, payment.id, 'new')).rejects.toThrow('This month is closed.');
+	});
+
+	it('moves the refund of the payment with it (examples C1)', async () => {
+		const payment = find(october, 'FAKE0000000000004');
+		const margaret = find(october, 'FAKE0000000000001').donor;
+		if (!margaret) throw new Error('The fixture payment has a donor.');
+		const refund = await novemberRefund();
+		await expect(changeDonor(sql, refund.id, margaret.id)).rejects.toThrow(
+			'This is a refund. Change the donor of the payment it takes back, and the refund moves with it.'
+		);
+
+		await changeDonor(sql, payment.id, margaret.id);
+		expect((await novemberRefund()).donor?.id).toBe(margaret.id);
+
+		sql.run("UPDATE months SET status = 'closed' WHERE year = 2026 AND month = 11");
+		await expect(changeDonor(sql, payment.id, 'new')).rejects.toThrow(
+			'A refund of this payment is in a closed month. Reopen that month first.'
+		);
+		expect((await reload('FAKE0000000000004')).donor?.id).toBe(margaret.id);
 	});
 });

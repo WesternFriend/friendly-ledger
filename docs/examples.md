@@ -127,6 +127,8 @@ The editor can change the lines. Confirm needs lines that add up to $55.76, not 
 
 If the file has no conversion row in US dollars for the payment: status **Needs decision**, no lines, and the payment cannot be confirmed. Reason: "This payment is in EUR, not US dollars. It cannot be confirmed until a file with PayPal's conversion row is imported."
 
+A later file that has the conversion rows, with or without the payment row: the stored payment gets its dollar amount and becomes **Suggested** as above. The payment row is counted as already imported. The preview says: "1 earlier payment in another currency gets its US dollar amount from this file. The app then suggests its accounts." With no new payments in the file, the button reads "Save the US dollar amounts".
+
 ### A13. Undoing an import
 
 A batch of 10 payments created 6 donors. 4 payments are confirmed, and confirming them created 2 subscription links. One of the 6 donors also has a payment from an earlier batch.
@@ -281,6 +283,15 @@ Original: $100.00 contribution in December 2025, and the 2025 letter was sent. R
 Expected: status **Needs decision**. Reason: "Refund of a 2025 payment. The 2025 letter was already sent." The 2025 letter is not changed.
 
 The rule looks at the letter, not at the year alone: when the 2025 letter was not sent yet, the refund is suggested as in C1.
+
+### C5. Refund of a payment in another currency
+
+Original: A12b, 50.00 EUR, confirmed as 420 $55.76.
+
+- Full refund of -50.00 EUR. Expected: **Suggested**, one line 420 for -$55.76. Reason: "Refund of the 50.00 EUR payment on Oct 2, 2026. It takes back the same accounts." Confirm needs lines that add up to -$55.76.
+- Partial refund of -20.00 EUR. Expected: one line 420 for -$22.30. That is the same share of the dollars: $55.76 × 20.00 ÷ 50.00, rounded to cents.
+
+The dollar amount of the refund comes from the original payment, not from the exchange rate on the day of the refund. A full refund then takes the whole contribution off the letter. (Rule to confirm with the editor.)
 
 Partial refunds of a split payment (for example a Patron payment) go to **Needs decision**. The editor decides which line the refund reduces. (Rule to confirm with the editor; refunds are rare.)
 

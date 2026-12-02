@@ -343,10 +343,13 @@ function suggestOneTime(payment: PaymentToSuggest, rules: SuggestionRules): Sugg
 }
 
 /** Rounds a division of whole numbers to the nearest whole number, halves away from zero. */
-function divideRounded(numerator: number, denominator: number): number {
+export function divideRounded(numerator: number, denominator: number): number {
 	const sign = Math.sign(numerator) * Math.sign(denominator);
 	const [top, bottom] = [Math.abs(numerator), Math.abs(denominator)];
-	return sign * Math.floor((2 * top + bottom) / (2 * bottom));
+	// No doubling of the numerator: that could pass the largest whole number a double holds.
+	const remainder = top % bottom;
+	const roundUp = remainder >= bottom - remainder ? 1 : 0;
+	return sign * (Math.floor(top / bottom) + roundUp);
 }
 
 /**
@@ -362,20 +365,45 @@ export function usdGrossCents(payment: {
 	const netCents = payment.grossCents + payment.feeCents;
 	if (payment.convertedUsdCents === null || netCents <= 0 || payment.grossCents <= 0) return null;
 	const product = payment.convertedUsdCents * payment.grossCents;
-	return Number.isSafeInteger(product) ? divideRounded(product, netCents) : null;
+	if (!Number.isSafeInteger(product)) return null;
+	const usd = divideRounded(product, netCents);
+	return Number.isSafeInteger(usd) ? usd : null;
+}
+
+/** The amounts of a payment that say what it is worth in US dollars. */
+export interface DollarSource {
+	currency: string;
+	grossCents: number;
+	feeCents: number;
+	convertedUsdCents: number | null;
+}
+
+/**
+ * The US dollar amount of a refund in another currency (examples C5): the same share of the
+ * original's dollar amount as the refund is of the original's foreign amount. A full refund
+ * is then exactly minus the original's lines. null when the original has no dollar amount.
+ */
+function refundUsdCents(refundGrossCents: number, original: DollarSource): number | null {
+	const originalUsd = usdGrossCents(original);
+	if (originalUsd === null) return null;
+	const product = originalUsd * refundGrossCents;
+	return Number.isSafeInteger(product) ? divideRounded(product, original.grossCents) : null;
 }
 
 /**
  * What a payment's split lines must add up to: always US dollars. null means the payment
  * cannot be confirmed yet, because it is in another currency and has no conversion row.
+ * A refund in another currency takes its dollar amount from the payment it takes back.
  */
-export function splitTotalCents(payment: {
-	currency: string;
-	grossCents: number;
-	feeCents: number;
-	convertedUsdCents: number | null;
-}): number | null {
-	return payment.currency === 'USD' ? payment.grossCents : usdGrossCents(payment);
+export function splitTotalCents(
+	payment: DollarSource & { refundOf?: DollarSource | null }
+): number | null {
+	if (payment.currency === 'USD') return payment.grossCents;
+	const original = payment.refundOf;
+	if (payment.grossCents < 0 && original?.currency === payment.currency) {
+		return refundUsdCents(payment.grossCents, original);
+	}
+	return usdGrossCents(payment);
 }
 
 /** "50.00" for an amount in a currency that is not US dollars. */

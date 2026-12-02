@@ -281,9 +281,14 @@ export function readPayPalCsv(
  * What PayPal converted each payment in another currency to, in US dollar cents, keyed by the
  * payment's Transaction ID (examples A12b). A statement shows a conversion as two rows that
  * are not money in, both pointing at the payment: minus the foreign amount, plus the dollars.
+ * `storedForeign` holds the IDs of stored payments in another currency, for a file that has
+ * the conversion rows of a payment imported earlier.
  */
-export function convertedUsdCents(rows: readonly RowOutcome[]): Map<string, number> {
-	const foreign = new Set<string>();
+export function convertedUsdCents(
+	rows: readonly RowOutcome[],
+	storedForeign: ReadonlySet<string> = new Set()
+): Map<string, number> {
+	const foreign = new Set<string>(storedForeign);
 	for (const row of rows) {
 		if (row.kind === 'payment' && row.payment.currency !== 'USD' && row.payment.transactionId) {
 			foreign.add(row.payment.transactionId);

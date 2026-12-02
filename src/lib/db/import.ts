@@ -11,6 +11,7 @@ import {
 	type PlannedPayment
 } from '#lib/domain/import-plan.ts';
 import { fallbackKey, readPayPalCsv, type RowOutcome } from '#lib/domain/paypal-csv.ts';
+import { conversionStatements } from './categorize.ts';
 import { loadDescriptionRoles, loadRules } from './rules.ts';
 import { placeholders, type Param, type Sql, type Statement } from './sql.ts';
 
@@ -23,6 +24,7 @@ interface OriginalRow {
 	external_id: string;
 	date_local: string;
 	gross_cents: number;
+	currency: string;
 	status: string;
 	tax_year: number;
 	letter_sent: number;
@@ -51,7 +53,7 @@ async function loadOriginals(
 	const originals = new Map<string, KnownOriginal>();
 	if (parents.length === 0) return originals;
 	const found = await sql.select<OriginalRow>(
-		`SELECT id, external_id, date_local, gross_cents, status, tax_year,
+		`SELECT id, external_id, date_local, gross_cents, currency, status, tax_year,
 		        EXISTS (SELECT 1 FROM letters WHERE letters.donor_id = payments.donor_id
 		                AND letters.tax_year = payments.tax_year AND letters.status = 'sent') AS letter_sent
 		 FROM payments
@@ -69,6 +71,7 @@ async function loadOriginals(
 			id: row.id,
 			dateLocal: row.date_local,
 			grossCents: row.gross_cents,
+			currency: row.currency,
 			confirmed: row.status === 'confirmed',
 			sentLetterYear: row.letter_sent === 1 ? row.tax_year : null,
 			lines: lines
@@ -105,7 +108,7 @@ async function loadDonors(sql: Sql): Promise<KnownDonor[]> {
 }
 
 async function loadContext(sql: Sql, rows: readonly RowOutcome[]): Promise<ImportContext> {
-	const [ids, noId, closed, donors, subscriptions, originals, rules] = await Promise.all([
+	const [ids, noId, waiting, closed, donors, subscriptions, originals, rules] = await Promise.all([
 		sql.select<{ external_id: string }>(
 			"SELECT external_id FROM payments WHERE source = 'paypal' AND external_id IS NOT NULL"
 		),
@@ -117,6 +120,12 @@ async function loadContext(sql: Sql, rows: readonly RowOutcome[]): Promise<Impor
 		}>(
 			`SELECT date_local, time_local, gross_cents, payer_email_raw FROM payments
 			 WHERE source = 'paypal' AND external_id IS NULL`
+		),
+		sql.select<{ external_id: string }>(
+			`SELECT external_id FROM payments
+			 WHERE source = 'paypal' AND external_id IS NOT NULL AND currency <> 'USD'
+			   AND converted_usd_cents IS NULL AND gross_cents > 0
+			   AND (month_id IS NULL OR month_id NOT IN (SELECT id FROM months WHERE status = 'closed'))`
 		),
 		sql.select<{ year: number; month: number }>(
 			"SELECT year, month FROM months WHERE status = 'closed'"
@@ -140,6 +149,7 @@ async function loadContext(sql: Sql, rows: readonly RowOutcome[]): Promise<Impor
 				})
 			)
 		),
+		waitingForConversion: new Set(waiting.map((row) => row.external_id)),
 		closedMonths: new Set(closed.map((row) => `${row.year}-${String(row.month).padStart(2, '0')}`)),
 		donors,
 		subscriptionPlans: new Map(subscriptions.map((row) => [row.subscription_id, row.plan_id])),
@@ -255,7 +265,7 @@ function batchStatement(batchId: number, fileName: string, plan: ImportPlan): St
 
 /**
  * Saves a plan in one step: the batch, the new donors, the payments and their suggested split
- * lines. If anything fails, nothing is saved. Returns the batch's ID.
+ * lines, and the US dollar amounts the file brings for earlier payments. If anything fails, nothing is saved. Returns the batch's ID.
  */
 export async function saveImport(sql: Sql, fileName: string, plan: ImportPlan): Promise<number> {
 	const [batchId, firstDonorId, firstPaymentId] = await Promise.all([
@@ -314,6 +324,8 @@ export async function saveImport(sql: Sql, fileName: string, plan: ImportPlan): 
 			params: [original, paymentIds.get(payment.rowNumber) ?? null]
 		});
 	}
+
+	statements.push(...(await conversionStatements(sql, plan.conversions)));
 
 	await sql.transaction(statements);
 	return batchId;

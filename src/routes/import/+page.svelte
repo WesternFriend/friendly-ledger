@@ -24,7 +24,7 @@
 		| { name: 'not-a-statement' }
 		| { name: 'missing-columns'; columns: string[] }
 		| { name: 'preview'; fileName: string; plan: ImportPlan }
-		| { name: 'done'; batchId: number; count: number };
+		| { name: 'done'; batchId: number; count: number; converted: number };
 
 	let step = $state<Step>({ name: 'choose' });
 	let history = $state<ImportSummary[]>([]);
@@ -95,7 +95,12 @@
 		error = '';
 		try {
 			const batchId = await saveImport(appSql, fileName, plan);
-			step = { name: 'done', batchId, count: plan.payments.length };
+			step = {
+				name: 'done',
+				batchId,
+				count: plan.payments.length,
+				converted: plan.conversions.length
+			};
 			await Promise.all([refreshHistory(), refreshTodo()]);
 		} catch {
 			error =
@@ -142,6 +147,11 @@
 			(planned) =>
 				planned.payment.currency !== 'USD' && (planned.convertedUsdCents !== null) === converted
 		).length;
+	}
+
+	function importLabel(newCount: number, conversions: number): string {
+		if (newCount > 0) return `Import ${plural(newCount, 'payment', 'payments')}`;
+		return conversions > 0 ? 'Save the US dollar amounts' : 'Nothing to import';
 	}
 
 	function noId(plan: ImportPlan): number {
@@ -392,6 +402,13 @@
 					: `${otherCurrency(plan, true)} payments are not in US dollars. Their lines are in US dollars, from PayPal's conversion.`}
 			</p>
 		{/if}
+		{#if plan.conversions.length > 0}
+			<p class="notice">
+				{plan.conversions.length === 1
+					? '1 earlier payment in another currency gets its US dollar amount from this file. The app then suggests its accounts.'
+					: `${plan.conversions.length} earlier payments in another currency get their US dollar amounts from this file. The app then suggests their accounts.`}
+			</p>
+		{/if}
 		{#if otherCurrency(plan, false) > 0}
 			<p class="notice warn">
 				{otherCurrency(plan, false) === 1
@@ -481,10 +498,10 @@
 			<button
 				type="button"
 				class="button"
-				disabled={busy || newCount === 0}
+				disabled={busy || (newCount === 0 && plan.conversions.length === 0)}
 				onclick={() => runImport(fileName, plan)}
 			>
-				{newCount === 0 ? 'Nothing to import' : `Import ${plural(newCount, 'payment', 'payments')}`}
+				{importLabel(newCount, plan.conversions.length)}
 			</button>
 		</div>
 	</section>
@@ -492,6 +509,13 @@
 	{@const batchId = step.batchId}
 	<section class="card" aria-labelledby="done-heading">
 		<h2 id="done-heading">{plural(step.count, 'payment', 'payments')} imported.</h2>
+		{#if step.converted > 0}
+			<p>
+				{step.converted === 1
+					? '1 earlier payment now has its US dollar amount.'
+					: `${step.converted} earlier payments now have their US dollar amounts.`}
+			</p>
+		{/if}
 		<div class="actions">
 			<a class="button" href={resolve('/categorize')}>Categorize payments</a>
 			<button type="button" class="button secondary" disabled={busy} onclick={openPicker}>

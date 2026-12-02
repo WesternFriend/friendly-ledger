@@ -2,7 +2,7 @@
 	import { untrack } from 'svelte';
 	import { openUrl } from '@tauri-apps/plugin-opener';
 	import type { Choices, PaymentLine, PaymentView } from '#lib/db/categorize.ts';
-	import { formatDate } from '#lib/domain/import-plan.ts';
+	import { formatAmount, formatDate } from '#lib/domain/import-plan.ts';
 	import { letterEffect, subscriptionSentence } from '#lib/domain/letter.ts';
 	import { formatCents, toCents } from '#lib/domain/money.ts';
 	import {
@@ -359,9 +359,8 @@
 			<div>
 				<dt>Refund</dt>
 				<dd>
-					Refund of the {formatCents(payment.refundOf.grossCents)} payment on {formatDate(
-						payment.refundOf.dateLocal
-					)}
+					Refund of the {formatAmount(payment.refundOf.grossCents, payment.refundOf.currency)} payment
+					on {formatDate(payment.refundOf.dateLocal)}
 				</dd>
 			</div>
 		{/if}
@@ -398,14 +397,18 @@
 					{payment.donor.typeConfirmed && payment.donor.type === 'organization'
 						? '· Organization'
 						: ''}
-					<button
-						type="button"
-						class="button quiet"
-						disabled={busy || readOnly !== null}
-						onclick={onchangedonor}
-					>
-						Change<span class="visually-hidden">&nbsp;the donor</span>
-					</button>
+					{#if payment.refundOf}
+						<span class="muted">· A refund keeps the donor of the payment it takes back.</span>
+					{:else}
+						<button
+							type="button"
+							class="button quiet"
+							disabled={busy || readOnly !== null}
+							onclick={onchangedonor}
+						>
+							Change<span class="visually-hidden">&nbsp;the donor</span>
+						</button>
+					{/if}
 				{/if}
 				{#if looksLikeOrg}
 					<span class="org">

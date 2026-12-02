@@ -45,7 +45,7 @@ One line under the payer:
 
 "Same person" adds the email to the existing donor. The organization answer is asked once and kept on the donor.
 
-"Change" opens a dialog, "Change the donor": a "Donor" menu of all donors by name, each with an email, and a last choice "A new donor named Margaret Example" (the payer's name). Buttons: "Change donor" and "Cancel". Under the menu: "Only this payment moves. The payer's email stays with the donor it has now, so later payments from that email still go to that donor. If the payment is not confirmed yet, the app suggests its accounts again." A confirmed payment keeps its lines. "Change" is off in a closed month. (Decision D38: moving the email too, or merging two donors, waits for the Donors screen.)
+"Change" opens a dialog, "Change the donor": a "Donor" menu of all donors by name, each with an email, and a last choice "A new donor named Margaret Example" (the payer's name). Buttons: "Change donor" and "Cancel". Under the menu: "Only this payment moves, with any refund of it. The payer's email stays with the donor it has now, so later payments from that email still go to that donor. If the payment is not confirmed yet, the app suggests its accounts again." A confirmed payment keeps its lines. "Change" is off in a closed month, and it is refused when a refund of the payment is in a closed month. A refund has no "Change": it shows "A refund keeps the donor of the payment it takes back." A donor made with "A new donor named ..." shows as "New donor". (Decision D38: moving the email too, or merging two donors, waits for the Donors screen.)
 
 ### Accounts for this payment
 
@@ -103,7 +103,7 @@ Shown for a subscription ID that is not linked: a "Plan" menu, filled in when th
 Heading: "Effect on Margaret's 2026 letter".
 
 - "Adds to the contribution total: $45.00", then "2026 contribution total with this payment: $295.00". A refund says "Takes from". The total counts the donor's other confirmed payments of the tax year, plus the lines on screen. The wording uses no "her" or "his": the app does not know the donor's pronouns.
-- "The letter will say:" and the sentence the letter will contain for this payment, when it has both a subscription value and a contribution. The words for what the donor received come from the linked plan, or else the plan chosen in the "Plan" menu. With no plan: "This payment includes a subscription, so the letter names the subscription and its value. Choose a plan to see the sentence."
+- "The letter will say:" and the sentence the letter will contain for this payment, when it has both a subscription value and a contribution. The words for what the donor received come from the linked plan, or else the plan chosen in the "Plan" menu. With no plan: "This payment includes a subscription, so the letter names the subscription and its value." When the "Plan" menu is on screen, the text adds: "Choose a plan above to see the sentence."
 - "This payment is not on a letter." for payments with no contribution part.
 - "The full letter combines all of Margaret's 2026 payments. Only confirmed payments are counted." The "See her letter" link comes with the Letters screen and is not in the prototype.
 - For an organization, or when the open questions on letters apply: "Letters for organizations are not decided yet."

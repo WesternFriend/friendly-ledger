@@ -299,3 +299,55 @@ describe('listImports and undoImport', () => {
 		expect(count('payments')).toBe(34);
 	});
 });
+
+describe('a conversion row in a later file (examples A12b)', () => {
+	const lines = statement.split('\n');
+	const header = lines[0] ?? '';
+	// Row 16 is the 50.00 EUR payment. Rows 17 and 18 are its conversion rows.
+	const paymentOnly = `${header}\n${lines[16] ?? ''}\n`;
+	const conversionOnly = `${header}\n${lines[17] ?? ''}\n${lines[18] ?? ''}\n`;
+	const all = `${header}\n${lines[16] ?? ''}\n${lines[17] ?? ''}\n${lines[18] ?? ''}\n`;
+
+	function euro() {
+		return sql.all<{ status: string; converted: number | null; reason: string }>(
+			`SELECT status, converted_usd_cents AS converted, suggestion_reason AS reason
+			 FROM payments WHERE currency = 'EUR'`
+		)[0];
+	}
+
+	it.each([
+		['with the payment again', all, 1],
+		['on their own', conversionOnly, 0]
+	])('gives the stored payment its dollar amount: rows %s', async (_name, later, duplicates) => {
+		await saveImport(sql, 'first.csv', await plan(paymentOnly));
+		expect(euro()).toMatchObject({ status: 'needs_decision', converted: null });
+
+		const second = await plan(later);
+		expect(second.payments).toHaveLength(0);
+		expect(second.duplicates).toHaveLength(duplicates);
+		expect(second.conversions).toEqual([
+			{ transactionId: 'FAKE0000000000016', convertedUsdCents: 5410 }
+		]);
+		await saveImport(sql, 'second.csv', second);
+
+		expect(euro()).toEqual({
+			status: 'suggested',
+			converted: 5410,
+			reason:
+				'This payment is in EUR. PayPal converted it to $54.10 after its fee. Before the fee that is $55.76 ($54.10 × 50.00 ÷ 48.51). One-time payment, no subscription.'
+		});
+		expect(
+			sql.all<{ account_code: string; amount_cents: number }>(
+				'SELECT account_code, amount_cents FROM allocations'
+			)
+		).toEqual([{ account_code: '420', amount_cents: 5576 }]);
+		// A third import of the same rows changes nothing.
+		expect((await plan(later)).conversions).toEqual([]);
+	});
+
+	it('leaves a payment in a closed month as it is', async () => {
+		await saveImport(sql, 'first.csv', await plan(paymentOnly));
+		sql.run("UPDATE months SET status = 'closed'");
+		expect((await plan(conversionOnly)).conversions).toEqual([]);
+	});
+});
