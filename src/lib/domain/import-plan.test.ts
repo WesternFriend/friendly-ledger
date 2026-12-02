@@ -3,7 +3,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { splitTotalCents } from './suggestions.ts';
 import {
 	closedMonthNotice,
 	formatAmount,
@@ -60,7 +59,6 @@ function context(overrides: Partial<ImportContext> = {}): ImportContext {
 	return {
 		existingTransactionIds: new Set(),
 		existingFallbackKeys: new Set(),
-		waitingForConversion: new Set(),
 		closedMonths: new Set(),
 		donors: [],
 		subscriptionPlans: new Map(),
@@ -411,36 +409,13 @@ describe('refunds (examples section C)', () => {
 		).toBe('Refund of the $100.00 payment on Mar 3, 2026. Categorize that payment first.');
 	});
 
-	it('C5: a refund in another currency takes its dollars from the original', () => {
-		// A12b: 50.00 EUR, confirmed as one 420 line of $55.76.
-		const euro: KnownOriginal = {
-			...original,
-			dateLocal: '2026-10-02',
-			grossCents: 5000,
-			currency: 'EUR',
-			lines: [{ accountCode: '420', classCode: 'magazine', amountCents: 5576 }]
-		};
-		expect(suggestRefund({ grossCents: -5000, taxYear: 2026 }, euro)).toEqual({
-			status: 'suggested',
-			code: 'refund',
-			reason: 'Refund of the 50.00 EUR payment on Oct 2, 2026. It takes back the same accounts.',
-			planId: null,
-			lines: [
-				{ accountCode: '420', classCode: 'magazine', amountCents: -5576, source: 'suggested' }
-			]
-		});
-		// 20.00 of 50.00 EUR is the same share of $55.76: $22.30.
-		const partial = suggestRefund({ grossCents: -2000, taxYear: 2026 }, euro);
-		expect(partial.lines.map((line) => line.amountCents)).toEqual([-2230]);
-	});
-
-	it('a refund in another currency than its payment needs a decision', () => {
+	it('C5: a refund in another currency needs a decision', () => {
 		const euro: KnownOriginal = { ...original, grossCents: 5000, currency: 'EUR' };
-		expect(suggestRefund({ grossCents: -5000, currency: 'USD', taxYear: 2026 }, euro)).toEqual({
+		expect(suggestRefund({ grossCents: -5000, currency: 'EUR', taxYear: 2026 }, euro)).toEqual({
 			status: 'needs_decision',
 			code: 'refund_other_currency',
 			reason:
-				'Refund in USD of the 50.00 EUR payment on Mar 3, 2026. Enter its lines in US dollars.',
+				'Refund of the 50.00 EUR payment on Mar 3, 2026. The refund or the payment is not in US dollars, and the app does not work out such a refund yet.',
 			planId: null,
 			lines: []
 		});
@@ -507,10 +482,10 @@ describe('formatDate', () => {
 describe('rows that point at another row', () => {
 	const header = readFileSync(path.join(FIXTURES, 'paypal-statement.csv'), 'utf8').split('\n')[0];
 	const line = (cells: string): string => `11/04/2026,10:10:10,America/Los_Angeles,${cells}`;
-	function planOf(lines: string[], overrides: Partial<ImportContext> = {}) {
+	function planOf(lines: string[]) {
 		const result = readPayPalCsv([header, ...lines].join('\n'), ROLES);
 		if (!result.ok) throw new Error('The rows were not read.');
-		return planImport(result.rows, context(overrides));
+		return planImport(result.rows, context());
 	}
 	const euro = line(
 		'Donation Payment,EUR,50.00,-1.49,48.51,"1.00",FAKE0000000000016,quinn@example.com,Quinn Abroad,,,0.00,0.00,,'
@@ -536,38 +511,6 @@ describe('rows that point at another row', () => {
 		const plan = planOf([euro, ...conversion, ...hold]);
 		expect(plan.payments[0]?.convertedUsdCents).toBe(5410);
 		expect(planOf([euro, ...hold]).payments[0]?.convertedUsdCents).toBeNull();
-		// The same for a payment stored earlier.
-		const waiting = { waitingForConversion: new Set(['FAKE0000000000016']) };
-		expect(planOf(hold, waiting).conversions).toEqual([]);
-		expect(planOf(conversion, waiting).conversions).toEqual([
-			{ transactionId: 'FAKE0000000000016', convertedUsdCents: 5410 }
-		]);
-	});
-
-	it('a refund in another currency reads its own conversion rows', () => {
-		const plan = planOf([
-			line(
-				'Payment Refund,EUR,-20.00,0.50,-19.50,"1.00",FAKE0000000000060,other@example.org,Quinn Abroad,,,0.00,0.00,,FAKE0000000000099'
-			),
-			line(
-				'General Currency Conversion,USD,-21.70,0.00,-21.70,"1.00",FAKE0000000000061,,,,,0.00,0.00,,FAKE0000000000060'
-			),
-			line(
-				'General Currency Conversion,EUR,19.50,0.00,19.50,"1.00",FAKE0000000000062,,,,,0.00,0.00,,FAKE0000000000060'
-			)
-		]);
-		const [refund] = plan.payments;
-		expect(refund?.convertedUsdCents).toBe(-2170);
-		// -$21.70 x 20.00 / 19.50 = -$22.26, for a refund whose payment is not in the app.
-		expect(
-			splitTotalCents({
-				currency: 'EUR',
-				grossCents: -2000,
-				feeCents: 50,
-				convertedUsdCents: -2170,
-				refundOf: null
-			})
-		).toBe(-2226);
 	});
 
 	it('C1: a refund in the same file takes the donor of its payment, whatever email it names', () => {

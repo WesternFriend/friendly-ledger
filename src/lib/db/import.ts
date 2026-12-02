@@ -11,7 +11,6 @@ import {
 	type PlannedPayment
 } from '#lib/domain/import-plan.ts';
 import { fallbackKey, readPayPalCsv, type RowOutcome } from '#lib/domain/paypal-csv.ts';
-import { conversionStatements } from './categorize.ts';
 import { loadDescriptionRoles, loadRules } from './rules.ts';
 import { placeholders, type Param, type Sql, type Statement } from './sql.ts';
 
@@ -110,7 +109,7 @@ async function loadDonors(sql: Sql): Promise<KnownDonor[]> {
 }
 
 async function loadContext(sql: Sql, rows: readonly RowOutcome[]): Promise<ImportContext> {
-	const [ids, noId, waiting, closed, donors, subscriptions, originals, rules] = await Promise.all([
+	const [ids, noId, closed, donors, subscriptions, originals, rules] = await Promise.all([
 		sql.select<{ external_id: string }>(
 			"SELECT external_id FROM payments WHERE source = 'paypal' AND external_id IS NOT NULL"
 		),
@@ -122,12 +121,6 @@ async function loadContext(sql: Sql, rows: readonly RowOutcome[]): Promise<Impor
 		}>(
 			`SELECT date_local, time_local, gross_cents, payer_email_raw FROM payments
 			 WHERE source = 'paypal' AND external_id IS NULL`
-		),
-		sql.select<{ external_id: string }>(
-			`SELECT external_id FROM payments
-			 WHERE source = 'paypal' AND external_id IS NOT NULL AND currency <> 'USD'
-			   AND converted_usd_cents IS NULL AND gross_cents > 0
-			   AND (month_id IS NULL OR month_id NOT IN (SELECT id FROM months WHERE status = 'closed'))`
 		),
 		sql.select<{ year: number; month: number }>(
 			"SELECT year, month FROM months WHERE status = 'closed'"
@@ -151,7 +144,6 @@ async function loadContext(sql: Sql, rows: readonly RowOutcome[]): Promise<Impor
 				})
 			)
 		),
-		waitingForConversion: new Set(waiting.map((row) => row.external_id)),
 		closedMonths: new Set(closed.map((row) => `${row.year}-${String(row.month).padStart(2, '0')}`)),
 		donors,
 		subscriptionPlans: new Map(subscriptions.map((row) => [row.subscription_id, row.plan_id])),
@@ -267,7 +259,7 @@ function batchStatement(batchId: number, fileName: string, plan: ImportPlan): St
 
 /**
  * Saves a plan in one step: the batch, the new donors, the payments and their suggested split
- * lines, and the US dollar amounts the file brings for earlier payments. If anything fails, nothing is saved. Returns the batch's ID.
+ * lines. It never changes a payment of another import, so undo can take all of it back. If anything fails, nothing is saved. Returns the batch's ID.
  */
 export async function saveImport(sql: Sql, fileName: string, plan: ImportPlan): Promise<number> {
 	const [batchId, firstDonorId, firstPaymentId] = await Promise.all([
@@ -326,8 +318,6 @@ export async function saveImport(sql: Sql, fileName: string, plan: ImportPlan): 
 			params: [original, paymentIds.get(payment.rowNumber) ?? null]
 		});
 	}
-
-	statements.push(...(await conversionStatements(sql, plan.conversions)));
 
 	await sql.transaction(statements);
 	return batchId;
@@ -429,6 +419,13 @@ export async function undoImport(sql: Sql, batchId: number): Promise<void> {
 		{
 			sql: 'UPDATE donors SET import_batch_id = NULL WHERE import_batch_id = ?',
 			params: [batchId]
+		},
+		{
+			// A month exists only for its payments. One the import created is empty now.
+			sql: `DELETE FROM months
+			      WHERE status = 'open'
+			        AND id NOT IN (SELECT month_id FROM payments WHERE month_id IS NOT NULL)`,
+			params: []
 		},
 		{ sql: 'DELETE FROM import_batches WHERE id = ?', params: [batchId] }
 	]);

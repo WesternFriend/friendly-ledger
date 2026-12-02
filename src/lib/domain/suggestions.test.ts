@@ -497,8 +497,7 @@ describe('other payments', () => {
 		expect(suggestSplit(euro, RULES)).toEqual({
 			status: 'needs_decision',
 			code: 'other_currency',
-			reason:
-				"This payment is in EUR, not US dollars. It cannot be confirmed until a file with PayPal's conversion row is imported.",
+			reason: 'This payment is in EUR, not US dollars. The conversion is not in this file.',
 			planId: null,
 			lines: []
 		});
@@ -541,22 +540,6 @@ describe('other payments', () => {
 		]
 	])('usdGrossCents(%j) is %j', (input, expected) => {
 		expect(usdGrossCents(input)).toBe(expected);
-	});
-
-	it('C5: a refund in another currency adds up to its share of the original dollars', () => {
-		const original = { currency: 'EUR', grossCents: 5000, feeCents: -149, convertedUsdCents: 5410 };
-		const refund = { currency: 'EUR', feeCents: 149, convertedUsdCents: null };
-		expect(splitTotalCents({ ...refund, grossCents: -5000, refundOf: original })).toBe(-5576);
-		expect(splitTotalCents({ ...refund, grossCents: -2000, refundOf: original })).toBe(-2230);
-		// No dollar amount for the original, or no original: nothing to add up to yet.
-		expect(
-			splitTotalCents({
-				...refund,
-				grossCents: -5000,
-				refundOf: { ...original, convertedUsdCents: null }
-			})
-		).toBeNull();
-		expect(splitTotalCents({ ...refund, grossCents: -5000, refundOf: null })).toBeNull();
 	});
 
 	it('a payment in US dollars splits its own gross amount', () => {

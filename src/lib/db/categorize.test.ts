@@ -311,7 +311,7 @@ describe('a payment in another currency (examples A12b)', () => {
 		expect((await euro()).status).toBe('suggested');
 	});
 
-	it('C5: its refund is confirmed in the dollars of the original', async () => {
+	it('C5: its refund needs a decision', async () => {
 		const payment = await euro();
 		await confirmPayments(sql, [{ paymentId: payment.id, lines: payment.lines, linkPlanId: null }]);
 		const header = readFileSync(FIXTURE, 'utf8').split('\n')[0] ?? '';
@@ -322,16 +322,10 @@ describe('a payment in another currency (examples A12b)', () => {
 
 		const refund = find(await listPayments(sql, 2026, 11), 'FAKE0000000000090');
 		expect(refund).toMatchObject({
-			status: 'suggested',
-			suggestionReason:
-				'Refund of the 50.00 EUR payment on Nov 4, 2026. It takes back the same accounts.',
-			lines: [{ accountCode: '420', amountCents: -5576 }]
+			status: 'needs_decision',
+			suggestionCode: 'refund_other_currency',
+			lines: []
 		});
-		await confirmPayments(sql, [{ paymentId: refund.id, lines: refund.lines, linkPlanId: null }]);
-		const confirmed = find(await listPayments(sql, 2026, 11), 'FAKE0000000000090');
-		expect(confirmed.status).toBe('confirmed');
-		// The pair adds up to nothing on the donor's letter.
-		expect(confirmed.otherContributionCents).toBe(5576);
 	});
 });
 

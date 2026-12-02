@@ -281,43 +281,25 @@ export function readPayPalCsv(
 const CONVERSION = /currency conversion/i;
 
 /**
- * The payments in another currency, by Transaction ID, with the sign of their amount: +1 for
- * money in, -1 for a refund. Stored payments are money in.
- */
-function foreignSigns(
-	rows: readonly RowOutcome[],
-	stored?: ReadonlySet<string>
-): Map<string, number> {
-	const foreign = new Map<string, number>();
-	for (const id of stored ?? []) foreign.set(id, 1);
-	for (const row of rows) {
-		if (row.kind === 'payment' && row.payment.currency !== 'USD' && row.payment.transactionId) {
-			foreign.set(row.payment.transactionId, Math.sign(row.payment.grossCents));
-		}
-	}
-	return foreign;
-}
-
-/**
  * What PayPal converted each payment in another currency to, in US dollar cents, keyed by the
  * payment's Transaction ID (examples A12b). A statement shows a conversion as two rows that
  * are not money in, both pointing at the payment: minus the foreign amount, plus the dollars.
- * For a refund the signs are the other way round, and the amount here is negative. Only
- * conversion rows count: a hold or its reversal can point at the same payment.
- * `storedForeign` holds the IDs of stored payments in another currency, for a file that has
- * the conversion rows of a payment imported earlier.
+ * Only conversion rows of this file count: a hold or its reversal can point at the same
+ * payment, and an import never changes a payment of another import.
  */
-export function convertedUsdCents(
-	rows: readonly RowOutcome[],
-	storedForeign?: ReadonlySet<string>
-): Map<string, number> {
-	const foreign = foreignSigns(rows, storedForeign);
+export function convertedUsdCents(rows: readonly RowOutcome[]): Map<string, number> {
+	const foreign = new Set<string>();
+	for (const row of rows) {
+		if (row.kind !== 'payment' || row.payment.currency === 'USD') continue;
+		if (row.payment.grossCents > 0 && row.payment.transactionId) {
+			foreign.add(row.payment.transactionId);
+		}
+	}
 	const converted = new Map<string, number>();
 	for (const row of rows) {
-		if (row.kind !== 'not_money_in' || row.currency !== 'USD') continue;
-		if (!CONVERSION.test(row.description)) continue;
+		if (row.kind !== 'not_money_in' || row.currency !== 'USD' || row.grossCents <= 0) continue;
 		const parent = row.parentTransactionId ?? '';
-		if (row.grossCents !== 0 && foreign.get(parent) === Math.sign(row.grossCents)) {
+		if (CONVERSION.test(row.description) && foreign.has(parent)) {
 			converted.set(parent, (converted.get(parent) ?? 0) + row.grossCents);
 		}
 	}

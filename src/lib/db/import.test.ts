@@ -300,54 +300,31 @@ describe('listImports and undoImport', () => {
 	});
 });
 
-describe('a conversion row in a later file (examples A12b)', () => {
-	const lines = statement.split('\n');
-	const header = lines[0] ?? '';
-	// Row 16 is the 50.00 EUR payment. Rows 17 and 18 are its conversion rows.
-	const paymentOnly = `${header}\n${lines[16] ?? ''}\n`;
-	const conversionOnly = `${header}\n${lines[17] ?? ''}\n${lines[18] ?? ''}\n`;
-	const all = `${header}\n${lines[16] ?? ''}\n${lines[17] ?? ''}\n${lines[18] ?? ''}\n`;
-
-	function euro() {
-		return sql.all<{ status: string; converted: number | null; reason: string }>(
-			`SELECT status, converted_usd_cents AS converted, suggestion_reason AS reason
-			 FROM payments WHERE currency = 'EUR'`
-		)[0];
+describe('undo restores the earlier state (SPEC 5.6)', () => {
+	/** Every row of every table, as text. */
+	function snapshot(): string {
+		const tables = sql
+			.all<{ name: string }>(
+				"SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
+			)
+			.map((table) => table.name);
+		return JSON.stringify(
+			tables.map((name) => [name, sql.all(`SELECT * FROM ${name} ORDER BY 1, 2`)]),
+			null,
+			1
+		);
 	}
 
-	it.each([
-		['with the payment again', all, 1],
-		['on their own', conversionOnly, 0]
-	])('gives the stored payment its dollar amount: rows %s', async (_name, later, duplicates) => {
-		await saveImport(sql, 'first.csv', await plan(paymentOnly));
-		expect(euro()).toMatchObject({ status: 'needs_decision', converted: null });
+	it('leaves the database identical after import and undo', async () => {
+		// An earlier import, so the second one meets stored donors, payments and a refund's original.
+		const lines = statement.split('\n');
+		const header = lines[0] ?? '';
+		await saveImport(sql, 'first.csv', await plan(`${header}\n${lines.slice(1, 9).join('\n')}\n`));
+		const before = snapshot();
 
-		const second = await plan(later);
-		expect(second.payments).toHaveLength(0);
-		expect(second.duplicates).toHaveLength(duplicates);
-		expect(second.conversions).toEqual([
-			{ transactionId: 'FAKE0000000000016', convertedUsdCents: 5410 }
-		]);
-		await saveImport(sql, 'second.csv', second);
-
-		expect(euro()).toEqual({
-			status: 'suggested',
-			converted: 5410,
-			reason:
-				'This payment is in EUR. PayPal converted it to $54.10 after its fee. Before the fee that is $55.76 ($54.10 × 50.00 ÷ 48.51). One-time payment, no subscription.'
-		});
-		expect(
-			sql.all<{ account_code: string; amount_cents: number }>(
-				'SELECT account_code, amount_cents FROM allocations'
-			)
-		).toEqual([{ account_code: '420', amount_cents: 5576 }]);
-		// A third import of the same rows changes nothing.
-		expect((await plan(later)).conversions).toEqual([]);
-	});
-
-	it('leaves a payment in a closed month as it is', async () => {
-		await saveImport(sql, 'first.csv', await plan(paymentOnly));
-		sql.run("UPDATE months SET status = 'closed'");
-		expect((await plan(conversionOnly)).conversions).toEqual([]);
+		const batchId = await saveImport(sql, 'second.csv', await plan(statement));
+		expect(snapshot()).not.toBe(before);
+		await undoImport(sql, batchId);
+		expect(snapshot()).toBe(before);
 	});
 });

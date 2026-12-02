@@ -61,14 +61,7 @@ export interface PaymentView {
 	subscriptionId: string | null;
 	linkedPlanId: number | null;
 	linkedPlanName: string | null;
-	/** The payment a refund takes back, with the amounts that give its US dollar amount. */
-	refundOf: {
-		dateLocal: string;
-		grossCents: number;
-		feeCents: number;
-		currency: string;
-		convertedUsdCents: number | null;
-	} | null;
+	refundOf: { dateLocal: string; grossCents: number; currency: string } | null;
 	donor: PaymentDonor | null;
 	lines: PaymentLine[];
 }
@@ -190,9 +183,7 @@ interface PaymentRow {
 	linked_plan_name: string | null;
 	original_date: string | null;
 	original_gross: number | null;
-	original_fee: number | null;
 	original_currency: string | null;
-	original_converted: number | null;
 	donor_id: number | null;
 	donor_name: string | null;
 	donor_type: DonorType | null;
@@ -227,8 +218,7 @@ const PAYMENT_SELECT = `
 	          AND accounts.letter_role = 'contribution') AS other_contribution_cents,
 	       subscriptions.plan_id AS linked_plan_id, plans.name AS linked_plan_name,
 	       original.date_local AS original_date, original.gross_cents AS original_gross,
-	       original.fee_cents AS original_fee, original.currency AS original_currency,
-	       original.converted_usd_cents AS original_converted,
+	       original.currency AS original_currency,
 	       donors.id AS donor_id, donors.display_name AS donor_name, donors.type AS donor_type,
 	       donors.type_confirmed AS donor_type_confirmed, donors.import_batch_id AS donor_batch_id,
 	       match.id AS match_id, match.display_name AS match_name,
@@ -285,9 +275,7 @@ function toView(row: PaymentRow, lines: readonly LineRow[]): PaymentView {
 				: {
 						dateLocal: row.original_date,
 						grossCents: row.original_gross,
-						feeCents: row.original_fee ?? 0,
-						currency: row.original_currency ?? 'USD',
-						convertedUsdCents: row.original_converted
+						currency: row.original_currency ?? 'USD'
 					},
 		donor: toDonor(row),
 		lines: lines
@@ -547,13 +535,11 @@ export async function restorePayment(sql: Sql, paymentId: number): Promise<void>
 /**
  * Works out the suggestion again for payments that are not confirmed yet: all of one donor's,
  * or one payment. `donorType` is the editor's answer, or null when she has not been asked.
- * `convertedUsdCents` is a US dollar amount that the same transaction is about to store.
  */
 async function resuggestStatements(
 	sql: Sql,
 	which: { donorId: number } | { paymentId: number },
-	donorType: DonorType | null,
-	convertedUsdCents?: number
+	donorType: DonorType | null
 ): Promise<Statement[]> {
 	const [column, id] =
 		'donorId' in which ? ['payments.donor_id', which.donorId] : ['payments.id', which.paymentId];
@@ -579,7 +565,7 @@ async function resuggestStatements(
 				grossCents: payment.grossCents,
 				feeCents: payment.feeCents,
 				currency: payment.currency,
-				convertedUsdCents: convertedUsdCents ?? payment.convertedUsdCents,
+				convertedUsdCents: payment.convertedUsdCents,
 				transactionId: payment.transactionId,
 				role: role ?? 'unknown',
 				subscriptionId: payment.subscriptionId,
@@ -602,36 +588,6 @@ async function resuggestStatements(
 					payment.id
 				]
 			}
-		);
-	}
-	return statements;
-}
-
-/**
- * The statements that store PayPal's US dollar amount for payments imported earlier without
- * one, and suggest their lines again (examples A12b). Payments in a closed month are left.
- */
-export async function conversionStatements(
-	sql: Sql,
-	conversions: readonly { transactionId: string; convertedUsdCents: number }[]
-): Promise<Statement[]> {
-	const statements: Statement[] = [];
-	for (const { transactionId, convertedUsdCents } of conversions) {
-		const [payment] = await loadViews(
-			sql,
-			`payments.source = 'paypal' AND payments.external_id = ?
-			 AND payments.converted_usd_cents IS NULL
-			 AND (payments.month_id IS NULL OR payments.month_id NOT IN (SELECT id FROM months WHERE status = 'closed'))`,
-			[transactionId]
-		);
-		if (!payment) continue;
-		const donorType = payment.donor?.typeConfirmed ? payment.donor.type : null;
-		statements.push(
-			{
-				sql: "UPDATE payments SET converted_usd_cents = ?, updated_at = datetime('now') WHERE id = ?",
-				params: [convertedUsdCents, payment.id]
-			},
-			...(await resuggestStatements(sql, { paymentId: payment.id }, donorType, convertedUsdCents))
 		);
 	}
 	return statements;

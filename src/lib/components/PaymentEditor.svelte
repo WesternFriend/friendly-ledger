@@ -464,9 +464,7 @@
 
 		{#if total === null}
 			<p class="notice warn">
-				{payment.grossCents < 0
-					? '⚠ This refund cannot be confirmed yet. The app has no US dollar amount for it, or for the payment it takes back.'
-					: '⚠ This payment cannot be confirmed yet. The app has no US dollar amount for it.'}
+				⚠ This payment cannot be confirmed. The app has no US dollar amount for it.
 			</p>
 		{/if}
 

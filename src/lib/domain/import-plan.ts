@@ -10,7 +10,6 @@ import {
 	type RowOutcome
 } from './paypal-csv.ts';
 import {
-	divideRounded,
 	looksLikeOrganization,
 	suggestSplit,
 	type SuggestedLine,
@@ -51,11 +50,6 @@ export interface ImportContext {
 	existingTransactionIds: ReadonlySet<string>;
 	/** fallbackKey() of the stored payments that have no Transaction ID. */
 	existingFallbackKeys: ReadonlySet<string>;
-	/**
-	 * Transaction IDs of stored payments in another currency, in an open month, that have no
-	 * US dollar amount yet. A conversion row in this file fills it in.
-	 */
-	waitingForConversion: ReadonlySet<string>;
 	/** Closed months as "YYYY-MM". */
 	closedMonths: ReadonlySet<string>;
 	donors: readonly KnownDonor[];
@@ -130,7 +124,7 @@ const DECISION_LABELS: Record<string, string> = {
 	refund_original_missing: 'Refund of a payment that is not in the app',
 	refund_original_not_confirmed: 'Refund of a payment that is not categorized yet',
 	refund_partial_split: 'Partial refund of a split payment',
-	refund_other_currency: 'Refund in another currency than its payment',
+	refund_other_currency: 'Refund in another currency',
 	refund_letter_sent: 'Refund of an earlier year, after its letter was sent'
 };
 
@@ -176,11 +170,6 @@ export interface ImportPlan {
 	payments: PlannedPayment[];
 	newDonors: NewDonor[];
 	duplicates: PayPalPayment[];
-	/**
-	 * US dollar amounts this file brings for payments stored earlier without one (examples
-	 * A12b). Saving the plan stores the amount and suggests the payment's lines again.
-	 */
-	conversions: { transactionId: string; convertedUsdCents: number }[];
 	/** Rows dated in a closed month. They are not imported (examples A12a). */
 	closedMonths: { month: string; count: number }[];
 	notMoneyIn: { description: string; count: number }[];
@@ -287,19 +276,6 @@ function needsDecision(code: RefundCode, reason: string): PlannedSuggestion {
 	return { status: 'needs_decision', code, reason, planId: null, lines: [] };
 }
 
-/**
- * The US dollar amount of a partial refund of a one-line payment. In US dollars it is the
- * refund's own amount. In another currency it is the same share of the line (examples C5).
- */
-function partialCents(
-	refund: Pick<PayPalPayment, 'grossCents'>,
-	original: KnownOriginal,
-	onlyLine: { amountCents: number }
-): number {
-	if (original.currency === 'USD') return refund.grossCents;
-	return divideRounded(onlyLine.amountCents * refund.grossCents, original.grossCents);
-}
-
 type RefundRow = Pick<PayPalPayment, 'grossCents' | 'taxYear'> & { currency?: string };
 
 /** Why a refund cannot take its lines from the original, or null when it can. */
@@ -312,16 +288,16 @@ function refundBlocker(refund: RefundRow, original: KnownOriginal): PlannedSugge
 		);
 	}
 	const what = `Refund of the ${formatAmount(original.grossCents, original.currency)} payment on ${formatDate(original.dateLocal)}.`;
-	if (!original.confirmed || original.lines.length === 0) {
-		return needsDecision('refund_original_not_confirmed', `${what} Categorize that payment first.`);
-	}
 	const refundCurrency = refund.currency ?? original.currency;
-	if (refundCurrency !== original.currency) {
-		// The two amounts cannot be compared, so the app cannot tell which part is taken back.
+	if (refundCurrency !== 'USD' || original.currency !== 'USD') {
+		// No real example of such a refund has been seen yet (SPEC section 11, question 19).
 		return needsDecision(
 			'refund_other_currency',
-			`Refund in ${refundCurrency} of the ${formatAmount(original.grossCents, original.currency)} payment on ${formatDate(original.dateLocal)}. Enter its lines in US dollars.`
+			`${what} The refund or the payment is not in US dollars, and the app does not work out such a refund yet.`
 		);
+	}
+	if (!original.confirmed || original.lines.length === 0) {
+		return needsDecision('refund_original_not_confirmed', `${what} Categorize that payment first.`);
 	}
 	return null;
 }
@@ -352,13 +328,7 @@ export function suggestRefund(
 					amountCents: -line.amountCents,
 					source: 'suggested'
 				}))
-			: [
-					{
-						...onlyLine,
-						amountCents: partialCents(refund, original, onlyLine),
-						source: 'suggested'
-					}
-				];
+			: [{ ...onlyLine, amountCents: refund.grossCents, source: 'suggested' }];
 	return {
 		status: 'suggested',
 		code: 'refund',
@@ -439,11 +409,7 @@ function planRefund(
 /** Builds the plan for one file. Nothing is saved here. */
 export function planImport(rows: readonly RowOutcome[], context: ImportContext): ImportPlan {
 	const { fresh, duplicates, closed } = sortPayments(rows, context);
-	const converted = convertedUsdCents(rows, context.waitingForConversion);
-	const conversions = [...context.waitingForConversion].flatMap((transactionId) => {
-		const amount = converted.get(transactionId);
-		return amount === undefined ? [] : [{ transactionId, convertedUsdCents: amount }];
-	});
+	const converted = convertedUsdCents(rows);
 	const donors = new DonorBook(context.donors, context.rules.organizationKeywords);
 	const donorsById = new Map(context.donors.map((donor) => [donor.id, donor]));
 	const rowsById = new Map<string, PayPalPayment>();
@@ -506,7 +472,6 @@ export function planImport(rows: readonly RowOutcome[], context: ImportContext):
 		newDonors,
 		summary: summarize(payments, newDonors, context),
 		duplicates,
-		conversions,
 		closedMonths: countBy(closed)
 			.map(({ description, count }) => ({ month: description, count }))
 			.sort((a, b) => a.month.localeCompare(b.month)),

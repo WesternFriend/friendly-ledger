@@ -167,7 +167,7 @@ Parsing rules:
 
 - **Refunds** are stored as their own payment in the month they happened, linked to the original payment. The fee is stored as PayPal gives it. A refund reduces the original payment's contribution for letter totals, even when the original is in a closed month; the closed month itself does not change. If the original is in an earlier tax year whose letter was sent, the refund goes to "Needs decision" with the reason "Refund of a 2025 payment. The 2025 letter was already sent." (with the real year).
 - **Donors are created at import** (see 5.5).
-- **Other currencies.** The payment is stored in its own currency, and its split lines are always in US dollars. A statement shows the currency conversion as two more rows with the payment's Transaction ID in `Reference Txn ID`: minus the foreign net amount, plus the US dollars. The lines add up to the gross amount in dollars: US dollars received × (foreign gross ÷ foreign net), rounded to cents. The suggestion rules run on that amount, and the reason shows the calculation first (example A12b). The editor can change the lines. Without a conversion row the payment stays in "Needs decision" and cannot be confirmed, until a later file brings the row. The conversion rows are not stored. A refund in another currency takes its dollar amount from the payment it takes back, in the same share (example C5).
+- **Other currencies.** The payment is stored in its own currency, and its split lines are always in US dollars. A statement shows the currency conversion as two more rows with the payment's Transaction ID in `Reference Txn ID`: minus the foreign net amount, plus the US dollars. The lines add up to the gross amount in dollars: US dollars received × (foreign gross ÷ foreign net), rounded to cents. The suggestion rules run on that amount, and the reason shows the calculation first (example A12b). The editor can change the lines. Without a conversion row the payment stays in "Needs decision" and cannot be confirmed. The conversion rows are not stored, and only rows of the same file count: an import never changes a payment of another import. A refund in another currency goes to "Needs decision" (example C5).
 - **Closed months.** Rows dated in a closed month are not imported, so an import cannot change a month already sent to the bookkeeper. The preview says "3 payments are in October, which is closed. Reopen October to import them."
 - **Not a PayPal statement.** When fewer than half of the required columns are found, the app says "This file doesn't look like a PayPal statement." and does not offer the column mapping.
 - Validate headers on import. If a required column is missing, show a mapping step. Otherwise there is no mapping UI.
@@ -311,6 +311,8 @@ The rules are in `src/lib/domain/suggestions.ts`. Each result has a code (for ex
 
 Undo deletes the batch's payments, the donors the batch created that have no other payments, and the subscription links created by confirming payments in the batch. If any payment in the batch is confirmed, the undo dialog says how many and that their categorization will be lost. Undo is blocked if any payment is in a closed month or a sent letter.
 
+An import never changes a payment of another import. Undo therefore returns the database to the state before the import, and a test compares every table to check it.
+
 ## 6. Data model (starting point)
 
 All money as integer cents. All tables have `created_at`, `updated_at`.
@@ -401,6 +403,17 @@ Seed on first run (and keep editable): the chart of accounts in 3.5, the price l
 16. Do donor-advised funds, PayPal Giving Fund or employer giving platforms occur? Until answered: mark such donors as organizations, categorize them as contributions, and leave them out of letters.
 17. Real yearly volumes: PayPal payments, checks, donors, letters.
 18. The editor's macOS version and chip.
+19. Do payments or refunds in another currency happen at all? The editor says everything is in US dollars. Until a real example is seen: a refund in another currency goes to "Needs decision", and nothing more is built. How PayPal shows the conversion rows of such a refund is not known.
+20. Conversion rows are found by the text "Currency Conversion" in the Description, not by a row in the editable descriptions table. Fine for now.
+21. Examples A12b (the part about a missing conversion), C1 (the refund's donor) and C5 were worded by the coding agent, not by the editor. They are unconfirmed.
+
+### MVP boundary
+
+Any case that the main flow does not need goes to "Needs decision" with a plain reason, and the editor handles it by hand. No automation, no special logic and no new examples for it.
+
+This covers: other currencies, refunds of payments in other files or earlier years, refund conversions, group orders, organizations beyond the 420.2 swap, and unusual PayPal types.
+
+The currency and refund code that exists is tested and stays, but it is frozen: no further work on it. Ask the human before starting anything that is not in the build order.
 
 ## 12. Suggested build order
 
