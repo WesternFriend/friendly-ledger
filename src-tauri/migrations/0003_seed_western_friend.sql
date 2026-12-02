@@ -120,6 +120,9 @@ INSERT OR IGNORE INTO settings (key, value) VALUES
   ('letter_list_payments', 'false'),
   -- Whole words in a payer's name that suggest an organization. A JSON list.
   ('organization_keywords', '["Meeting","Friends","Church","Quaker","Foundation","Fund","Trust","Society","Association"]'),
+  -- The accounts the app suggests for a contribution from a person and from an organization.
+  ('contribution_account', '420'),
+  ('organization_account', '420.2'),
   ('letter_signer_name', 'Caitlin Churchill'),
   ('letter_signer_title', 'Editor / Executive Director'),
   -- Editable parts of the letter.
