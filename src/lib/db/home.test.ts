@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { countTodo } from './categorize.ts';
+import { confirmPayments, listPayments } from './categorize.ts';
 import { loadHome } from './home.ts';
 import { prepareImport, saveImport } from './import.ts';
 import { createTestSql, type TestSql } from './test-sql.ts';
@@ -33,7 +33,6 @@ describe('loadHome', () => {
 		expect(home.months).toHaveLength(12);
 		expect(home.months.every((month) => month.paypalPayments === 0 && !month.closed)).toBe(true);
 		expect(home.attention).toEqual({
-			toCategorize: 0,
 			unlinkedSubscriptions: 0,
 			possibleMatches: 0,
 			batchesOff: 0
@@ -55,17 +54,10 @@ describe('loadHome', () => {
 		}
 	});
 
-	it('counts what needs attention', async () => {
+	it('counts possible duplicate donors, and no subscription whose payment is not confirmed', async () => {
 		await importFixture();
 		const { attention } = await loadHome(sql, '2026-12-03');
-		expect(attention.toCategorize).toBe(await countTodo(sql));
-		expect(attention.toCategorize).toBeGreaterThan(0);
-		expect(attention.unlinkedSubscriptions).toBe(
-			sql.all<{ n: number }>(
-				`SELECT COUNT(DISTINCT reference_txn_id) AS n FROM payments
-				 WHERE reference_txn_id LIKE 'I-%' AND status <> 'confirmed'`
-			)[0]?.n
-		);
+		expect(attention.unlinkedSubscriptions).toBe(0);
 		expect(attention.possibleMatches).toBe(
 			sql.all<{ n: number }>(
 				'SELECT COUNT(*) AS n FROM donors WHERE possible_match_donor_id IS NOT NULL'
@@ -73,13 +65,25 @@ describe('loadHome', () => {
 		);
 	});
 
-	it('leaves a closed month out of the work to do', async () => {
+	it('counts a subscription that stays unlinked after its payment is confirmed', async () => {
 		await importFixture();
-		const before = (await loadHome(sql, '2026-12-03')).attention.toCategorize;
+		const october = await listPayments(sql, 2026, 10);
+		const payment = october.find(
+			(entry) => entry.subscriptionId !== null && entry.status === 'suggested'
+		);
+		if (!payment) throw new Error('The fixture has no suggested subscription payment in October.');
+		// Confirmed with no plan chosen, as for a price that two plans share.
+		await confirmPayments(sql, [{ paymentId: payment.id, lines: payment.lines, linkPlanId: null }]);
+		const home = await loadHome(sql, '2026-12-03');
+		expect(home.attention.unlinkedSubscriptions).toBe(1);
+		expect(home.months[9]).toMatchObject({ month: 10, done: 1 });
+	});
+
+	it('shows a closed month as closed', async () => {
+		await importFixture();
 		sql.run("UPDATE months SET status = 'closed' WHERE year = 2026 AND month = 10");
 		const home = await loadHome(sql, '2026-12-03');
 		expect(home.months[9]).toMatchObject({ month: 10, closed: true });
-		expect(home.attention.toCategorize).toBe(before - (home.months[9]?.toCategorize ?? 0));
 	});
 
 	it('counts a saved deposit batch that does not match the bank statement', async () => {

@@ -310,7 +310,7 @@ describe('a check that needs a split (examples D4)', () => {
 			['420', 4500]
 		]);
 		expect((await loadBatch(sql, batchId))?.entries[0]?.accountCode).toBe(SPLIT);
-		expect((await loadHome(sql, '2026-12-03')).attention.toCategorize).toBe(0);
+		expect((await loadHome(sql, '2026-12-03')).months[10]).toMatchObject({ toCategorize: 0 });
 	});
 
 	it('keeps its lines when the batch is saved again with the same amount', async () => {

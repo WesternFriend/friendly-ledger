@@ -1,13 +1,14 @@
 // What the Home screen reads (docs/screens/home.md): the twelve months of the tax year and
-// the counts under "Needs your attention".
+// the exceptions under "Needs your attention".
 
 import type { MonthFacts } from '#lib/domain/home.ts';
 import type { Sql } from './sql.ts';
 
 export interface Attention {
-	/** Payments in open months that are suggested or need a decision. */
-	toCategorize: number;
-	/** Subscription IDs on those payments that are not linked to a plan yet. */
+	/**
+	 * Subscription IDs with a confirmed payment in an open month and still no plan: confirming
+	 * could not link them, because two plans share the price.
+	 */
 	unlinkedSubscriptions: number;
 	/** New donors with the same name as another donor, not answered yet. */
 	possibleMatches: number;
@@ -40,10 +41,12 @@ async function loadMonths(sql: Sql, year: number): Promise<MonthFacts[]> {
 		status: string;
 		paypal: number;
 		todo: number;
+		done: number;
 	}>(
 		`SELECT months.month, months.status,
 		        COALESCE(SUM(payments.source = 'paypal'), 0) AS paypal,
-		        COALESCE(SUM(payments.status IN ('suggested', 'needs_decision')), 0) AS todo
+		        COALESCE(SUM(payments.status IN ('suggested', 'needs_decision')), 0) AS todo,
+		        COALESCE(SUM(payments.status IN ('confirmed', 'excluded')), 0) AS done
 		 FROM months LEFT JOIN payments ON payments.month_id = months.id
 		 WHERE months.year = ? GROUP BY months.id`,
 		[year]
@@ -62,20 +65,20 @@ async function loadMonths(sql: Sql, year: number): Promise<MonthFacts[]> {
 			closed: row?.status === 'closed',
 			paypalPayments: row?.paypal ?? 0,
 			toCategorize: row?.todo ?? 0,
+			done: row?.done ?? 0,
 			checkBatches: batches.find((entry) => entry.month === month)?.batches ?? 0
 		};
 	});
 }
 
-const OPEN_TODO = `payments.status IN ('suggested', 'needs_decision')
+const OPEN_CONFIRMED = `payments.status = 'confirmed'
 	AND COALESCE((SELECT status FROM months WHERE months.id = payments.month_id), 'open') = 'open'`;
 
 async function loadAttention(sql: Sql): Promise<Attention> {
 	const [row] = await sql.select<Attention>(
 		`SELECT
-		   (SELECT COUNT(*) FROM payments WHERE ${OPEN_TODO}) AS toCategorize,
 		   (SELECT COUNT(DISTINCT payments.reference_txn_id) FROM payments
-		    WHERE ${OPEN_TODO} AND payments.reference_txn_id LIKE 'I-%'
+		    WHERE ${OPEN_CONFIRMED} AND payments.reference_txn_id LIKE 'I-%'
 		      AND NOT EXISTS (SELECT 1 FROM subscriptions
 		                      WHERE subscription_id = payments.reference_txn_id)
 		   ) AS unlinkedSubscriptions,
@@ -88,7 +91,7 @@ async function loadAttention(sql: Sql): Promise<Attention> {
 		       WHERE check_batch_id = check_batches.id)
 		   ) AS batchesOff`
 	);
-	return row ?? { toCategorize: 0, unlinkedSubscriptions: 0, possibleMatches: 0, batchesOff: 0 };
+	return row ?? { unlinkedSubscriptions: 0, possibleMatches: 0, batchesOff: 0 };
 }
 
 /** today is YYYY-MM-DD on the editor's computer. */

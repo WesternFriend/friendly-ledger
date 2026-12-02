@@ -10,13 +10,23 @@ import {
 } from './home.ts';
 
 function facts(month: number, values: Partial<MonthFacts> = {}): MonthFacts {
-	return { month, closed: false, paypalPayments: 0, toCategorize: 0, checkBatches: 0, ...values };
+	return {
+		month,
+		closed: false,
+		paypalPayments: 0,
+		toCategorize: 0,
+		done: 0,
+		checkBatches: 0,
+		...values
+	};
 }
 
 describe('monthState', () => {
 	it.each([
 		[facts(1), 'not_started'],
-		[facts(1, { paypalPayments: 3 }), 'in_progress'],
+		[facts(1, { paypalPayments: 3, toCategorize: 3 }), 'to_do'],
+		[facts(1, { paypalPayments: 3, toCategorize: 2, done: 1 }), 'in_progress'],
+		[facts(1, { paypalPayments: 3, done: 3 }), 'in_progress'],
 		[facts(1, { checkBatches: 1 }), 'in_progress'],
 		[facts(1, { closed: true, paypalPayments: 3 }), 'closed']
 	] as const)('%j is %s', (input, expected) => {
@@ -84,8 +94,8 @@ describe('checklist and nextStep', () => {
 		const november = facts(11, { paypalPayments: 14, toCategorize: 12, checkBatches: 1 });
 		expect(checklist(november).map((step) => [step.label, step.done])).toEqual([
 			['Import the PayPal file', true],
-			['Record checks from the bank statement', true],
 			['Categorize 12 payments', false],
+			['Record checks from the bank statement', true],
 			['Close month and export', false]
 		]);
 		expect(nextStep(november)?.label).toBe('Next step: categorize 12 November payments');
@@ -110,7 +120,7 @@ describe('checklist and nextStep', () => {
 describe('monthLine', () => {
 	it('lists what the month holds', () => {
 		expect(monthLine(facts(11, { paypalPayments: 14, toCategorize: 12, checkBatches: 1 }))).toBe(
-			'14 PayPal payments, 1 deposit batch, 12 to categorize'
+			'12 to categorize, 1 deposit batch'
 		);
 		expect(monthLine(facts(12))).toBe('');
 	});
