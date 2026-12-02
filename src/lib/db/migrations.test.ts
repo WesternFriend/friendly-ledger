@@ -466,15 +466,22 @@ describe('seed: PayPal Description values and organization keywords (SPEC 4.1 an
 			'Express Checkout Payment',
 			'General Payment',
 			'Mobile Payment',
+			'Standard web checkout payment',
 			'Subscription Payment',
 			'Website Payment'
 		]);
 		expect(descriptions('refund')).toEqual(['Chargeback', 'Payment Refund', 'Payment Reversal']);
 		expect(descriptions('not_money_in')).toEqual([
+			'Bank deposit to PayPal account',
+			'General account hold',
 			'General Authorization',
+			'General authorizations',
 			'General Currency Conversion',
 			'General Withdrawal',
+			'General withdrawal - bank account',
+			'Hold on available balance',
 			'Hold on Balance for Dispute Investigation',
+			'Manual withdrawal',
 			'Reversal of General Account Hold',
 			'User Initiated Withdrawal'
 		]);

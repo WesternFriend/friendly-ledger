@@ -27,7 +27,10 @@ INSERT INTO sheet_categories (category, account_code) VALUES
   ('420.2 · Contributions- Quaker Meetings', '420.2');
 
 -- PayPal Description values. Only 'Subscription Payment' has been seen in the editor's report.
--- The rest are PayPal's usual values, assumed until she confirms them (confirmed = 0).
+-- The rest are assumed until she confirms them (confirmed = 0): the names older PayPal
+-- reports use, and the ones in PayPal's transaction event code reference
+-- (https://developer.paypal.com/reports/reference/t-codes/, read 2 December 2026).
+-- Matching ignores capitals, so 'Subscription payment' finds 'Subscription Payment'.
 INSERT INTO paypal_descriptions (description, role, confirmed) VALUES
   ('Subscription Payment', 'income', 1),
   ('Donation Payment', 'income', 0),
@@ -35,6 +38,7 @@ INSERT INTO paypal_descriptions (description, role, confirmed) VALUES
   ('Express Checkout Payment', 'income', 0),
   ('General Payment', 'income', 0),
   ('Mobile Payment', 'income', 0),
+  ('Standard web checkout payment', 'income', 0),
   ('Payment Refund', 'refund', 0),
   ('Payment Reversal', 'refund', 0),
   ('Chargeback', 'refund', 0),
@@ -43,7 +47,13 @@ INSERT INTO paypal_descriptions (description, role, confirmed) VALUES
   ('General Currency Conversion', 'not_money_in', 0),
   ('Hold on Balance for Dispute Investigation', 'not_money_in', 0),
   ('Reversal of General Account Hold', 'not_money_in', 0),
-  ('General Authorization', 'not_money_in', 0);
+  ('General Authorization', 'not_money_in', 0),
+  ('General authorizations', 'not_money_in', 0),
+  ('General withdrawal - bank account', 'not_money_in', 0),
+  ('Manual withdrawal', 'not_money_in', 0),
+  ('Bank deposit to PayPal account', 'not_money_in', 0),
+  ('General account hold', 'not_money_in', 0),
+  ('Hold on available balance', 'not_money_in', 0);
 
 -- Plans, named as in PayPal. letter_description is what the version 2 letter says the donor
 -- received, so the letter wording has no plan names in it.

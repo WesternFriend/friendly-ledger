@@ -1,0 +1,310 @@
+// Expected values come from docs/examples.md section A. The fixtures hold fake data only.
+
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import {
+	fallbackKey,
+	parseCsv,
+	parsePayPalDate,
+	parsePayPalTime,
+	readPayPalCsv,
+	type DescriptionRole,
+	type PayPalCsvResult,
+	type PayPalPayment,
+	type RowOutcome
+} from './paypal-csv.ts';
+
+const FIXTURES = path.resolve(import.meta.dirname, '../../../tests/fixtures');
+
+// The seeded roles from src-tauri/migrations/0003_seed_western_friend.sql that the fixtures use.
+const ROLES: [string, DescriptionRole][] = [
+	['Subscription Payment', 'income'],
+	['Donation Payment', 'income'],
+	['Website Payment', 'income'],
+	['Mobile Payment', 'income'],
+	['Payment Refund', 'refund'],
+	['Chargeback', 'refund'],
+	['General Withdrawal', 'not_money_in'],
+	['User Initiated Withdrawal', 'not_money_in'],
+	['General Currency Conversion', 'not_money_in'],
+	['Hold on Balance for Dispute Investigation', 'not_money_in'],
+	['Reversal of General Account Hold', 'not_money_in']
+];
+
+const HEADER =
+	'Date,Time,Time Zone,Description,Currency,Gross,Fee,Net,Balance,Transaction ID,From Email Address,Name,Bank Name,Bank Account,Shipping and Handling Amount,Sales Tax,Invoice ID,Reference Txn ID';
+
+function fixture(name: string): string {
+	return readFileSync(path.join(FIXTURES, name), 'utf8');
+}
+
+function rowsOf(result: PayPalCsvResult): RowOutcome[] {
+	if (!result.ok) throw new Error(`Missing columns: ${result.missingColumns.join(', ')}`);
+	return result.rows;
+}
+
+function payments(rows: RowOutcome[]): PayPalPayment[] {
+	return rows.flatMap((row) => (row.kind === 'payment' ? [row.payment] : []));
+}
+
+function read(dataRows: string[]): RowOutcome[] {
+	return rowsOf(readPayPalCsv([HEADER, ...dataRows].join('\n'), ROLES));
+}
+
+function firstPayment(dataRow: string): PayPalPayment {
+	const payment = payments(read([dataRow]))[0];
+	if (!payment) throw new Error('The row was not read as a payment');
+	return payment;
+}
+
+function row(overrides: Partial<Record<string, string>>): string {
+	const values: Record<string, string> = {
+		Date: '9/30/26',
+		Time: '3:13:40',
+		'Time Zone': 'America/Los_Angeles',
+		Description: 'Subscription Payment',
+		Currency: 'USD',
+		Gross: '15',
+		Fee: '-0.79',
+		Net: '14.21',
+		Balance: '"12,345.67"',
+		'Transaction ID': 'FAKE0000000000001',
+		'From Email Address': 'person@example.com',
+		Name: 'Person Example',
+		'Invoice ID': '00000000000000000000000000000001',
+		'Reference Txn ID': 'I-TEST00000001',
+		...overrides
+	};
+	return HEADER.split(',')
+		.map((column) => values[column] ?? '')
+		.join(',');
+}
+
+describe('parseCsv', () => {
+	it('keeps commas and quotes that are inside quoted fields', () => {
+		expect(parseCsv('a,"1,250.00","say ""hi"""\r\nb,,\n')).toEqual([
+			['a', '1,250.00', 'say "hi"'],
+			['b', '', '']
+		]);
+	});
+
+	it('reads a last line with no line ending, and skips a byte order mark', () => {
+		expect(parseCsv('﻿a,b\nc,d')).toEqual([
+			['a', 'b'],
+			['c', 'd']
+		]);
+	});
+});
+
+describe('amounts (examples A1)', () => {
+	it.each([
+		['15', 1500],
+		['15.00', 1500],
+		['"1,250.00"', 125000]
+	])('reads a gross of %s as %i cents', (gross, cents) => {
+		expect(firstPayment(row({ Gross: gross })).grossCents).toBe(cents);
+	});
+
+	it('reads the fee as negative cents', () => {
+		expect(firstPayment(row({})).feeCents).toBe(-79);
+	});
+
+	it('never keeps the Balance, Bank Name or Bank Account columns', () => {
+		const payment = firstPayment(row({ 'Bank Name': 'Fake Bank', 'Bank Account': '0000' }));
+		expect(JSON.stringify(payment)).not.toMatch(/12,345|1234567|Fake Bank|0000"/);
+	});
+});
+
+describe('dates and tax year (examples A2)', () => {
+	it.each([
+		{
+			date: '9/30/26',
+			time: '3:13:40',
+			dateLocal: '2026-09-30',
+			timeLocal: '03:13:40',
+			taxYear: 2026
+		},
+		{
+			date: '12/31/26',
+			time: '23:30:00',
+			dateLocal: '2026-12-31',
+			timeLocal: '23:30:00',
+			taxYear: 2026
+		},
+		{
+			date: '1/1/27',
+			time: '0:15:00',
+			dateLocal: '2027-01-01',
+			timeLocal: '00:15:00',
+			taxYear: 2027
+		}
+	])('$date $time is $dateLocal, tax year $taxYear', ({ date, time, ...expected }) => {
+		const payment = firstPayment(row({ Date: date, Time: time }));
+		expect(payment).toMatchObject(expected);
+		expect(payment.timeZone).toBe('America/Los_Angeles');
+	});
+
+	it('refuses dates and times that do not exist', () => {
+		expect(() => parsePayPalDate('2/30/26')).toThrow('Not a date');
+		expect(() => parsePayPalDate('13/1/26')).toThrow('Not a date');
+		expect(() => parsePayPalDate('2026-09-30')).toThrow('Not a date');
+		expect(() => parsePayPalTime('24:00:00')).toThrow('Not a time');
+		expect(parsePayPalDate('2/29/2028')).toBe('2028-02-29');
+	});
+
+	it('reports a row it cannot read, and still reads the others', () => {
+		const rows = read([row({ Date: 'yesterday' }), row({ Gross: '15.999' }), row({})]);
+		expect(rows.map((outcome) => outcome.kind)).toEqual(['unreadable', 'unreadable', 'payment']);
+		expect(rows[0]).toMatchObject({ rowNumber: 2, reason: 'Not a date: "yesterday"' });
+	});
+});
+
+describe('rows', () => {
+	it('skips rows of only commas (examples A3)', () => {
+		const empty = Array.from({ length: 46 }, () => ','.repeat(17));
+		expect(read([row({}), ...empty])).toHaveLength(1);
+	});
+
+	it('recognizes a subscription ID in Reference Txn ID (examples A4 and A10)', () => {
+		expect(firstPayment(row({ 'Reference Txn ID': 'I-TEST00000001' }))).toMatchObject({
+			subscriptionId: 'I-TEST00000001',
+			parentTransactionId: null
+		});
+	});
+
+	it('reads any other Reference Txn ID as the parent payment (examples A10)', () => {
+		const refund = row({
+			Description: 'Payment Refund',
+			Gross: '-100.00',
+			Fee: '1.99',
+			'Reference Txn ID': 'FAKE0000000000004'
+		});
+		expect(read([refund])[0]).toMatchObject({
+			kind: 'payment',
+			role: 'refund',
+			payment: {
+				grossCents: -10000,
+				feeCents: 199,
+				subscriptionId: null,
+				parentTransactionId: 'FAKE0000000000004'
+			}
+		});
+	});
+
+	it('stops when a required column is missing (examples A6)', () => {
+		const text = fixture('paypal-current.csv').replace('Transaction ID,', 'Txn,');
+		expect(readPayPalCsv(text, ROLES)).toMatchObject({
+			ok: false,
+			missingColumns: ['Transaction ID']
+		});
+	});
+
+	it('keeps a row with no Transaction ID, with a key for the second import (examples A7)', () => {
+		const payment = firstPayment(
+			row({ 'Transaction ID': '', 'From Email Address': 'Jamie@Example.com' })
+		);
+		expect(payment.transactionId).toBeNull();
+		expect(fallbackKey(payment)).toBe('2026-09-30|03:13:40|1500|jamie@example.com');
+	});
+
+	it('counts rows that are not money in, and does not turn them into payments (examples A8)', () => {
+		const rows = read([
+			row({ Description: 'General Withdrawal', Gross: '"-1,500.00"', Fee: '0.00' }),
+			row({})
+		]);
+		expect(rows.map((outcome) => outcome.kind)).toEqual(['not_money_in', 'payment']);
+	});
+
+	it('finds a Description value whatever its capitals', () => {
+		expect(read([row({ Description: 'subscription payment' })])[0]).toMatchObject({
+			kind: 'payment',
+			role: 'income'
+		});
+	});
+
+	it('flags a Description value it does not know (examples A9)', () => {
+		const rows = read([
+			row({ Description: 'Mystery Credit', Gross: '30.00' }),
+			row({ Description: 'Mystery Debit', Gross: '-10.00', Fee: '0.00' })
+		]);
+		expect(rows[0]).toMatchObject({ kind: 'payment', role: 'unknown' });
+		expect(rows[1]).toEqual({
+			kind: 'unknown_negative',
+			rowNumber: 3,
+			description: 'Mystery Debit',
+			grossCents: -1000
+		});
+	});
+});
+
+function count(rows: RowOutcome[]): Record<string, number> {
+	const counts: Record<string, number> = {};
+	for (const outcome of rows) {
+		const key = outcome.kind === 'payment' ? `payment:${outcome.role}` : outcome.kind;
+		counts[key] = (counts[key] ?? 0) + 1;
+	}
+	return counts;
+}
+
+describe('fixture: paypal-current.csv', () => {
+	const result = readPayPalCsv(fixture('paypal-current.csv'), ROLES);
+	const rows = rowsOf(result);
+
+	it('reads 40 rows and skips the 46 empty ones', () => {
+		expect(result).toMatchObject({ ok: true, hasStatusColumn: false });
+		expect(rows).toHaveLength(40);
+	});
+
+	it('sorts every row into the right group', () => {
+		expect(count(rows)).toEqual({
+			'payment:income': 31,
+			'payment:refund': 2,
+			'payment:unknown': 1,
+			not_money_in: 5,
+			unknown_negative: 1
+		});
+	});
+
+	it('has the cases the Categorize screen needs', () => {
+		const all = payments(rows);
+		expect(all.filter((payment) => payment.subscriptionId === 'I-FAKESUB00003')).toHaveLength(3);
+		expect(all.filter((payment) => payment.transactionId === null)).toHaveLength(1);
+		expect(all.filter((payment) => payment.currency !== 'USD')).toHaveLength(1);
+		expect(all.map((payment) => payment.taxYear).filter((year) => year === 2027)).toEqual([2027]);
+		expect(all.find((payment) => payment.timeLocal === '23:30:00')).toMatchObject({
+			dateLocal: '2026-12-31',
+			taxYear: 2026
+		});
+	});
+
+	it('points the refund at a payment in the same file', () => {
+		const all = payments(rows);
+		const refund = all.find((payment) => payment.description === 'Payment Refund');
+		const original = all.find((payment) => payment.transactionId === refund?.parentTransactionId);
+		expect(original?.grossCents).toBe(10000);
+		expect(refund?.grossCents).toBe(-10000);
+	});
+});
+
+describe('fixture: paypal-with-status.csv (examples A11)', () => {
+	const result = readPayPalCsv(fixture('paypal-with-status.csv'), ROLES);
+	const rows = rowsOf(result);
+
+	it('leaves out rows that are not Completed', () => {
+		expect(result).toMatchObject({ ok: true, hasStatusColumn: true });
+		expect(rows).toHaveLength(42);
+		expect(
+			rows.flatMap((outcome) => (outcome.kind === 'not_completed' ? [outcome.status] : []))
+		).toEqual(['Pending', 'Denied']);
+		expect(payments(rows)).toHaveLength(34);
+	});
+
+	it('reads the note and the item title', () => {
+		const all = payments(rows);
+		expect(all[0]?.itemTitle).toBe('Patron Subscription - Print');
+		expect(all.find((payment) => payment.payerName === 'Fake Valley Friends Meeting')?.note).toBe(
+			'For 8 meeting subscriptions and a contribution'
+		);
+	});
+});
