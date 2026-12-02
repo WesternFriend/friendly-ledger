@@ -49,7 +49,7 @@ export interface PaymentToSuggest {
 	/** The plan this subscription ID is linked to, or null when it is not linked yet. */
 	linkedPlanId: number | null;
 	payerName: string | null;
-	/** The matched donor's type, or null when there is no donor yet. */
+	/** What the editor said this donor is, or null when she has not been asked yet. */
 	donorType: 'person' | 'organization' | null;
 }
 
@@ -275,7 +275,11 @@ function suggestOneTime(payment: PaymentToSuggest, rules: SuggestionRules): Sugg
 		};
 	}
 	const isOrganization = payment.donorType === 'organization';
-	if (isOrganization || looksLikeOrganization(payment.payerName, rules.organizationKeywords)) {
+	// The keywords are only asked while the editor has not said what this donor is.
+	const looksLikeOne =
+		payment.donorType === null &&
+		looksLikeOrganization(payment.payerName, rules.organizationKeywords);
+	if (isOrganization || looksLikeOne) {
 		return {
 			status: 'needs_decision',
 			code: 'organization',

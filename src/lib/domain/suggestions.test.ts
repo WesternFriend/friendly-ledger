@@ -328,6 +328,14 @@ describe('one-time payment (SPEC 5.1 step 3)', () => {
 		});
 	});
 
+	it('a donor the editor confirmed as a person is not asked about again', () => {
+		const result = suggestSplit(
+			payment({ grossCents: 50000, payerName: 'Jo Church', donorType: 'person' }),
+			RULES
+		);
+		expect(result.code).toBe('one_time');
+	});
+
 	it('B8: the first time, the name alone sends it to needs decision', () => {
 		const result = suggestSplit(
 			payment({ grossCents: 50000, payerName: 'Fake Valley Friends Meeting', donorType: null }),

@@ -90,6 +90,13 @@ CREATE TABLE donors (
   letter_method TEXT NOT NULL DEFAULT 'paper' CHECK (letter_method IN ('paper', 'email')),
   notes TEXT,
   merged_into_id INTEGER REFERENCES donors (id),
+  -- 1 once the editor has said whether this is a person or an organization. Until then the
+  -- organization keywords decide what the app asks (docs/SPEC.md 5.5).
+  type_confirmed INTEGER NOT NULL DEFAULT 0 CHECK (type_confirmed IN (0, 1)),
+  -- A donor with the same name and another email: shown as "Possible match" until answered.
+  possible_match_donor_id INTEGER REFERENCES donors (id) ON DELETE SET NULL,
+  -- The import that created this donor, so undoing the import can remove it.
+  import_batch_id INTEGER,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -159,6 +166,9 @@ CREATE TABLE subscriptions (
   subscription_id TEXT PRIMARY KEY,
   plan_id INTEGER NOT NULL REFERENCES plans (id),
   donor_id INTEGER REFERENCES donors (id),
+  -- The payment whose confirmation created this link. Undoing that confirmation, or the
+  -- payment's import, removes the link.
+  linked_by_payment_id INTEGER,
   linked_at TEXT NOT NULL DEFAULT (datetime('now')),
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -217,6 +227,8 @@ CREATE TABLE payments (
   gross_cents INTEGER NOT NULL,
   fee_cents INTEGER NOT NULL DEFAULT 0,
   currency TEXT NOT NULL DEFAULT 'USD',
+  -- For a payment in another currency: what PayPal converted it to, when the file shows it.
+  converted_usd_cents INTEGER,
   payer_name_raw TEXT,
   payer_email_raw TEXT,
   description_raw TEXT,
