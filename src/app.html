@@ -1,0 +1,19 @@
+<!doctype html>
+<!-- data-theme and the inline background avoid a white flash before the saved appearance loads. -->
+<html lang="en" data-theme="dark">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="text-scale" content="scale" />
+		<style>
+			html[data-theme='dark'] {
+				color-scheme: dark;
+				background: #15181c;
+			}
+		</style>
+		%sveltekit.head%
+	</head>
+	<body data-sveltekit-preload-data="hover">
+		<div style="display: contents">%sveltekit.body%</div>
+	</body>
+</html>

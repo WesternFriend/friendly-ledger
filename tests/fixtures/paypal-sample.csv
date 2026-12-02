@@ -1,0 +1,9 @@
+Date,Time,Time Zone,Description,Currency,Gross,Fee,Net,Balance,Transaction ID,From Email Address,Name,Bank Name,Bank Account,Shipping and Handling Amount,Sales Tax,Invoice ID,Reference Txn ID
+9/30/26,3:13:40,America/Los_Angeles,Subscription Payment,USD,15,-0.79,14.21,"12,345.67",FAKE0000000000001,alex.sample@example.com,Alex Sample,,,0,0,00000000000000000000000000000001,I-FAKESUB00001
+10/2/26,14:05:11,America/Los_Angeles,Donation Payment,USD,100.00,-2.69,97.31,"12,442.98",FAKE0000000000002,robin.placeholder@example.com,Robin Placeholder,,,0,0,,
+10/5/26,9:41:02,America/Los_Angeles,Payment Refund,USD,-45.00,1.39,-43.61,"12,399.37",FAKE0000000000003,casey.madeup@example.com,Casey Madeup,,,0,0,,FAKE0000000000000
+,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,

@@ -1,0 +1,44 @@
+{
+	"$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+	"productName": "Friendly Ledger",
+	"version": "0.1.0",
+	"identifier": "org.westernfriend.friendlyledger",
+	"build": {
+		"frontendDist": "../build",
+		"devUrl": "http://localhost:1420",
+		"beforeDevCommand": "npm run dev",
+		"beforeBuildCommand": "npm run build"
+	},
+	"app": {
+		"windows": [
+			{
+				"title": "Friendly Ledger",
+				"width": 1280,
+				"height": 800,
+				"resizable": true,
+				"fullscreen": false,
+				"minWidth": 1024,
+				"minHeight": 700,
+				"theme": "Dark",
+				"backgroundColor": "#15181C"
+			}
+		],
+		"security": {
+			"csp": null
+		}
+	},
+	"bundle": {
+		"active": true,
+		"targets": "all",
+		"icon": [
+			"icons/32x32.png",
+			"icons/128x128.png",
+			"icons/128x128@2x.png",
+			"icons/icon.icns",
+			"icons/icon.ico"
+		],
+		"android": {
+			"debugApplicationIdSuffix": ".debug"
+		}
+	}
+}

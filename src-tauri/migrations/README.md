@@ -1,0 +1,17 @@
+# Migrations
+
+SQLite migrations for Friendly Ledger. They are registered in `src-tauri/src/lib.rs` and applied at startup by `tauri-plugin-sql`.
+
+Rules:
+
+- One file per version: `0002_....sql`, `0003_....sql`.
+- Append only once released. Migrations become frozen at the first release tag. Before that, edit freely and run `npm run db:reset`.
+- Money columns are `INTEGER` cents.
+
+To add a migration, create the next numbered file and add a matching `Migration` entry (with the next `version`) to the list in `lib.rs`.
+
+Notes:
+
+- Seed data for one organization goes in its own migration (`0003_seed_western_friend.sql`), separate from the schema.
+- `src/lib/db/migrations.test.ts` runs every file here against an in-memory database and checks that each one is registered in `lib.rs`. Run `npm run test` after adding a migration.
+- The app records a checksum of each migration it has applied. Editing an applied migration, even its whitespace, stops the app from starting on that database. Before the first release, `npm run db:reset` deletes the development database (`friendly-ledger-dev.db`, used by debug builds only) so the app can build it again.

@@ -1,0 +1,29 @@
+# Agent instructions
+
+Read `docs/SPEC.md` before making changes. It holds the product decisions, domain rules and v1 scope from the design phase. The exported design canvas (`docs/design/design.html`) shows the screens. If the project is not set up yet, follow `docs/SCAFFOLD.md` first.
+
+Also in `docs/`:
+
+- `examples.md`: worked examples with exact expected results. Turn them into tests. If code and an example disagree, the example is right.
+- `glossary.md`: the one word to use for each idea in UI text and code names (for example "contribution", never "gift").
+- `decisions.md`: decisions already made and why. Do not reverse one without asking the human.
+- `privacy.md`: what data may be stored and when the network may be used. Check new features against it.
+
+Key rules:
+
+- This repository is public. Never commit personal or financial data. Fixtures use fake data only.
+
+- Run commands through `mise exec --` so tool versions match (for example `mise exec -- npm run test`). The versions are pinned in `mise.toml`.
+- SvelteKit 3 runs as a static SPA (`adapter-static`, `ssr = false`). No server routes or form actions: the app ships inside Tauri.
+- SvelteKit 3 has no `svelte.config.js`: its options are in `vite.config.ts`. The import alias is `#lib` with the file extension (`#lib/db/settings.ts`), not `$lib`.
+- Money is stored as integer cents. No `parseFloat` or `.toFixed()`: use `toCents()` and `formatCents()` from `src/lib/domain/money.ts`.
+- Only `src/lib/db/` imports the SQL plugin. `src/lib/domain/` stays pure: no Svelte, no Tauri, no database.
+- No network calls (`fetch`, `WebSocket` and so on) and no `console` in app code. See `docs/privacy.md`.
+- `npm run lint` enforces the three rules above (`eslint.config.js`). Run lint, check and tests before finishing a change. Fix the code, do not switch a rule off.
+- Tax year is assigned in the payment's own time zone (America/Los_Angeles for PayPal).
+- Migrations are append-only. Never edit a released migration. They become frozen at the first release tag; before that, edit them and run `npm run db:reset` (it deletes only the debug build's `friendly-ledger-dev.db`).
+- Never change the Tauri `identifier` once set.
+- Suggestions are never applied silently: show a reason and let the user confirm.
+- Dark mode is the default theme. Use the color tokens from `SCAFFOLD.md` step 9, never hard-coded colors. Letters and PDFs are always light.
+- UI copy is plain language with short, direct sentences. Avoid accounting jargon without a short explanation.
+- When something in `SPEC.md` is listed as an open question, keep it configurable instead of guessing.

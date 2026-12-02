@@ -1,0 +1,5 @@
+# Pinned so every shell and CI use the same versions. Run `mise install` once,
+# then run commands through `mise exec --` (or activate mise in your shell).
+[tools]
+node = "26.14.0"
+rust = "1.100.0"

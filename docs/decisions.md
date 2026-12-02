@@ -1,0 +1,97 @@
+# Decisions
+
+A short record of decisions and the reasons for them. Read this before proposing a change to any of these. If a decision changes, do not delete it: mark it **Replaced** and add a new entry that explains why.
+
+Format: number, date, decision, why, status.
+
+---
+
+**D1. 2026-12-02. A desktop app with data only on the editor's computer.**
+Why: the data includes donors' names, addresses and giving history. Keeping it off the internet removes the biggest risk (a breach of a hosted service) and avoids hosting costs for a small nonprofit. The editor is one person on one computer.
+Trade-off: no access from other devices, and backups are essential (see D10).
+Status: Active.
+
+**D2. 2026-12-02. Tauri 2 + SvelteKit (static SPA) + SQLite.**
+Why: Tauri apps are much smaller than Electron apps and use the system web view. SvelteKit is familiar to the developer. SQLite is a single file, easy to back up.
+Consequence: SvelteKit runs with `ssr = false` and `adapter-static`. No server routes or form actions.
+Status: Active.
+
+**D3. 2026-12-02. No ORM at the start. `tauri-plugin-sql` with plain SQL migrations.**
+Why: the SvelteKit Drizzle add-on assumes a Node server, which Tauri does not have. Plain SQL is the shortest path to a working prototype. All database access goes through `src/lib/db/`, so Drizzle (with its `sqlite-proxy` driver) can be added later without touching the UI.
+Status: Active.
+
+**D4. 2026-12-02. The app replaces the editor's manual coding of PayPal payments.**
+Why: she already reads every PayPal payment, assigns account codes and splits Patron payments for the bookkeeper. Letters need exactly the same decisions. Doing it once, in the app, means one task instead of two and letters that always match the books. The editor agreed and is comfortable with a new app if it fits the task better than a spreadsheet.
+Consequence: the app must export the coded sheet in her current format every month (v1).
+Status: Active.
+
+**D5. 2026-12-02. PayPal payments come only from the PayPal CSV. Checks come from the bank side.**
+Why: the same PayPal money appears in the CSV, in her workbook, and as transfers to the bank. One owner per source prevents counting it twice.
+Consequence: the app never imports PayPal lines or PayPal-to-bank transfers from the workbook.
+Status: Active.
+
+**D6. 2026-12-02. No PayPal API in v1.**
+Why: no API key is available, and storing credentials adds risk. The CSV is enough.
+Consequence: the CSV has subscription IDs (`I-...`), not plan IDs. The editor links each subscription ID to a plan once, using an "Open in PayPal" link to look it up. Splits are suggested from the price until then.
+Status: Active.
+
+**D7. 2026-12-02. Suggest, never decide silently.**
+Why: a wrong automatic choice puts a wrong amount on a tax letter. Every suggestion shows its reason, and the editor confirms. Ambiguous cases (a one-time payment at a subscription price, a payment from an organization) go to "Needs decision".
+Status: Active.
+
+**D8. 2026-12-02. Patron subscriptions are 50% subscription value and 50% contribution.**
+Why: confirmed by the editor. A Patron price is double the Basic price of the same format, and the extra half is a donation. No physical items come with any subscription or donation.
+Status: Active.
+
+**D9. 2026-12-02. A donor gets a letter when their contribution total for the year is more than zero. Letters are annual and cumulative.**
+Why: plain subscriptions are not contributions. Monthly donors should get one letter with their total. The editor's notes also mention "$45 or less": that is a setting (minimum yearly contribution), default $0 until confirmed.
+Status: Active, threshold value open.
+
+**D10. 2026-12-02. Automatic backups, 3-2-1 rule.**
+Why: with local-only data (D1), a lost or broken laptop would lose the year's records. Backups run before migrations, before imports, and after sessions, to an external drive and an iCloud Drive folder.
+Status: Active.
+
+**D11. 2026-12-02. v1 stops at PDF letters.**
+Why: printing and mailing is the current process, and email adds sending, deliverability and privacy questions. Email is a stretch goal.
+Status: Active.
+
+**D12. 2026-12-02. Group subscription matching is shelved until next year.**
+Why: group orders come by check, are few, and can include mixed formats or added contributions. Group rates are stored as reference data; the editor codes group orders by hand.
+Status: Active.
+
+**D13. 2026-12-02. Two letter versions: contributions only, and includes a subscription.**
+Why: IRS rules require a payment over $75 that includes a subscription to be described with its value. The current letter says "no goods or services" to everyone, which does not fit Patron subscribers. The accountant should review version 2.
+Status: Active, pending accountant review.
+
+**D14. 2026-12-02. Open source, on the Western Friend GitHub. No personal data in the repository.**
+Why: transparency for the community, and other small organizations may use it. All organization-specific details live in configuration and seed data.
+Status: Active. License to be confirmed by Western Friend (Apache-2.0 suggested).
+
+**D15. 2026-12-02. macOS first, signed and notarized.**
+Why: the editor uses a Mac. Signing with an Apple Developer ID lets her install updates without security warnings.
+Status: Active.
+
+**D16. 2026-12-02. Tax year in the payment's own time zone.**
+Why: PayPal reports Pacific time. A December 31 evening payment must count in that year, even though it is already January in UTC or in Finland, where the developer works.
+Status: Active.
+
+**D17. 2026-12-02. No address import in v1. Addresses are optional.**
+Why: addresses live in a separate database, and matching it to donors is the most complex part of letters. It is not needed to prove the app. Letters print an address only if one was typed in; a recipient list export lets the editor address envelopes from her own database.
+Status: Active. Revisit if the editor uses window envelopes.
+
+**D18. 2026-12-02. Dark mode by default, with Light and Match macOS as options.**
+Why: both the editor and the developer prefer dark mode. Letters and PDFs stay light in every theme, because they are printed. All colors come from theme tokens, so both themes stay maintained.
+Status: Active.
+
+**D19. 2026-12-02. Migrations become frozen at the first release tag.**
+Why: the app records a checksum of every migration it has applied, so an edited migration stops the app from starting on an existing database. Before the editor has installed a build, no real database exists, and editing migrations keeps the history short and clean. After the first release tag, every change is a new migration file.
+Status: Active.
+
+**D20. 2026-12-02. Debug builds use their own database file, `friendly-ledger-dev.db`.**
+Why: the developer resets the database often (`npm run db:reset`). A separate file name means a reset can never touch a real database, even on a Mac that also has the released app. The name is decided in one place, in Rust, and the web side asks for it.
+Status: Active.
+
+**D21. 2026-12-02. The version 2 letter sentence names no plan. The plan's letter description supplies the wording.**
+Why: all organization-specific details live in configuration and seed data (D14). "Patron" is Western Friend's word, so it belongs in the plan's `letter_description` ("a one-year Patron print subscription to Western Friend"), not in the locked sentence.
+Consequence: the locked sentence changed from "your Patron subscription payment" to "your subscription payment". The accountant review of version 2 (D13) should use the new wording.
+Status: Active.
