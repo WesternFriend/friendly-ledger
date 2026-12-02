@@ -25,6 +25,7 @@ interface OriginalRow {
 	date_local: string;
 	gross_cents: number;
 	currency: string;
+	donor_id: number | null;
 	status: string;
 	tax_year: number;
 	letter_sent: number;
@@ -53,7 +54,7 @@ async function loadOriginals(
 	const originals = new Map<string, KnownOriginal>();
 	if (parents.length === 0) return originals;
 	const found = await sql.select<OriginalRow>(
-		`SELECT id, external_id, date_local, gross_cents, currency, status, tax_year,
+		`SELECT id, external_id, date_local, gross_cents, currency, donor_id, status, tax_year,
 		        EXISTS (SELECT 1 FROM letters WHERE letters.donor_id = payments.donor_id
 		                AND letters.tax_year = payments.tax_year AND letters.status = 'sent') AS letter_sent
 		 FROM payments
@@ -72,6 +73,7 @@ async function loadOriginals(
 			dateLocal: row.date_local,
 			grossCents: row.gross_cents,
 			currency: row.currency,
+			donorId: row.donor_id,
 			confirmed: row.status === 'confirmed',
 			sentLetterYear: row.letter_sent === 1 ? row.tax_year : null,
 			lines: lines

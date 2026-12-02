@@ -547,6 +547,28 @@ describe('"Change" on the donor line', () => {
 		await expect(changeDonor(sql, payment.id, 'new')).rejects.toThrow('This month is closed.');
 	});
 
+	it('a refund imported later goes to the donor the payment was moved to', async () => {
+		const [header = '', ...rows] = readFileSync(FIXTURE, 'utf8').split('\n');
+		const refundRow = rows.find((row) => row.includes('FAKE0000000000015')) ?? '';
+		sql = createTestSql();
+		const first = await prepareImport(
+			sql,
+			[header, ...rows.filter((row) => row !== refundRow)].join('\n')
+		);
+		if (!first.ok) throw new Error('The file was not read.');
+		await saveImport(sql, 'first.csv', first.plan);
+		const all = await listPayments(sql, 2026, 10);
+		const margaret = find(all, 'FAKE0000000000001').donor;
+		if (!margaret) throw new Error('The fixture payment has a donor.');
+		await changeDonor(sql, find(all, 'FAKE0000000000004').id, margaret.id);
+
+		const second = await prepareImport(sql, `${header}\n${refundRow}\n`);
+		if (!second.ok) throw new Error('The refund file was not read.');
+		expect(second.plan.newDonors).toHaveLength(0);
+		await saveImport(sql, 'refund.csv', second.plan);
+		expect((await novemberRefund()).donor?.id).toBe(margaret.id);
+	});
+
 	it('moves the refund of the payment with it (examples C1)', async () => {
 		const payment = find(october, 'FAKE0000000000004');
 		const margaret = find(october, 'FAKE0000000000001').donor;

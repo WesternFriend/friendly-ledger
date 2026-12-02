@@ -391,8 +391,8 @@
 		{/each}
 		{#each plan.unknownTypes as entry (entry.description)}
 			<p class="notice warn">
-				New PayPal type: "{entry.description}" ({plural(entry.count, 'payment', 'payments')}). These
-				go to Needs decision.
+				New PayPal type: "{entry.description}" ({plural(entry.count, 'payment', 'payments')}).
+				{entry.count === 1 ? 'It goes' : 'They go'} to Needs decision.
 			</p>
 		{/each}
 		{#if otherCurrency(plan, true) > 0}

@@ -162,7 +162,7 @@ Why: a meeting that pays a Patron subscription buys a subscription (400) and mak
 Status: Active. Replaces the organization part of the earlier rule in `SPEC.md` 5.1 step 3.
 
 **D38. 2026-12-02. "Change" on the donor line moves one payment, not the email.**
-Why: the screen spec names the action but not what it does. Moving one payment is the smallest change that fixes a wrong match, and it can be changed back the same way. The payer's email stays with the donor it had, so later imports match as before. A refund of the payment moves with it, so the pair still adds up to nothing on one donor's letter. A payment that is not confirmed yet gets a new suggestion, because the donor decides where a contribution goes (D37).
+Why: the screen spec names the action but not what it does. Moving one payment is the smallest change that fixes a wrong match, and it can be changed back the same way. The payer's email stays with the donor it had, so later imports match as before. A refund of the payment moves with it, so the pair still adds up to nothing on one donor's letter. A refund imported later goes to the donor of the payment it takes back, whatever email it names. A payment that is not confirmed yet gets a new suggestion, because the donor decides where a contribution goes (D37).
 Status: Active for the prototype. To confirm with the product owner: should "Change" also offer to move the email, and should a donor left with no payments be removed? Merging two donors belongs to the Donors screen.
 
 **D39. 2026-12-02. A refund in another currency takes its US dollar amount from the original payment.**

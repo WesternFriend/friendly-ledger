@@ -265,7 +265,7 @@ Expected: the donor's contribution is $45.00 (from B1). The fee does not reduce 
 
 Original payment: $100.00 donation, confirmed as 420, in March.
 Refund row in May: gross -$100.00, `Reference Txn ID` = the original Transaction ID.
-Expected: the refund is linked to the original. The donor's contribution total for the year is $0.00 from this pair. If that was the donor's only contribution, they get no letter.
+Expected: the refund is linked to the original, and it goes to the original's donor. The donor's contribution total for the year is $0.00 from this pair. If that was the donor's only contribution, they get no letter.
 
 ### C2. Partial refund
 

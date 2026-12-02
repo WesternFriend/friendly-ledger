@@ -35,6 +35,8 @@ export interface KnownOriginal {
 	grossCents: number;
 	/** The currency of grossCents. The lines are always in US dollars. */
 	currency: string;
+	/** The stored payment's donor. A refund in a file takes the same donor (examples C1). */
+	donorId?: number | null;
 	confirmed: boolean;
 	lines: readonly { accountCode: string; classCode: string | null; amountCents: number }[];
 	/**
@@ -430,11 +432,21 @@ export function planImport(rows: readonly RowOutcome[], context: ImportContext):
 	}
 
 	const payments = fresh.map(({ role, payment }): PlannedPayment => {
-		const donorRef = donors.find(payment);
 		const amount =
 			payment.transactionId === null ? null : (converted.get(payment.transactionId) ?? null);
+		if (role === 'refund') {
+			// A refund goes to the donor of the payment it takes back, whatever email it names:
+			// the editor may have moved that payment to another donor.
+			const ofStored = context.originals.get(payment.parentTransactionId ?? '')?.donorId;
+			return {
+				payment,
+				donorRef: ofStored ?? donors.find(payment),
+				convertedUsdCents: amount,
+				...planRefund(payment, context, rowsById)
+			};
+		}
+		const donorRef = donors.find(payment);
 		const base = { payment, donorRef, convertedUsdCents: amount };
-		if (role === 'refund') return { ...base, ...planRefund(payment, context, rowsById) };
 		const donor = donorRef !== null && donorRef > 0 ? donorsById.get(donorRef) : undefined;
 		const suggestion = suggestSplit(
 			{
