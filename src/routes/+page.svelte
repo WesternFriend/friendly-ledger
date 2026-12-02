@@ -13,6 +13,7 @@
 		STATE_LABELS,
 		type MonthFacts,
 		type MonthState,
+		type Step,
 		type StepKey
 	} from '#lib/domain/home.ts';
 
@@ -55,6 +56,17 @@
 	const current = $derived(home?.months.find((month) => month.month === chosen) ?? working);
 	const next = $derived(current ? nextStep(current) : null);
 
+	type Progress = 'done' | 'now' | 'later';
+
+	/** Done, the next step (the button under the list is its action), or a later step. */
+	function progressOf(step: Step): Progress {
+		if (step.done) return 'done';
+		return step.key === next?.key ? 'now' : 'later';
+	}
+
+	const stepMarks: Record<Progress, string> = { done: '✓', now: '→', later: '○' };
+	const stepWords: Record<Progress, string> = { done: 'Done:', now: 'Next:', later: 'Later:' };
+
 	/** "October, to do, 12 to categorize": what a screen reader hears for a month. */
 	function spoken(month: MonthFacts): string {
 		const state = STATE_LABELS[monthState(month)].toLowerCase();
@@ -73,7 +85,7 @@
 				title: one(possibleMatches, 'possible duplicate donor', 'possible duplicate donors'),
 				text: 'Check whether they are the same person.',
 				route: routes.categorize,
-				action: 'Open payments'
+				action: 'Compare'
 			},
 			{
 				count: unlinkedSubscriptions,
@@ -108,15 +120,8 @@
 	</p>
 {:else if home}
 	<header class="top">
-		<div>
-			<h1>Tax year {home.year}</h1>
-			<p class="muted">Work through one month at a time. Letters go out in January.</p>
-		</div>
-		{#if next}
-			<a class="button next" href={resolve(routes[next.key])}>{next.label}</a>
-		{:else if !current}
-			<a class="button next" href={resolve('/import')}>Next step: import a PayPal file</a>
-		{/if}
+		<h1>Tax year {home.year}</h1>
+		<p class="muted">Work through one month at a time. Letters go out in January.</p>
 	</header>
 
 	<section aria-labelledby="months-heading">
@@ -145,7 +150,6 @@
 
 	{#if current}
 		{@const state = monthState(current)}
-		{@const line = monthLine(current)}
 		<section class="card month" aria-labelledby="current-heading">
 			<div class="month-head">
 				<h2 id="current-heading">{nameOfMonth(current.month)}</h2>
@@ -154,24 +158,27 @@
 					{STATE_LABELS[state]}
 				</span>
 			</div>
-			{#if line}<p class="muted">{line}</p>{/if}
 			<ol class="steps">
 				{#each checklist(current) as step (step.key)}
-					{@const route = routes[step.key]}
-					<li>
-						<span class="mark" aria-hidden="true">{step.done ? '✓' : '○'}</span>
-						<span class="visually-hidden">{step.done ? 'Done:' : 'To do:'}</span>
-						{#if route && !step.done}
-							<a href={resolve(route)}>{step.label}</a>
-						{:else}
-							{step.label}
-						{/if}
-						{#if !route && !step.done}
+					{@const progress = progressOf(step)}
+					<li class={progress} aria-current={progress === 'now' ? 'step' : undefined}>
+						<span class="mark" aria-hidden="true">{stepMarks[progress]}</span>
+						<span class="visually-hidden">{stepWords[progress]}</span>
+						{step.label}
+						{#if step.key === 'close' && !step.done}
 							<span class="muted">· After the steps above</span>
 						{/if}
 					</li>
 				{/each}
 			</ol>
+			{#if next}
+				<a class="button next" href={resolve(routes[next.key])}>{next.label}</a>
+			{/if}
+		</section>
+	{:else}
+		<section class="card month" aria-labelledby="start-heading">
+			<h2 id="start-heading">No payments yet</h2>
+			<a class="button next" href={resolve('/import')}>Next step: import a PayPal file</a>
 		</section>
 	{/if}
 
@@ -200,10 +207,6 @@
 
 <style>
 	.top {
-		display: flex;
-		justify-content: space-between;
-		align-items: flex-start;
-		gap: 24px;
 		margin-bottom: 20px;
 	}
 
@@ -212,7 +215,8 @@
 	}
 
 	.next {
-		flex: none;
+		display: inline-block;
+		margin-top: 16px;
 		padding: 12px 18px;
 		font-weight: 600;
 	}
@@ -286,10 +290,6 @@
 		color: var(--text-muted);
 	}
 
-	.month p {
-		margin: 4px 0 0;
-	}
-
 	.steps,
 	.rows {
 		margin: 0;
@@ -310,6 +310,22 @@
 		display: inline-block;
 		width: 1.4em;
 		font-weight: 700;
+	}
+
+	.steps .done .mark {
+		color: var(--ok-text);
+	}
+
+	.steps .now {
+		font-weight: 600;
+	}
+
+	.steps .now .mark {
+		color: var(--accent);
+	}
+
+	.steps .later {
+		color: var(--text-muted);
 	}
 
 	.attention {

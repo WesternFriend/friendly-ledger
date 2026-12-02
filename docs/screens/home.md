@@ -14,9 +14,9 @@ The editor sees where each month stands and what to do next.
 
 From top to bottom:
 
-1. Title "Tax year 2026" with the line "Work through one month at a time. Letters go out in January." On the right, one button with the next step.
+1. Title "Tax year 2026" with the line "Work through one month at a time. Letters go out in January."
 2. The twelve months as one row of small chips.
-3. The panel of the chosen month, which gets most of the space.
+3. The panel of the chosen month, which gets most of the space. It holds the checklist and the next step button.
 4. "Needs your attention", for exceptions only.
 
 The tax year shown is the year of the earliest open month that holds payments. When there is no such month, it is this year.
@@ -38,9 +38,9 @@ The month chosen at the start is the earliest open month that still needs its im
 
 ## The month panel
 
-Heading: the name of the month, "October", with its state beside it. Under it, one line with what waits: "12 to categorize", and "1 deposit batch" when there is one. The line never repeats the number of payments.
+Heading: the name of the month, "October", with its state beside it. No summary line follows: the checklist already says what waits.
 
-Then the checklist, in the order the editor works. The next step button follows the same order:
+Then the checklist, in the order the editor works. The next step button, under the checklist, follows the same order:
 
 | Step                                  | Done when                                                  |
 | ------------------------------------- | ---------------------------------------------------------- |
@@ -49,9 +49,17 @@ Then the checklist, in the order the editor works. The next step button follows 
 | Record checks from the bank statement | A deposit batch with a deposit date in the month is saved. |
 | Close month and export                | The month is closed. Shown with "After the steps above".   |
 
-A step that is not done links to its screen. Closing a month is not built yet, so that step has no link.
+The checklist shows progress and holds no links, so nothing competes with the button:
 
-The next step button is for the chosen month: "Next step: categorize 12 October payments". It offers the first step of the checklist that is not done, and never the closing. When no month holds anything, the button says "Next step: import a PayPal file".
+| Step          | Mark | Text   |
+| ------------- | ---- | ------ |
+| Done          | ✓    | Normal |
+| The next step | →    | Bold   |
+| A later step  | ○    | Muted  |
+
+A screen reader hears "Done:", "Next:" or "Later:" before each step.
+
+The next step button sits under the checklist and is for the chosen month: "Next step: categorize 12 October payments". It offers the first step of the checklist that is not done, and never the closing. When no month holds anything, the panel says "No payments yet" and the button says "Next step: import a PayPal file".
 
 ## Needs your attention
 
@@ -59,7 +67,7 @@ Exceptions only: things the steps of a month do not cover. Payments to categoriz
 
 | Row                                                 | Help                                                                                       | Counts                                                                        | Button          |
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- | --------------- |
-| "1 possible duplicate donor"                        | "Check whether they are the same person."                                                  | Donors with a "Possible match" that is not answered                           | "Open payments" |
+| "1 possible duplicate donor"                        | "Check whether they are the same person."                                                  | Donors with a "Possible match" that is not answered                           | "Compare"       |
 | "1 PayPal subscription is not linked to a plan"     | "Its payment is confirmed, but two plans share the price. Choose the plan on the payment." | Subscription IDs with a confirmed payment in an open month and no plan        | "Open payments" |
 | "1 deposit batch does not match the bank statement" | "A missing check or a typing mistake is the usual cause."                                  | Saved deposit batches whose checks do not add up to the bank statement amount | "Open checks"   |
 
@@ -71,5 +79,5 @@ Empty state, in one line: "Nothing needs your attention."
 
 - The canvas shows the months as cards and groups the closed months into one card. The screen shows twelve chips and one panel.
 - Not built: the totals by account, the backup status, the year-end letters card and the time estimate.
-- The canvas sends "Link plans" to Settings and "Compare" to Donors. Both are answered on the payment in Categorize, so the buttons go there.
+- The canvas sends "Link plans" to Settings and "Compare" to Donors. Both are answered on the payment in Categorize, so the buttons go there. "Compare" keeps its name.
 - The canvas says "gift". The screen says "contribution" (`glossary.md`).
