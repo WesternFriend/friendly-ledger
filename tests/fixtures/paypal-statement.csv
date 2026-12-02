@@ -15,6 +15,7 @@ Date,Time,Time Zone,Description,Currency,Gross,Fee,Net,Balance,Transaction ID,Fr
 11/02/2026,04:05:01,America/Los_Angeles,Subscription Payment,USD,15.00,-0.80,14.20,"11,874.67",FAKE0000000000014,alex.sample@example.com,Alex Sample,,,0.00,0.00,00000000000000000000000000000014,I-FAKESUB00003
 11/03/2026,09:27:16,America/Los_Angeles,Payment Refund,USD,-100.00,1.99,-98.01,"11,776.66",FAKE0000000000015,robin.placeholder@example.com,Robin Placeholder,,,0.00,0.00,,FAKE0000000000004
 11/04/2026,10:10:10,America/Los_Angeles,Donation Payment,EUR,50.00,-1.49,48.51,"11,825.17",FAKE0000000000016,quinn@example.com,Quinn Abroad,,,0.00,0.00,,
+11/04/2026,10:10:11,America/Los_Angeles,General Currency Conversion,EUR,-48.51,0.00,-48.51,"11,825.17",FAKE0000000000041,,,,,0.00,0.00,,FAKE0000000000016
 11/04/2026,10:10:12,America/Los_Angeles,General Currency Conversion,USD,54.10,0.00,54.10,"11,879.27",FAKE0000000000017,,,,,0.00,0.00,,FAKE0000000000016
 11/06/2026,08:08:08,America/Los_Angeles,Mystery Credit,USD,30.00,-1.09,28.91,"11,908.18",FAKE0000000000018,avery@example.com,Avery Unknown,,,0.00,0.00,,
 11/06/2026,08:09:09,America/Los_Angeles,Fee Adjustment,USD,-0.50,0.00,-0.50,"11,907.68",FAKE0000000000019,,,,,0.00,0.00,,

@@ -77,6 +77,7 @@ function payment(overrides: Partial<PaymentToSuggest>): PaymentToSuggest {
 		dateLocal: '2026-10-02',
 		grossCents: 9000,
 		currency: 'USD',
+		convertedUsdCents: null,
 		transactionId: 'FAKE0000000000003',
 		role: 'income',
 		subscriptionId: null,
@@ -404,9 +405,23 @@ describe('other payments', () => {
 		});
 	});
 
-	it('refuses refunds and zero amounts: those are not suggestions', () => {
-		expect(() => suggestSplit(payment({ grossCents: -4000 }), RULES)).toThrow('money in');
-		expect(() => suggestSplit(payment({ grossCents: 0 }), RULES)).toThrow('money in');
+	it('A12b: shows what PayPal converted another currency to', () => {
+		const result = suggestSplit(
+			payment({ currency: 'EUR', grossCents: 5000, convertedUsdCents: 5410 }),
+			RULES
+		);
+		expect(result.status).toBe('needs_decision');
+		expect(result.reason).toBe('This payment is in EUR. PayPal converted it to $54.10.');
+	});
+
+	it.each([-4000, 0])('an amount of %i cents never gets a split', (grossCents) => {
+		expect(suggestSplit(payment({ grossCents }), RULES)).toEqual({
+			status: 'needs_decision',
+			code: 'not_money_in',
+			reason: 'This amount is not money in.',
+			planId: null,
+			lines: []
+		});
 	});
 
 	it('B12: every suggested split adds up to the gross amount, and the fee plays no part', () => {

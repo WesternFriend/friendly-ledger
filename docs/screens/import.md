@@ -1,6 +1,6 @@
 # Screen: Import PayPal payments
 
-Status: draft for review by the product owner. Not built yet.
+Status: approved by the product owner on 2 December 2026, with the changes from the review folded in.
 
 Sources: the design canvas (layout and flow), `SPEC.md` sections 4.1, 5.5 and 5.6, and `examples.md` section A. Where the canvas and the spec disagree, the spec wins. The differences are listed at the end.
 
@@ -26,7 +26,8 @@ The screen is one flow with four steps, shown as a row at the top: **1. Choose f
 The app compares the file's header with the PayPal statement header in `SPEC.md` 4.1. This step is shown only when something needs the editor.
 
 - All required columns found: the step is ticked and skipped.
-- A required column is missing: the flow stops here. Nothing is saved. The screen lists each missing column with a menu of the file's own columns, so the editor can say which one holds it ("Which column has the Transaction ID?"). "Continue" stays disabled until every required column is mapped.
+- Fewer than half of the required columns are found (5 or fewer of the 11): the flow stops with "This file doesn't look like a PayPal statement." and "Choose a different file". The mapping is not shown (example A6a).
+- A required column is missing: the flow stops here. Nothing is saved. The screen lists each missing column with a menu of the file's own columns, so the editor can say which one holds it ("Which column has the Transaction ID?"). "Continue" stays disabled until every required column is mapped. The mapping is remembered as a setting and shown again when the header changes.
 - Required columns: Date, Time, Time Zone, Description, Currency, Gross, Fee, Transaction ID, From Email Address, Name, Reference Txn ID.
 - Optional column, used when present: Invoice ID.
 - Never saved: Balance, Bank Name, Bank Account. Bank Name is only checked for being filled in, which marks a transfer to the bank. Not used: Net, Shipping and Handling Amount, Sales Tax.
@@ -45,15 +46,16 @@ Three counts, each with "Show them" to list the rows:
 
 Notices, shown only when they apply:
 
-| When                                                          | Text                                                                                                                      |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| A Description value is not in the app's list, positive amount | "New PayPal type: "Mystery Credit" (1 payment). These go to Needs decision. You can say what the type means in Settings." |
-| A Description value is not in the app's list, negative amount | "Not imported, please check: "Mystery Debit" (1 row, -$10.00)."                                                           |
-| A row is not in USD                                           | "1 payment is not in US dollars. It goes to Needs decision."                                                              |
-| A row has no Transaction ID                                   | "1 payment has no PayPal transaction ID. It goes to Needs decision."                                                      |
-| A Transaction ID that Excel turned into a number              | "1 row was not imported: This ID looks changed by Excel. Import the original file from PayPal."                           |
-| A row cannot be read (bad date or amount)                     | "2 rows could not be read", with the row numbers and the reason. Import stays possible for the other rows.                |
-| The seeded Description values are still unconfirmed           | No notice. This is a setting, not a problem with the file.                                                                |
+| When                                                          | Text                                                                                                                                            |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| A Description value is not in the app's list, positive amount | "New PayPal type: "Mystery Credit" (1 payment). These go to Needs decision. You can say what the type means in Settings."                       |
+| A Description value is not in the app's list, negative amount | "Not imported, please check: "Mystery Debit" (1 row, -$10.00)."                                                                                 |
+| A row is not in USD                                           | "1 payment is not in US dollars. It goes to Needs decision." The payment's reason shows the converted amount (example A12b).                    |
+| Rows dated in a closed month                                  | "3 payments are in October, which is closed. Reopen October to import them." These rows are not imported and not counted as new (example A12a). |
+| A row has no Transaction ID                                   | "1 payment has no PayPal transaction ID. It goes to Needs decision."                                                                            |
+| A Transaction ID that Excel turned into a number              | "1 row was not imported: This ID looks changed by Excel. Import the original file from PayPal."                                                 |
+| A row cannot be read (bad date or amount)                     | "2 rows could not be read", with the row numbers and the reason. Import stays possible for the other rows.                                      |
+| The seeded Description values are still unconfirmed           | No notice. This is a setting, not a problem with the file.                                                                                      |
 
 "What the app suggests for the new payments", with the line "You confirm each one in Categorize payments." One row per group, with a count:
 
@@ -99,8 +101,9 @@ A table under step 1: file name, date imported, date range, new payments, duplic
 - The canvas reasons use the item title. A PayPal statement has no Item Title column, so reasons come from the amount and the PayPal type.
 - Added, not on the canvas: the Excel message, unknown Description values, refunds, new donors, rows that cannot be read.
 
-## Open points for the review
+## Decided in the review
 
-1. Should "Possible match" donors be decided in the preview, or later on the Categorize screen? Draft: later, on the Categorize screen.
-2. Should the mapping from step 2 be remembered for the next import? Draft: yes, as a setting, and shown again when the header changes.
-3. Is one file per import enough, or should she be able to choose several months at once? Draft: one file.
+1. "Possible match" donors are decided later, on the Categorize screen.
+2. The mapping from step 2 is remembered for the next import.
+3. One file per import. A custom statement that covers several months is still one file.
+4. When backups are added, the line "A backup is made before every import." comes back (`release.md`).

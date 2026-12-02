@@ -8,6 +8,7 @@ import {
 	parseCsv,
 	parsePayPalDate,
 	parsePayPalTime,
+	convertedUsdCents,
 	readPayPalCsv,
 	type DescriptionRole,
 	type PayPalCsvResult,
@@ -196,7 +197,22 @@ describe('rows', () => {
 		const text = fixture('paypal-statement.csv').replace('Transaction ID,', 'Txn,');
 		expect(readPayPalCsv(text, ROLES)).toMatchObject({
 			ok: false,
-			missingColumns: ['Transaction ID']
+			missingColumns: ['Transaction ID'],
+			looksLikeStatement: true
+		});
+	});
+
+	it.each([
+		// 6 of the 11 required columns: still offered the column mapping.
+		['Date,Time,Time Zone,Description,Currency,Gross,Amount', true],
+		// 5 of 11: fewer than half.
+		['Date,Time,Time Zone,Description,Currency,Amount', false],
+		['Posting Date,Details,Debit,Credit,Balance', false],
+		['', false]
+	])('says whether %j looks like a PayPal statement (examples A6a)', (header, expected) => {
+		expect(readPayPalCsv(`${header}\n1,2,3\n`, ROLES)).toMatchObject({
+			ok: false,
+			looksLikeStatement: expected
 		});
 	});
 
@@ -216,7 +232,7 @@ describe('rows', () => {
 			'Bank Name': 'Fake Community Bank',
 			'Bank Account': '0000'
 		});
-		expect(read([transfer])).toEqual([
+		expect(read([transfer])).toMatchObject([
 			{ kind: 'not_money_in', rowNumber: 2, description: 'Some New Transfer' }
 		]);
 	});
@@ -269,13 +285,13 @@ function count(rows: RowOutcome[]): Record<string, number> {
 describe('fixture: paypal-statement.csv (as downloaded from PayPal)', () => {
 	const rows = rowsOf(readPayPalCsv(fixture('paypal-statement.csv'), ROLES));
 
-	it('sorts all 40 rows into the right group', () => {
-		expect(rows).toHaveLength(40);
+	it('sorts all 41 rows into the right group', () => {
+		expect(rows).toHaveLength(41);
 		expect(count(rows)).toEqual({
 			'payment:income': 31,
 			'payment:refund': 2,
 			'payment:unknown': 1,
-			not_money_in: 5,
+			not_money_in: 6,
 			unknown_negative: 1
 		});
 	});
@@ -300,6 +316,10 @@ describe('fixture: paypal-statement.csv (as downloaded from PayPal)', () => {
 		expect(refund?.grossCents).toBe(-10000);
 	});
 
+	it('A12b: finds what PayPal converted the EUR payment to', () => {
+		expect([...convertedUsdCents(rows)]).toEqual([['FAKE0000000000016', 5410]]);
+	});
+
 	it('keeps nothing from the bank columns of a transfer', () => {
 		expect(JSON.stringify(rows)).not.toMatch(/Fake Community Bank/);
 	});
@@ -310,11 +330,11 @@ describe('fixture: paypal-statement-excel.csv (saved again by Excel, examples A1
 	const rows = rowsOf(readPayPalCsv(fixture('paypal-statement-excel.csv'), ROLES));
 
 	it('skips the 30 empty rows and stops the row whose ID Excel changed', () => {
-		expect(rows).toHaveLength(40);
+		expect(rows).toHaveLength(41);
 		expect(rows.filter((outcome) => outcome.kind === 'unreadable')).toEqual([
 			{
 				kind: 'unreadable',
-				rowNumber: 29,
+				rowNumber: 30,
 				reason: 'This ID looks changed by Excel. Import the original file from PayPal.'
 			}
 		]);
@@ -322,7 +342,7 @@ describe('fixture: paypal-statement-excel.csv (saved again by Excel, examples A1
 
 	it('reads every other row exactly as in the original file', () => {
 		const changed = (outcome: RowOutcome) =>
-			(outcome.kind === 'payment' ? outcome.payment.rowNumber : outcome.rowNumber) === 29;
+			(outcome.kind === 'payment' ? outcome.payment.rowNumber : outcome.rowNumber) === 30;
 		expect(rows.filter((outcome) => !changed(outcome))).toEqual(
 			original.filter((outcome) => !changed(outcome))
 		);

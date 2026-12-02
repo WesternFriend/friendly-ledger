@@ -57,14 +57,26 @@ export type RowOutcome =
 	/** A payment to store. role "unknown" means the Description value is not in the list. */
 	| { kind: 'payment'; role: 'income' | 'refund' | 'unknown'; payment: PayPalPayment }
 	/** Transfers, conversions and holds. Counted in the preview, never stored. */
-	| { kind: 'not_money_in'; rowNumber: number; description: string }
+	| {
+			kind: 'not_money_in';
+			rowNumber: number;
+			description: string;
+			currency: string;
+			grossCents: number;
+			/** The payment this row belongs to, for example the payment a currency conversion is for. */
+			parentTransactionId: string | null;
+	  }
 	/** An unknown Description value with a negative amount. Listed as "not imported, please check". */
 	| { kind: 'unknown_negative'; rowNumber: number; description: string; grossCents: number }
 	| { kind: 'unreadable'; rowNumber: number; reason: string };
 
 export type PayPalCsvResult =
-	/** A required column is missing. Nothing may be saved (examples A6). */
-	{ ok: false; missingColumns: string[]; header: string[] } | { ok: true; rows: RowOutcome[] };
+	/**
+	 * A required column is missing. Nothing may be saved (examples A6). looksLikeStatement is
+	 * false when fewer than half of the required columns were found (examples A6a).
+	 */
+	| { ok: false; missingColumns: string[]; header: string[]; looksLikeStatement: boolean }
+	| { ok: true; rows: RowOutcome[] };
 
 /**
  * Splits CSV text into rows of fields. Handles quoted fields ("12,345.67"), doubled quotes
@@ -200,12 +212,20 @@ function classify(
 	roles: ReadonlyMap<string, DescriptionRole>,
 	hasBankName: boolean
 ): RowOutcome {
-	const { rowNumber, description, grossCents } = payment;
+	const { rowNumber, description, grossCents, currency, parentTransactionId } = payment;
+	const notMoneyIn: RowOutcome = {
+		kind: 'not_money_in',
+		rowNumber,
+		description,
+		currency,
+		grossCents,
+		parentTransactionId
+	};
 	const role = roles.get(description.toLowerCase());
-	if (role === 'not_money_in') return { kind: 'not_money_in', rowNumber, description };
+	if (role === 'not_money_in') return notMoneyIn;
 	if (role) return { kind: 'payment', role, payment };
 	// A statement fills in the bank columns on transfers to the bank.
-	if (hasBankName) return { kind: 'not_money_in', rowNumber, description };
+	if (hasBankName) return notMoneyIn;
 	if (grossCents < 0) return { kind: 'unknown_negative', rowNumber, description, grossCents };
 	return { kind: 'payment', role: 'unknown', payment };
 }
@@ -234,7 +254,15 @@ export function readPayPalCsv(
 	const [headerRow = [], ...dataRows] = parseCsv(text);
 	const header = headerRow.map((name) => name.trim());
 	const missingColumns = REQUIRED_COLUMNS.filter((column) => !header.includes(column));
-	if (missingColumns.length > 0) return { ok: false, missingColumns, header };
+	if (missingColumns.length > 0) {
+		const found = REQUIRED_COLUMNS.length - missingColumns.length;
+		return {
+			ok: false,
+			missingColumns,
+			header,
+			looksLikeStatement: found * 2 >= REQUIRED_COLUMNS.length
+		};
+	}
 
 	const roles = new Map<string, DescriptionRole>();
 	for (const [description, role] of descriptionRoles) roles.set(description.toLowerCase(), role);
@@ -247,4 +275,27 @@ export function readPayPalCsv(
 		rows.push(readRow(cell, index + 2, roles));
 	}
 	return { ok: true, rows };
+}
+
+/**
+ * What PayPal converted each payment in another currency to, in US dollar cents, keyed by the
+ * payment's Transaction ID (examples A12b). A statement shows a conversion as two rows that
+ * are not money in, both pointing at the payment: minus the foreign amount, plus the dollars.
+ */
+export function convertedUsdCents(rows: readonly RowOutcome[]): Map<string, number> {
+	const foreign = new Set<string>();
+	for (const row of rows) {
+		if (row.kind === 'payment' && row.payment.currency !== 'USD' && row.payment.transactionId) {
+			foreign.add(row.payment.transactionId);
+		}
+	}
+	const converted = new Map<string, number>();
+	for (const row of rows) {
+		if (row.kind !== 'not_money_in' || row.currency !== 'USD' || row.grossCents <= 0) continue;
+		const parent = row.parentTransactionId;
+		if (parent !== null && foreign.has(parent)) {
+			converted.set(parent, (converted.get(parent) ?? 0) + row.grossCents);
+		}
+	}
+	return converted;
 }

@@ -49,9 +49,14 @@ Second import of the same file: 0 new, 84 "already imported, skipped (same Trans
 
 A CSV without a `Transaction ID` column: import stops before saving anything and shows the column mapping step. Nothing is written to the database.
 
+### A6a. A file that is not a PayPal statement
+
+A file where fewer than half of the required columns are found (5 or fewer of the 11), for example a bank export.
+Expected: "This file doesn't look like a PayPal statement." The column mapping step is not shown, and nothing is saved.
+
 ### A7. Row with no Transaction ID
 
-A row with money in `Gross` but an empty `Transaction ID`: the payment is imported with status **Needs decision** and the reason "No PayPal transaction ID". It is never suggested or confirmed automatically.
+A row with money in `Gross` but an empty `Transaction ID`: the payment is imported with status **Needs decision** and the reason "No PayPal transaction ID." It is never suggested or confirmed automatically.
 
 Importing the same file again: the row has the same date, time, gross and email as the stored one, so it is skipped as already imported. It does not exist twice.
 
@@ -90,6 +95,27 @@ Stored donor "Taylor Fictional" with the email `taylor@example.com`.
 | Tyler Fictional  | `taylor@example.com`   | Same donor, automatically (the email decides)                    |
 | Someone New      | `new@example.com`      | A new donor is created                                           |
 
+### A12a. Rows in a closed month
+
+October 2026 is closed. A file holds 3 new payments dated in October and 40 dated in November.
+Expected: the 40 November payments are imported. The 3 October payments are not. The preview says: "3 payments are in October, which is closed. Reopen October to import them."
+
+After October is reopened, importing the same file again adds the 3 payments and skips the 40 as duplicates.
+
+### A12b. Payment in another currency
+
+Three rows:
+
+| Description                 | Currency | Gross  | Fee   | Transaction ID      | Reference Txn ID    |
+| --------------------------- | -------- | ------ | ----- | ------------------- | ------------------- |
+| Donation Payment            | EUR      | 50.00  | -1.49 | `FAKE0000000000016` |                     |
+| General Currency Conversion | EUR      | -48.51 | 0     | `FAKE0000000000041` | `FAKE0000000000016` |
+| General Currency Conversion | USD      | 54.10  | 0     | `FAKE0000000000017` | `FAKE0000000000016` |
+
+Expected: one payment is stored, in EUR, with status **Needs decision** and the reason "This payment is in EUR. PayPal converted it to $54.10." The two conversion rows are counted as not money in and are not stored.
+
+If the file has no conversion row in US dollars for the payment, the reason is "This payment is in EUR, not US dollars."
+
 ### A13. Undoing an import
 
 A batch of 10 payments created 6 donors. 4 payments are confirmed, and confirming them created 2 subscription links. One of the 6 donors also has a payment from an earlier batch.
@@ -118,7 +144,7 @@ Expected suggestion:
 Reason shown: "Matched by price: $90.00 is the Patron Subscription - Print price, which splits 50% subscription and 50% contribution." Reasons always use the plan name as it is in Settings.
 Status: Suggested.
 
-When the editor confirms: status becomes Confirmed, and `I-TEST00000002` is linked to Patron Subscription - Print.
+When the editor confirms: status becomes Confirmed, and `I-TEST00000002` is linked to Patron Subscription - Print. "Undo" of that confirm puts the payment back to Suggested and removes the link it created. A link that existed before the confirm stays.
 
 ### B2. The next renewal of the same subscription
 
@@ -325,7 +351,7 @@ Checks never appear in the PayPal export. They stay on the bank side of the edit
 
 ### H1. Matching rows with different dates
 
-Coded sheet row: 10/2/2026, "person a", 420 - donation, magazine, 15, -0.80.
+Coded sheet row: 9/10/2026, "person a", 420 - donation, magazine, 15, -0.80.
 PayPal row: 9/8/26, gross 15, fee -0.80.
 Expected: matched (same gross and fee, dates 2 days apart). The PayPal payment gets 420 / magazine / $15.00, status Confirmed, source "imported from spreadsheet".
 

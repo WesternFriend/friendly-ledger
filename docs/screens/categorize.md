@@ -1,6 +1,6 @@
 # Screen: Categorize payments
 
-Status: draft for review by the product owner. Not built yet.
+Status: approved by the product owner on 2 December 2026, with the changes from the review folded in.
 
 Sources: the design canvas (layout and flow), `SPEC.md` sections 3, 5.1, 5.2 and 5.5, `examples.md` section B, and `glossary.md`. Where the canvas and the spec disagree, the spec wins. The differences are listed at the end.
 
@@ -65,7 +65,7 @@ The reason, in plain words. The exact texts:
 | Payer is or looks like an organization                             | Needs decision | "The payer is an organization. Check which account fits." Before the donor is marked: "The payer looks like an organization. Check which account fits."                                                                       |
 | Unknown PayPal type                                                | Needs decision | "PayPal type not recognized."                                                                                                                                                                                                 |
 | No Transaction ID                                                  | Needs decision | "No PayPal transaction ID."                                                                                                                                                                                                   |
-| Not in US dollars                                                  | Needs decision | "This payment is in EUR, not US dollars."                                                                                                                                                                                     |
+| Not in US dollars                                                  | Needs decision | "This payment is in EUR. PayPal converted it to $54.10." Without a conversion row: "This payment is in EUR, not US dollars."                                                                                                  |
 | Refund, original found                                             | Suggested      | "Refund of the $100.00 payment on Mar 3, 2026. It takes back the same accounts."                                                                                                                                              |
 | Refund, original not found                                         | Needs decision | "Refund of a payment that is not in the app."                                                                                                                                                                                 |
 | Refund of an earlier year, letter sent                             | Needs decision | "Refund of a 2025 payment. The 2025 letter was already sent."                                                                                                                                                                 |
@@ -108,18 +108,18 @@ It updates as the lines change.
 
 ### Actions
 
-- **Confirm** (main button, Enter). The label says what will happen: "Confirm", or "Confirm and link subscription".
+- **Confirm** (main button). ⌘↩ (Cmd+Enter) confirms from anywhere. Plain Enter confirms only when the focus is not in a field or a menu, so typing an amount and pressing Enter never confirms by accident. The label says what will happen: "Confirm", or "Confirm and link subscription".
 - **Skip for now**: moves on and leaves the payment as it is.
 - **Previous**.
 - **Not right** (for a suggestion): clears the suggested lines and moves the payment to Needs decision.
 - **Not income**: marks the payment as excluded. It leaves the queue and can be restored from the "Not income" filter.
-- Hint: "Enter confirms · Tab moves between fields".
+- Hint: "⌘↩ confirms · Tab moves between fields".
 
-After Confirm: the message "Saved." with "Undo", and the next payment is shown. When other payments in the month have the same suggestion reason: "14 other Patron Print renewals this month can use the same split." with "Review the 14" and "Not now".
+After Confirm: the message "Saved." with "Undo", and the next payment is shown. Undo puts the payment back as it was, and removes the subscription link if this confirm created it. When other payments in the month have the same suggestion reason: "14 other Patron Print renewals this month can use the same split." with "Review the 14" and "Not now".
 
 ### Bulk confirm
 
-"Review the 14" opens a list: date, payer, amount and the split, with a checkbox per row, all ticked. Buttons: "Confirm 14 payments" and "Cancel". One "Undo" message takes back the whole step. Similar means the same month and the same suggestion reason (`SPEC.md` 5.1). Payments that need a decision are never in a bulk confirm.
+"Review the 14" opens a list: date, payer, amount and the split, with a checkbox per row, all ticked. Buttons: "Confirm 14 payments" and "Cancel". One "Undo" message takes back the whole step. Similar means the same month and the same suggestion reason (`SPEC.md` 5.1). The groups come from the stored suggestion code and plan ID, never from the reason text, so a wording change cannot split or merge groups. Undo also removes the links the step created. Payments that need a decision are never in a bulk confirm.
 
 ## Table view
 
@@ -151,9 +151,9 @@ A confirmed payment in an open month can be opened and changed. Saving keeps it 
 - Added, not on the canvas: the donor line states, "Not right", "Not income", the filter, refunds, the read-only states.
 - The reason text "Suggested from the price…" on the canvas is replaced by the wording in `examples.md` B1 ("Matched by price…").
 
-## Open points for the review
+## Decided in the review
 
-1. Are the three fixed quick choices right (420, 400, 465)? Draft: yes, and the list comes from Settings later.
-2. Should "Possible match" block Confirm until answered? Draft: no, but the payment's donor shows as "New donor" on Home under "Possible duplicate donors".
-3. For a refund, should the editor confirm it like any payment? Draft: yes, it is suggested with the original's accounts as negative lines.
-4. Does the prototype need the Table view, or only the one-at-a-time view and bulk confirm? Draft: one at a time and bulk confirm first, Table if time allows.
+1. The fixed quick choices are 420, 400 and 465, plus 420.2 for organizations. The list comes from Settings later.
+2. "Possible match" does not block Confirm. The donor shows as "New donor" on Home under "Possible duplicate donors".
+3. A refund is confirmed like any payment. It is suggested with the original's accounts as negative lines.
+4. The Table view comes after the one-at-a-time view and bulk confirm.

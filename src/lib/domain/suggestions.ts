@@ -38,6 +38,8 @@ export interface PaymentToSuggest {
 	dateLocal: string;
 	grossCents: number;
 	currency: string;
+	/** What PayPal converted a payment in another currency to, when the file shows it. */
+	convertedUsdCents: number | null;
 	/** null when the file had no Transaction ID for the row (examples A7). */
 	transactionId: string | null;
 	/** "unknown" means the PayPal Description value is not in the list (examples A9). */
@@ -67,7 +69,8 @@ export type SuggestionCode =
 	| 'organization'
 	| 'unknown_description'
 	| 'no_transaction_id'
-	| 'other_currency';
+	| 'other_currency'
+	| 'not_money_in';
 
 export interface SuggestedLine {
 	accountCode: string;
@@ -298,10 +301,14 @@ function blockedReason(payment: PaymentToSuggest): Pick<Suggestion, 'code' | 're
 		return { code: 'no_transaction_id', reason: 'No PayPal transaction ID.' };
 	}
 	if (payment.currency !== 'USD') {
-		return {
-			code: 'other_currency',
-			reason: `This payment is in ${payment.currency}, not US dollars.`
-		};
+		const reason =
+			payment.convertedUsdCents === null
+				? `This payment is in ${payment.currency}, not US dollars.`
+				: `This payment is in ${payment.currency}. PayPal converted it to ${formatCents(payment.convertedUsdCents)}.`;
+		return { code: 'other_currency', reason };
+	}
+	if (payment.grossCents <= 0) {
+		return { code: 'not_money_in', reason: 'This amount is not money in.' };
 	}
 	if (payment.role === 'unknown') {
 		return { code: 'unknown_description', reason: 'PayPal type not recognized.' };
@@ -311,10 +318,9 @@ function blockedReason(payment: PaymentToSuggest): Pick<Suggestion, 'code' | 're
 
 /**
  * Suggests a split for one PayPal payment of money in. Refunds are not handled here
- * (examples section C). The order of the rules is SPEC section 5.1.
+ * (examples section C): a zero or negative amount only gets "needs decision". The order of the rules is SPEC section 5.1.
  */
 export function suggestSplit(payment: PaymentToSuggest, rules: SuggestionRules): Suggestion {
-	if (payment.grossCents <= 0) throw new Error('Suggestions are only for money in.');
 	const blocked = blockedReason(payment);
 	if (blocked) return { status: 'needs_decision', ...blocked, planId: null, lines: [] };
 	if (payment.subscriptionId === null) return suggestOneTime(payment, rules);
