@@ -164,11 +164,17 @@
 		}
 	});
 
+	/** Payments to do in every open month: the number on the sidebar. */
+	const allTodo = $derived(months.reduce((sum, entry) => sum + (entry.closed ? 0 : entry.todo), 0));
+
 	/** The count beside the month: "12 to do", or what the filter shows. */
 	const countText = $derived.by(() => {
 		const count = queue.length;
 		const texts: Record<Filter, string> = {
-			todo: `${month?.todo ?? 0} to do`,
+			todo:
+				allTodo === (month?.todo ?? 0)
+					? `${allTodo} to do`
+					: `${month?.todo ?? 0} to do · ${allTodo} in all months`,
 			needs_decision: `${count} ${count === 1 ? 'needs' : 'need'} your decision`,
 			confirmed: `${count} confirmed`,
 			excluded: `${count} not income`,
@@ -724,7 +730,7 @@
 	.progress {
 		height: 4px;
 		margin: 12px 0 14px;
-		background: var(--surface-2);
+		background: var(--border-strong);
 		border-radius: 2px;
 	}
 

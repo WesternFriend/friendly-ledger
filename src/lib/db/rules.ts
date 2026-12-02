@@ -8,6 +8,7 @@ import type { Sql } from './sql.ts';
 interface PriceRow {
 	plan_id: number;
 	name: string;
+	short_name: string;
 	kind: PlanPrice['kind'];
 	valid_from: string;
 	valid_to: string | null;
@@ -28,7 +29,7 @@ function parseKeywords(json: string | undefined): string[] {
 export async function loadRules(sql: Sql): Promise<SuggestionRules> {
 	const [prices, accounts, settings] = await Promise.all([
 		sql.select<PriceRow>(
-			`SELECT plan_prices.plan_id, plans.name, plans.kind, plan_prices.valid_from,
+			`SELECT plan_prices.plan_id, plans.name, plans.short_name, plans.kind, plan_prices.valid_from,
 			        plan_prices.valid_to, plan_prices.price_cents, plan_prices.value_cents,
 			        plan_prices.value_account, plan_prices.contribution_account
 			 FROM plan_prices JOIN plans ON plans.id = plan_prices.plan_id
@@ -48,6 +49,7 @@ export async function loadRules(sql: Sql): Promise<SuggestionRules> {
 		planPrices: prices.map((row) => ({
 			planId: row.plan_id,
 			planName: row.name,
+			shortName: row.short_name,
 			kind: row.kind,
 			validFrom: row.valid_from,
 			validTo: row.valid_to,

@@ -23,6 +23,13 @@ const PLAN = {
 	monthlyDonation: 13
 } as const;
 
+/** "Patron Subscription - Print" becomes "Patron subscription, print", as the seed names it. */
+function shortNameOf(planName: string): string {
+	const [plan = '', format = ''] = planName.split(' Subscription - ');
+	if (format === '') return planName;
+	return `${plan} subscription, ${format === 'PDF' ? format : format.toLowerCase()}`;
+}
+
 function price(
 	planId: number,
 	planName: string,
@@ -32,6 +39,7 @@ function price(
 	return {
 		planId,
 		planName,
+		shortName: shortNameOf(planName),
 		kind: valueCents === 0 ? 'recurring_donation' : 'subscription',
 		validFrom: '2026-01-01',
 		validTo: null,
@@ -100,7 +108,7 @@ describe('unlinked subscription payment (SPEC 5.1 step 2)', () => {
 			status: 'suggested',
 			code: 'price_match',
 			reason:
-				'Matched by price: $90.00 is the Patron Subscription - Print price, which splits 50% subscription and 50% contribution.',
+				'$90.00 is the Patron subscription, print price, which splits 50% subscription and 50% contribution.',
 			planId: PLAN.patronPrint,
 			lines: [
 				{ accountCode: '400', classCode: 'magazine', amountCents: 4500, source: 'suggested' },
@@ -117,8 +125,7 @@ describe('unlinked subscription payment (SPEC 5.1 step 2)', () => {
 		expect(result).toEqual({
 			status: 'suggested',
 			code: 'price_match',
-			reason:
-				'Matched by price: $39.00 is the price of Basic Subscription - PDF and International Subscription - PDF.',
+			reason: '$39.00 is the price of Basic subscription, PDF and International subscription, PDF.',
 			planId: null,
 			lines: [{ accountCode: '400', classCode: 'magazine', amountCents: 3900, source: 'suggested' }]
 		});
@@ -134,7 +141,7 @@ describe('unlinked subscription payment (SPEC 5.1 step 2)', () => {
 			status: 'needs_decision',
 			code: 'price_match_plans_differ',
 			reason:
-				'$39.00 is the price of Basic Subscription - PDF, International Subscription - PDF and Sample Patron Plan, and they split differently. Choose the plan.',
+				'$39.00 is the price of Basic subscription, PDF, International subscription, PDF and Sample Patron Plan, which split differently.',
 			planId: null,
 			lines: []
 		});
@@ -145,7 +152,7 @@ describe('unlinked subscription payment (SPEC 5.1 step 2)', () => {
 			payment({ subscriptionId: 'I-TEST00000005', grossCents: 4500 }),
 			RULES
 		);
-		expect(result.reason).toBe('Matched by price: $45.00 is the Basic Subscription - Print price.');
+		expect(result.reason).toBe('$45.00 is the Basic subscription, print price.');
 		expect(result.planId).toBe(PLAN.basicPrint);
 		expect(result.lines).toEqual([
 			{ accountCode: '400', classCode: 'magazine', amountCents: 4500, source: 'suggested' }
@@ -160,7 +167,7 @@ describe('unlinked subscription payment (SPEC 5.1 step 2)', () => {
 		expect(result).toEqual({
 			status: 'suggested',
 			code: 'price_match',
-			reason: 'Matched by price: $15.00 is the Monthly donation ($15) price.',
+			reason: '$15.00 is the Monthly donation ($15) price.',
 			planId: PLAN.monthlyDonation,
 			lines: [{ accountCode: '420', classCode: 'magazine', amountCents: 1500, source: 'suggested' }]
 		});
@@ -188,7 +195,7 @@ describe('unlinked subscription payment (SPEC 5.1 step 2)', () => {
 			rules
 		);
 		expect(result.reason).toBe(
-			'Matched by price: $100.00 is the Sample Plan price, which splits $33.33 subscription and $66.67 contribution.'
+			'$100.00 is the Sample Plan price, which splits $33.33 subscription and $66.67 contribution.'
 		);
 	});
 });
@@ -201,7 +208,7 @@ describe('linked subscription (SPEC 5.1 step 1)', () => {
 		expect(result).toEqual({
 			status: 'suggested',
 			code: 'linked_plan',
-			reason: 'Linked subscription: Patron Subscription - Print.',
+			reason: 'The PayPal subscription is linked to this plan, and $90.00 is its price.',
 			planId: PLAN.patronPrint,
 			lines: [
 				{ accountCode: '400', classCode: 'magazine', amountCents: 4500, source: 'plan' },
@@ -230,7 +237,8 @@ describe('linked subscription (SPEC 5.1 step 1)', () => {
 		expect(result).toEqual({
 			status: 'needs_decision',
 			code: 'linked_plan_amount_differs',
-			reason: 'Amount $85.00 differs from the plan price $90.00 on this date.',
+			reason:
+				'The linked plan, Patron subscription, print, costs $90.00 on this date, but this payment is $85.00.',
 			planId: PLAN.patronPrint,
 			lines: []
 		});
@@ -262,7 +270,9 @@ describe('linked subscription (SPEC 5.1 step 1)', () => {
 				payment({ ...linked, dateLocal: '2027-01-01', grossCents: 9000 }),
 				rules
 			);
-			expect(result.reason).toBe('Amount $90.00 differs from the plan price $96.00 on this date.');
+			expect(result.reason).toBe(
+				'The linked plan, Patron subscription, print, costs $96.00 on this date, but this payment is $90.00.'
+			);
 		});
 
 		it('a date before the first price needs a decision', () => {
@@ -270,7 +280,7 @@ describe('linked subscription (SPEC 5.1 step 1)', () => {
 			expect(result).toMatchObject({
 				status: 'needs_decision',
 				code: 'linked_plan_no_price',
-				reason: 'The linked plan Patron Subscription - Print has no price on this date.',
+				reason: 'The linked plan, Patron subscription, print, has no price on this date.',
 				lines: []
 			});
 		});
@@ -295,7 +305,7 @@ describe('one-time payment (SPEC 5.1 step 3)', () => {
 			status: 'needs_decision',
 			code: 'one_time_at_subscription_price',
 			reason:
-				'$90.00 is also the Patron Subscription - Print price. Check whether this is a contribution or a subscription.',
+				'$90.00 is the Patron subscription, print price, but it came as a one-time payment, not a renewal.',
 			planId: null,
 			lines: []
 		});
@@ -348,7 +358,7 @@ describe('one-time payment (SPEC 5.1 step 3)', () => {
 			status: 'suggested',
 			code: 'linked_plan',
 			reason:
-				'Linked subscription: Patron Subscription - Print. The donor is an organization, so the contribution goes to 420.2.',
+				'The PayPal subscription is linked to this plan, and $90.00 is its price. The donor is an organization, so the contribution goes to 420.2.',
 			planId: PLAN.patronPrint,
 			lines: [
 				{ accountCode: '400', classCode: 'magazine', amountCents: 4500, source: 'plan' },
@@ -369,7 +379,7 @@ describe('one-time payment (SPEC 5.1 step 3)', () => {
 		);
 		expect(result.status).toBe('suggested');
 		expect(result.reason).toBe(
-			'Matched by price: $15.00 is the Monthly donation ($15) price. The donor is an organization, so the contribution goes to 420.2.'
+			'$15.00 is the Monthly donation ($15) price. The donor is an organization, so the contribution goes to 420.2.'
 		);
 		expect(result.lines).toEqual([
 			{ accountCode: '420.2', classCode: null, amountCents: 1500, source: 'suggested' }
@@ -381,7 +391,7 @@ describe('one-time payment (SPEC 5.1 step 3)', () => {
 			payment({ subscriptionId: 'I-TEST00000012', grossCents: 4500, donorType: 'organization' }),
 			RULES
 		);
-		expect(result.reason).toBe('Matched by price: $45.00 is the Basic Subscription - Print price.');
+		expect(result.reason).toBe('$45.00 is the Basic subscription, print price.');
 		expect(result.lines.map((entry) => entry.accountCode)).toEqual(['400']);
 	});
 
@@ -398,7 +408,7 @@ describe('one-time payment (SPEC 5.1 step 3)', () => {
 		expect(result).toMatchObject({
 			status: 'needs_decision',
 			code: 'organization',
-			reason: 'The payer looks like an organization. Check which account fits.'
+			reason: "The payer's name looks like an organization."
 		});
 	});
 
@@ -409,7 +419,7 @@ describe('one-time payment (SPEC 5.1 step 3)', () => {
 			status: 'needs_decision',
 			code: 'one_time_at_subscription_price',
 			reason:
-				'$90.00 is also the Patron Subscription - Print price. Check whether this is a contribution or a subscription.',
+				'$90.00 is the Patron subscription, print price, but it came as a one-time payment, not a renewal.',
 			planId: null,
 			lines: []
 		});
@@ -431,7 +441,7 @@ describe('one-time payment (SPEC 5.1 step 3)', () => {
 		expect(result).toMatchObject({
 			status: 'needs_decision',
 			code: 'organization',
-			reason: 'The payer looks like an organization. Check which account fits.'
+			reason: "The payer's name looks like an organization."
 		});
 		expect(result.lines[0]?.accountCode).toBe('420.2');
 	});

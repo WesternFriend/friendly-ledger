@@ -22,6 +22,7 @@ function price(planId: number, priceCents: number, valueCents: number): PlanPric
 	return {
 		planId,
 		planName: `PayPal plan ${planId}`,
+		shortName: `Plan ${planId}`,
 		kind: 'subscription',
 		validFrom: '2026-01-01',
 		validTo: null,

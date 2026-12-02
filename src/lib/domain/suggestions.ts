@@ -7,7 +7,10 @@ import { formatCents } from './money.ts';
 /** One row of the price list: what a plan costs between two dates and how that price splits. */
 export interface PlanPrice {
 	planId: number;
+	/** PayPal's name of the plan. */
 	planName: string;
+	/** The plan's name on screen, used in reasons. */
+	shortName: string;
 	kind: 'subscription' | 'recurring_donation' | 'one_time';
 	/** YYYY-MM-DD, first day the price applies. */
 	validFrom: string;
@@ -167,7 +170,7 @@ function askAboutOrganization(payment: PaymentToSuggest, rules: SuggestionRules)
 	return {
 		status: 'needs_decision',
 		code: 'organization',
-		reason: 'The payer looks like an organization. Check which account fits.',
+		reason: "The payer's name looks like an organization.",
 		planId: null,
 		lines: [line(rules, rules.organizationAccount, payment.grossCents, 'suggested')]
 	};
@@ -206,9 +209,9 @@ function listNames(names: readonly string[]): string {
 	return `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`;
 }
 
-/** "the Patron Subscription - Print price" or "the price of A and B". */
+/** "the Patron subscription, print price" or "the price of A and B". Short names only. */
 function priceOf(prices: readonly PlanPrice[]): string {
-	const names = prices.map((price) => price.planName);
+	const names = prices.map((price) => price.shortName);
 	return names.length === 1 ? `the ${names[0] ?? ''} price` : `the price of ${listNames(names)}`;
 }
 
@@ -251,12 +254,12 @@ function suggestLinked(
 ): Suggestion {
 	const price = pricesOn(rules, payment.dateLocal).find((entry) => entry.planId === planId);
 	if (!price) {
-		const name = rules.planPrices.find((entry) => entry.planId === planId)?.planName;
+		const name = rules.planPrices.find((entry) => entry.planId === planId)?.shortName;
 		return {
 			status: 'needs_decision',
 			code: 'linked_plan_no_price',
 			reason: name
-				? `The linked plan ${name} has no price on this date.`
+				? `The linked plan, ${name}, has no price on this date.`
 				: 'The linked plan has no price on this date.',
 			planId,
 			lines: []
@@ -266,7 +269,7 @@ function suggestLinked(
 		return {
 			status: 'needs_decision',
 			code: 'linked_plan_amount_differs',
-			reason: `Amount ${formatCents(payment.grossCents)} differs from the plan price ${formatCents(price.priceCents)} on this date.`,
+			reason: `The linked plan, ${price.shortName}, costs ${formatCents(price.priceCents)} on this date, but this payment is ${formatCents(payment.grossCents)}.`,
 			planId,
 			lines: []
 		};
@@ -274,7 +277,7 @@ function suggestLinked(
 	return {
 		status: 'suggested',
 		code: 'linked_plan',
-		reason: `Linked subscription: ${price.planName}.`,
+		reason: `The PayPal subscription is linked to this plan, and ${formatCents(price.priceCents)} is its price.`,
 		planId,
 		lines: linesFromPrice(rules, price, 'plan', payment)
 	};
@@ -300,7 +303,7 @@ function suggestByPrice(payment: PaymentToSuggest, rules: SuggestionRules): Sugg
 		return {
 			status: 'needs_decision',
 			code: 'price_match_plans_differ',
-			reason: `${amount} is ${priceOf(matches)}, and they split differently. Choose the plan.`,
+			reason: `${amount} is ${priceOf(matches)}, which split differently.`,
 			planId: null,
 			lines: []
 		};
@@ -308,7 +311,7 @@ function suggestByPrice(payment: PaymentToSuggest, rules: SuggestionRules): Sugg
 	return {
 		status: 'suggested',
 		code: 'price_match',
-		reason: `Matched by price: ${amount} is ${priceOf(matches)}${splitClause(first)}.`,
+		reason: `${amount} is ${priceOf(matches)}${splitClause(first)}.`,
 		// Two plans at one price give the same split, so the app does not ask which (examples B3).
 		planId: matches.length === 1 ? first.planId : null,
 		lines: linesFromPrice(rules, first, 'suggested', payment)
@@ -325,7 +328,7 @@ function suggestOneTime(payment: PaymentToSuggest, rules: SuggestionRules): Sugg
 		return {
 			status: 'needs_decision',
 			code: 'one_time_at_subscription_price',
-			reason: `${amount} is also ${priceOf(subscriptionPrices)}. Check whether this is a contribution or a subscription.`,
+			reason: `${amount} is ${priceOf(subscriptionPrices)}, but it came as a one-time payment, not a renewal.`,
 			planId: null,
 			lines: []
 		};

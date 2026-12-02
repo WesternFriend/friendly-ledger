@@ -190,7 +190,7 @@ Why: a check has no email, so the name is all there is. Picking the older donor 
 Status: Active.
 
 **D46. 2026-12-03. A plan has a short name for the screen, beside PayPal's name.**
-Why: PayPal's name ("Patron Subscription - Print") reads awkwardly in a heading. The short name ("Patron subscription, print") is seeded for each plan and the editor can change it on the Price list. Headings, answer cards and the "Plan" menu use it. Reasons and "Details" keep PayPal's name, because that is what she matches against PayPal.
+Why: PayPal's name ("Patron Subscription - Print") reads awkwardly in a heading. The short name ("Patron subscription, print") is seeded for each plan and the editor can change it on the Price list. Headings, answer cards, the "Plan" menu and the reasons use it, so the main screen has one name for a plan. Only "Details" shows PayPal's name, because that is what she matches against PayPal. A reason is stored with the payment, so it keeps the short name of the day it was written.
 Status: Active.
 
 **D47. 2026-12-03. The one-at-a-time Categorize view is a question with answers.**

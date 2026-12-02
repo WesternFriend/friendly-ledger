@@ -550,7 +550,7 @@
 			</label>
 			{#if linkPlan !== null}
 				<p class="muted small">
-					Confirming also links this subscription to {linkPlan.name}, so renewals match
+					Confirming also links this subscription to {linkPlan.shortName}, so renewals match
 					automatically.
 				</p>
 			{/if}

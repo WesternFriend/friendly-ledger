@@ -36,6 +36,13 @@ const ROLES: [string, DescriptionRole][] = [
 	['Reversal of General Account Hold', 'not_money_in']
 ];
 
+/** "Patron Subscription - Print" becomes "Patron subscription, print", as the seed names it. */
+function shortNameOf(planName: string): string {
+	const [plan = '', format = ''] = planName.split(' Subscription - ');
+	if (format === '') return planName;
+	return `${plan} subscription, ${format === 'PDF' ? format : format.toLowerCase()}`;
+}
+
 function price(
 	planId: number,
 	planName: string,
@@ -45,6 +52,7 @@ function price(
 	return {
 		planId,
 		planName,
+		shortName: shortNameOf(planName),
 		kind: valueCents === 0 ? 'recurring_donation' : 'subscription',
 		validFrom: '2026-01-01',
 		validTo: null,

@@ -31,7 +31,7 @@ Checks are slightly more frequent than PayPal payments (the readership skews old
 
 - One user, a few sessions per month, heavy use in December and January. Assume she forgets details between sessions.
 - Plain language. No accounting jargon without a one-line explanation next to it.
-- **Suggest, never silently decide.** Every automatic classification is a suggestion with a visible reason ("Matched by price: $90.00 is the Patron Subscription - Print price") until the editor confirms it.
+- **Suggest, never silently decide.** Every automatic classification is a suggestion with a visible reason ("$90.00 is the Patron subscription, print price") until the editor confirms it.
 - **Show the consequence.** When splitting a payment, show live how it affects the donor's letter.
 - **Show where each decision came from:** "Suggested", "Linked plan", "You decided", or "Imported from spreadsheet". There are no user-made rules in v1.
 - **The design canvas is a guide** for layout and flow. This spec and `glossary.md` win for behavior and wording. The screens that are built are specified in `docs/screens/`.
@@ -249,7 +249,7 @@ The required sentences are locked in the template editor. Everything else (headi
 
 1. **Linked subscription:** `Reference Txn ID` is an `I-...` ID already linked to a plan. Split by the plan's price list entry. Highest confidence.
    - The price is the plan's price list entry valid on the payment date. Older entries stay in `plan_prices`, so past prices still match.
-   - If the amount differs from that price: "Needs your decision", with the reason "Amount $X differs from the plan price $Y on this date."
+   - If the amount differs from that price: "Needs your decision", with the reason "The linked plan, Patron subscription, print, costs $Y on this date, but this payment is $X."
    - If the plan has no price on that date: "Needs your decision".
 2. **Price match on an unlinked subscription payment:** amount equals a plan price. Suggest that plan's split. On confirm, also link the `I-...` ID to the plan, so renewals match automatically.
    - If two plans share the price and split it the same way, suggest that split and link no plan. If they split it differently: "Needs your decision".

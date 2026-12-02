@@ -54,7 +54,7 @@ describe('prepareImport', () => {
 			status: 'suggested',
 			code: 'price_match',
 			reason:
-				'Matched by price: $90.00 is the Patron Subscription - Print price, which splits 50% subscription and 50% contribution.'
+				'$90.00 is the Patron subscription, print price, which splits 50% subscription and 50% contribution.'
 		});
 	});
 });
