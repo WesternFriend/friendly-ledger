@@ -31,7 +31,7 @@ Checks are slightly more frequent than PayPal payments (the readership skews old
 
 - One user, a few sessions per month, heavy use in December and January. Assume she forgets details between sessions.
 - Plain language. No accounting jargon without a one-line explanation next to it.
-- **Suggest, never silently decide.** Every automatic classification is a suggestion with a visible reason ("Matched by price: $90.00 is Patron Print") until the editor confirms it.
+- **Suggest, never silently decide.** Every automatic classification is a suggestion with a visible reason ("Matched by price: $90.00 is the Patron Subscription - Print price") until the editor confirms it.
 - **Show the consequence.** When splitting a payment, show live how it affects the donor's letter.
 - **Show where each decision came from:** "Suggested", "Linked plan", "You decided", or "Imported from spreadsheet". There are no user-made rules in v1.
 - **The design canvas is a guide** for layout and flow. This spec and `glossary.md` win for behavior and wording. The Import and Categorize screens are specified in `docs/screens/`.
@@ -247,9 +247,11 @@ The required sentences are locked in the template editor. Everything else (headi
 1. **Linked subscription:** `Reference Txn ID` is an `I-...` ID already linked to a plan. Split by the plan's price list entry. Highest confidence.
    - The price is the plan's price list entry valid on the payment date. Older entries stay in `plan_prices`, so past prices still match.
    - If the amount differs from that price: "Needs decision", with the reason "Amount $X differs from the plan price $Y on this date."
+   - If the plan has no price on that date: "Needs decision".
 2. **Price match on an unlinked subscription payment:** amount equals a plan price. Suggest that plan's split. On confirm, also link the `I-...` ID to the plan, so renewals match automatically.
+   - If two plans share the price and split it the same way, suggest that split and link no plan. If they split it differently: "Needs decision".
    - If the amount matches no plan price: "Needs decision", with a recurring contribution (420) offered as the first choice. Why: a subscriber still paying an old price must not be suggested as a contribution.
-3. **No subscription ID:** suggest 420 Contributions only if nothing contradicts it. Send to "Needs decision" if the amount equals a single subscription price (not group rates, not multiples), or if the payer is or looks like an organization (see 5.5).
+3. **No subscription ID:** suggest 420 Contributions only if nothing contradicts it. Send to "Needs decision" if the amount equals a single subscription price on the payment date (plans of kind subscription only; not group rates, not multiples), or if the payer is or looks like an organization (see 5.5).
 4. Otherwise: "Needs decision".
 
 **Similar payments.** The Categorize screen can confirm several payments in one step. Similar means: not yet confirmed, in the same month, with the same suggestion reason (the same linked plan, or the same price match and Description value). The editor sees the list first. It is a bulk confirm, not a stored rule, and it is never based on the payer alone.
@@ -269,7 +271,9 @@ The required sentences are locked in the template editor. Everything else (headi
 
 All changes are blocked while the payment's month is closed or the payment is in a sent letter.
 
-Always show the reason for a suggestion in plain words.
+Always show the reason for a suggestion in plain words. Reasons name plans exactly as Settings does.
+
+The rules are in `src/lib/domain/suggestions.ts`. Each result has a code (for example `price_match`), which is stored with the payment and is what "the same suggestion reason" compares.
 
 ### 5.2 Subscription links (`I-...` to plan)
 

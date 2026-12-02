@@ -26,7 +26,7 @@ The `Time Zone` column is `America/Los_Angeles`. The date and time in the file a
 
 | Date       | Time       | Stored date | Tax year |
 | ---------- | ---------- | ----------- | -------- |
-| `9/8/26`  | `4:05:00`  | 2026-09-08  | 2026     |
+| `9/8/26`   | `4:05:00`  | 2026-09-08  | 2026     |
 | `12/31/26` | `23:30:00` | 2026-12-31  | 2026     |
 | `1/1/27`   | `0:15:00`  | 2027-01-01  | 2027     |
 
@@ -61,7 +61,7 @@ A file with one `General Withdrawal` row (gross -$1,500.00) and one `Subscriptio
 
 ### A9. Description value the app does not know
 
-- `Mystery Credit`, gross $30.00: stored with status **Needs decision** and the reason "PayPal type not recognized". The preview names `Mystery Credit` as a new value.
+- `Mystery Credit`, gross $30.00: stored with status **Needs decision** and the reason "PayPal type not recognized." The preview names `Mystery Credit` as a new value.
 - `Mystery Debit`, gross -$10.00: not stored. The preview lists it under "Not imported, please check".
 
 ### A10. Reference Txn ID
@@ -115,7 +115,7 @@ Expected suggestion:
 | 400 Subscriptions              | magazine | $45.00 | value        |
 | 420 Contributions- Individuals | magazine | $45.00 | contribution |
 
-Reason shown: "Matched by price: $90.00 is the Patron Print price, which splits 50% subscription and 50% contribution."
+Reason shown: "Matched by price: $90.00 is the Patron Subscription - Print price, which splits 50% subscription and 50% contribution." Reasons always use the plan name as it is in Settings.
 Status: Suggested.
 
 When the editor confirms: status becomes Confirmed, and `I-TEST00000002` is linked to Patron Subscription - Print.
@@ -128,12 +128,14 @@ Expected: the same split, suggested from the linked plan. Reason: "Linked subscr
 ### B3. Price that two products share
 
 Input: subscription payment of $39.00, not linked. Both Basic Subscription - PDF and International Subscription - PDF cost $39.00.
-Expected: 400 Subscriptions $39.00, no contribution. The result is the same for either product, so the app does not ask which one. It may ask the editor to link the subscription to a plan, but the split does not wait for it.
+Expected: 400 Subscriptions $39.00, no contribution. Reason: "Matched by price: $39.00 is the price of Basic Subscription - PDF and International Subscription - PDF." The result is the same for either product, so the app does not ask which one. It may ask the editor to link the subscription to a plan, but the split does not wait for it.
+
+If two plans share a price but split it differently, the app cannot choose: status **Needs decision**, with the reason "$39.00 is the price of A and B, and they split differently. Choose the plan."
 
 ### B4. Basic subscription
 
 Input: subscription payment of $45.00.
-Expected: 400 Subscriptions $45.00. No contribution. This payment never causes a letter.
+Expected: 400 Subscriptions $45.00. No contribution. Reason: "Matched by price: $45.00 is the Basic Subscription - Print price." This payment never causes a letter.
 
 ### B5. Monthly donation plan
 
@@ -154,6 +156,8 @@ Why: a subscriber still paying a previous year's price would otherwise be sugges
 `I-TEST00000002` is linked to Patron Subscription - Print ($90.00 on the payment date). A payment of $85.00 arrives.
 Expected: status **Needs decision**. Reason: "Amount $85.00 differs from the plan price $90.00 on this date."
 
+If the linked plan has no price list entry on the payment date: **Needs decision**, with the reason "The linked plan Patron Subscription - Print has no price on this date."
+
 A payment dated in 2027, after a 2027 price of $96.00 was entered with the 2026 entry ended: $96.00 is suggested from the 2027 entry, and a late 2026-dated payment of $90.00 still matches the 2026 entry.
 
 ### B6. A plain donation
@@ -164,16 +168,18 @@ Expected: 420 Contributions- Individuals $100.00, status Suggested, reason "One-
 ### B7. A donation at a subscription price
 
 Input: one-time payment (no `I-` reference) of $90.00 from a person.
-Expected: status **Needs decision**, no automatic split. Reason: "$90.00 is also the Patron Print price. Check whether this is a donation or a subscription." Includes the "Open in PayPal" link.
+Expected: status **Needs decision**, no automatic split. Reason: "$90.00 is also the Patron Subscription - Print price. Check whether this is a contribution or a subscription." Includes the "Open in PayPal" link.
 
 Why: people sometimes give round amounts like $45 or $90, and a wrong guess changes a tax letter.
+
+Only subscription prices count. A one-time payment of $15.00 equals the Monthly donation ($15) price, but both are contributions, so it stays Suggested as 420 $15.00.
 
 ### B8. Payment from a Quaker meeting
 
 Input: one-time payment of $500.00 from "Fake Valley Friends Meeting" (donor type `organization`).
-Expected: status **Needs decision**. Suggested choice offered first: 420.2 Contributions- Quaker Meetings, $500.00.
+Expected: status **Needs decision**. Reason: "The payer is an organization. Check which account fits." Suggested choice offered first: 420.2 Contributions- Quaker Meetings, $500.00.
 
-The same happens the first time, before the donor is marked: "Meeting" and "Friends" are organization keywords, so the donor shows "Looks like an organization" and the payment goes to Needs decision. Keywords match whole words in any capitals: "Sample Family Foundation" matches, "Pat Fundy" and "Chris Trustman" do not.
+The same happens the first time, before the donor is marked: "Meeting" and "Friends" are organization keywords, so the donor shows "Looks like an organization" and the payment goes to Needs decision with the reason "The payer looks like an organization. Check which account fits." Keywords match whole words in any capitals: "Sample Family Foundation" matches, "Pat Fundy" and "Chris Trustman" do not.
 
 ### B9. Book sale
 
