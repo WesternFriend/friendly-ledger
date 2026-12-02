@@ -185,15 +185,15 @@ function paymentStatements(
 	ids: { id: number | null; donorId: number | null; batchId: number }
 ): Statement[] {
 	const { id, donorId, batchId } = ids;
-	const { payment, convertedUsdCents, suggestion } = planned;
+	const { payment, suggestion } = planned;
 	const statements: Statement[] = [
 		{
 			sql: `INSERT INTO payments (
 			        id, source, external_id, date_local, time_local, time_zone, tax_year, gross_cents,
-			        fee_cents, currency, converted_usd_cents, payer_name_raw, payer_email_raw,
+			        fee_cents, currency, payer_name_raw, payer_email_raw,
 			        description_raw, reference_txn_id, invoice_id, donor_id, status, suggestion_code,
 			        suggestion_reason, suggested_plan_id, import_batch_id, month_id)
-			      VALUES (?, 'paypal', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+			      VALUES (?, 'paypal', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
 			        (SELECT id FROM months WHERE year = ? AND month = ?))`,
 			params: [
 				id,
@@ -205,7 +205,6 @@ function paymentStatements(
 				payment.grossCents,
 				payment.feeCents,
 				payment.currency,
-				convertedUsdCents,
 				payment.payerName,
 				payment.payerEmail,
 				payment.description,

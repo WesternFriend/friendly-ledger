@@ -276,32 +276,3 @@ export function readPayPalCsv(
 	}
 	return { ok: true, rows };
 }
-
-/** PayPal's Description of the two rows that show a currency conversion. */
-const CONVERSION = /currency conversion/i;
-
-/**
- * What PayPal converted each payment in another currency to, in US dollar cents, keyed by the
- * payment's Transaction ID (examples A12b). A statement shows a conversion as two rows that
- * are not money in, both pointing at the payment: minus the foreign amount, plus the dollars.
- * Only conversion rows of this file count: a hold or its reversal can point at the same
- * payment, and an import never changes a payment of another import.
- */
-export function convertedUsdCents(rows: readonly RowOutcome[]): Map<string, number> {
-	const foreign = new Set<string>();
-	for (const row of rows) {
-		if (row.kind !== 'payment' || row.payment.currency === 'USD') continue;
-		if (row.payment.grossCents > 0 && row.payment.transactionId) {
-			foreign.add(row.payment.transactionId);
-		}
-	}
-	const converted = new Map<string, number>();
-	for (const row of rows) {
-		if (row.kind !== 'not_money_in' || row.currency !== 'USD' || row.grossCents <= 0) continue;
-		const parent = row.parentTransactionId ?? '';
-		if (CONVERSION.test(row.description) && foreign.has(parent)) {
-			converted.set(parent, (converted.get(parent) ?? 0) + row.grossCents);
-		}
-	}
-	return converted;
-}

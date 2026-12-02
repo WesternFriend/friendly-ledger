@@ -17,6 +17,7 @@
 		type ImportPlan
 	} from '#lib/domain/import-plan.ts';
 	import { formatCents } from '#lib/domain/money.ts';
+	import { OTHER_CURRENCY_REASON } from '#lib/domain/suggestions.ts';
 
 	// docs/screens/import.md. Nothing is saved until "Import".
 	type Step =
@@ -137,13 +138,10 @@
 		return from && to ? `${formatDate(from)} to ${formatDate(to)}` : '';
 	}
 
-	function otherCurrency(plan: ImportPlan, converted: boolean): number {
+	function otherCurrency(plan: ImportPlan): number {
 		return plan.payments.filter(
-			(planned) =>
-				// A refund takes its dollars from the payment it takes back, so it is not counted.
-				planned.payment.grossCents > 0 &&
-				planned.payment.currency !== 'USD' &&
-				(planned.convertedUsdCents !== null) === converted
+			// A refund has its own reason, so it is not counted.
+			(planned) => planned.payment.grossCents > 0 && planned.payment.currency !== 'USD'
 		).length;
 	}
 
@@ -388,18 +386,12 @@
 				{entry.count === 1 ? 'It goes' : 'They go'} to Needs decision.
 			</p>
 		{/each}
-		{#if otherCurrency(plan, true) > 0}
-			<p class="notice">
-				{otherCurrency(plan, true) === 1
-					? "1 payment is not in US dollars. Its lines are in US dollars, from PayPal's conversion."
-					: `${otherCurrency(plan, true)} payments are not in US dollars. Their lines are in US dollars, from PayPal's conversion.`}
-			</p>
-		{/if}
-		{#if otherCurrency(plan, false) > 0}
+		{#if otherCurrency(plan) > 0}
 			<p class="notice warn">
-				{otherCurrency(plan, false) === 1
-					? '1 payment is not in US dollars, and its conversion is not in this file. It goes to Needs decision.'
-					: `${otherCurrency(plan, false)} payments are not in US dollars, and their conversions are not in this file. They go to Needs decision.`}
+				{otherCurrency(plan) === 1
+					? '1 payment is not in US dollars. It goes to Needs decision.'
+					: `${otherCurrency(plan)} payments are not in US dollars. They go to Needs decision.`}
+				{OTHER_CURRENCY_REASON}
 			</p>
 		{/if}
 		{#if noId(plan) > 0}

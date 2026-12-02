@@ -154,8 +154,8 @@ Why: a person whose name holds a keyword ("Jo Church") would otherwise go to Nee
 Status: Active.
 
 **D36. 2026-12-02. A payment in another currency is categorized in US dollars.**
-Why: the books and the letters are in US dollars. The split lines add up to the gross amount in dollars: US dollars received × (foreign gross ÷ foreign net), rounded to cents. The reason shows the calculation, and the editor can change the lines. Without PayPal's conversion row the payment cannot be confirmed.
-Status: Active. The payment row keeps its own currency and amounts; only the lines are in dollars.
+Why: the books and the letters are in US dollars. The split lines added up to the gross amount in dollars, worked out from PayPal's conversion rows.
+Status: **Replaced** by D40.
 
 **D37. 2026-12-02. Organizations are decided per line, not per payment.**
 Why: a meeting that pays a Patron subscription buys a subscription (400) and makes a contribution (420.2). Sending the whole payment to "Needs decision" hid that. A donor marked as an organization gets 420.2 in place of 420 on every contribution line, and the reason says so. A name that only looks like an organization still waits for the editor's answer, once.
@@ -164,3 +164,7 @@ Status: Active. Replaces the organization part of the earlier rule in `SPEC.md` 
 **D38. 2026-12-02. "Change" on the donor line moves one payment, not the email.**
 Why: the screen spec names the action but not what it does. Moving one payment is the smallest change that fixes a wrong match, and it can be changed back the same way. The payer's email stays with the donor it had, so later imports match as before. A refund of the payment moves with it, so the pair still adds up to nothing on one donor's letter. A refund imported later goes to the donor of the payment it takes back, whatever email it names. A payment that is not confirmed yet gets a new suggestion, because the donor decides where a contribution goes (D37).
 Status: Active for the prototype. To confirm with the product owner: should "Change" also offer to move the email, and should a donor left with no payments be removed? Merging two donors belongs to the Donors screen.
+
+**D40. 2026-12-02. Payments in other currencies are not supported.**
+Why: the editor says everything is in US dollars, so conversion code would never run and would still have to be kept working. A payment in another currency goes to Needs decision with the reason "Payments in other currencies are not supported yet." and cannot be confirmed, so a rare surprise cannot produce wrong numbers. Replaces D36.
+Status: Active.

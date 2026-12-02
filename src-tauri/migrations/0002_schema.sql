@@ -227,8 +227,6 @@ CREATE TABLE payments (
   gross_cents INTEGER NOT NULL,
   fee_cents INTEGER NOT NULL DEFAULT 0,
   currency TEXT NOT NULL DEFAULT 'USD',
-  -- For a payment in another currency: what PayPal converted it to, when the file shows it.
-  converted_usd_cents INTEGER,
   payer_name_raw TEXT,
   payer_email_raw TEXT,
   description_raw TEXT,

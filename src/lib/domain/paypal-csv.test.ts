@@ -8,7 +8,6 @@ import {
 	parseCsv,
 	parsePayPalDate,
 	parsePayPalTime,
-	convertedUsdCents,
 	readPayPalCsv,
 	type DescriptionRole,
 	type PayPalCsvResult,
@@ -314,10 +313,6 @@ describe('fixture: paypal-statement.csv (as downloaded from PayPal)', () => {
 		const original = all.find((payment) => payment.transactionId === refund?.parentTransactionId);
 		expect(original?.grossCents).toBe(10000);
 		expect(refund?.grossCents).toBe(-10000);
-	});
-
-	it('A12b: finds what PayPal converted the EUR payment to', () => {
-		expect([...convertedUsdCents(rows)]).toEqual([['FAKE0000000000016', 5410]]);
 	});
 
 	it('keeps nothing from the bank columns of a transfer', () => {

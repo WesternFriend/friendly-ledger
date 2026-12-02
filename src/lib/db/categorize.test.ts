@@ -281,39 +281,32 @@ describe('effect on the letter (examples C1, E4 and F2)', () => {
 	});
 });
 
-describe('a payment in another currency (examples A12b)', () => {
+describe('a payment in another currency (SPEC 4.1)', () => {
 	async function euro(): Promise<PaymentView> {
 		const found = (await listPayments(sql, 2026, 11)).find((entry) => entry.currency === 'EUR');
 		if (!found) throw new Error('The fixture has no EUR payment in November.');
 		return found;
 	}
 
-	it('is confirmed with lines in US dollars, not in euros', async () => {
+	it('needs a decision and cannot be confirmed', async () => {
 		const payment = await euro();
-		expect(payment.lines).toEqual([
-			{ accountCode: '420', classCode: 'magazine', amountCents: 5576, source: 'suggested' }
-		]);
-		const inEuros = [{ ...payment.lines[0], amountCents: 5000 } as PaymentView['lines'][number]];
+		expect(payment).toMatchObject({
+			status: 'needs_decision',
+			suggestionCode: 'other_currency',
+			suggestionReason: 'Payments in other currencies are not supported yet.',
+			lines: []
+		});
+		const lines: PaymentView['lines'] = [
+			{ accountCode: '420', classCode: 'magazine', amountCents: 5000, source: 'user' }
+		];
 		await expect(
-			confirmPayments(sql, [{ paymentId: payment.id, lines: inEuros, linkPlanId: null }])
-		).rejects.toThrow('The lines add up to $50.00, not $55.76');
-
-		await confirmPayments(sql, [{ paymentId: payment.id, lines: payment.lines, linkPlanId: null }]);
-		expect((await euro()).status).toBe('confirmed');
-	});
-
-	it('cannot be confirmed without a conversion row', async () => {
-		const payment = await euro();
-		sql.run('UPDATE payments SET converted_usd_cents = NULL WHERE id = ?', [payment.id]);
-		await expect(
-			confirmPayments(sql, [{ paymentId: payment.id, lines: payment.lines, linkPlanId: null }])
-		).rejects.toThrow('This payment is in EUR, and the app has no US dollar amount for it yet.');
-		expect((await euro()).status).toBe('suggested');
+			confirmPayments(sql, [{ paymentId: payment.id, lines, linkPlanId: null }])
+		).rejects.toThrow('Payments in other currencies are not supported yet.');
+		expect((await euro()).status).toBe('needs_decision');
 	});
 
 	it('C5: its refund needs a decision', async () => {
 		const payment = await euro();
-		await confirmPayments(sql, [{ paymentId: payment.id, lines: payment.lines, linkPlanId: null }]);
 		const header = readFileSync(FIXTURE, 'utf8').split('\n')[0] ?? '';
 		const row = `11/20/2026,09:00:00,America/Los_Angeles,Payment Refund,EUR,-50.00,1.49,-48.51,"1.00",FAKE0000000000090,quinn@example.com,Quinn Abroad,,,0.00,0.00,,${payment.transactionId ?? ''}`;
 		const prepared = await prepareImport(sql, `${header}\n${row}\n`);

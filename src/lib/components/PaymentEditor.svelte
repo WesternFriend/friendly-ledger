@@ -10,6 +10,7 @@
 		looksLikeOrganization,
 		sourceLabel as sourceText,
 		splitChoices,
+		OTHER_CURRENCY_REASON,
 		splitTotalCents
 	} from '#lib/domain/suggestions.ts';
 
@@ -90,7 +91,7 @@
 		}
 	}
 
-	// Lines are always in US dollars. null: another currency with no conversion row yet.
+	// null: a payment in another currency, which cannot be confirmed.
 	const total = $derived(splitTotalCents(payment));
 	const isOrganization = $derived(
 		payment.donor?.typeConfirmed === true && payment.donor.type === 'organization'
@@ -464,7 +465,7 @@
 
 		{#if total === null}
 			<p class="notice warn">
-				⚠ This payment cannot be confirmed. The app has no US dollar amount for it.
+				⚠ This payment cannot be confirmed. {OTHER_CURRENCY_REASON}
 			</p>
 		{/if}
 

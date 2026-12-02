@@ -41,8 +41,6 @@ export interface PaymentToSuggest {
 	/** PayPal's fee in the payment's own currency. Negative or zero. */
 	feeCents: number;
 	currency: string;
-	/** The US dollars PayPal paid out for a payment in another currency, when the file shows it. */
-	convertedUsdCents: number | null;
 	/** null when the file had no Transaction ID for the row (examples A7). */
 	transactionId: string | null;
 	/** "unknown" means the PayPal Description value is not in the list (examples A9). */
@@ -342,51 +340,12 @@ function suggestOneTime(payment: PaymentToSuggest, rules: SuggestionRules): Sugg
 	};
 }
 
-/** Rounds a division of whole numbers to the nearest whole number, halves away from zero. */
-function divideRounded(numerator: number, denominator: number): number {
-	const sign = Math.sign(numerator) * Math.sign(denominator);
-	const [top, bottom] = [Math.abs(numerator), Math.abs(denominator)];
-	// No doubling of the numerator: that could pass the largest whole number a double holds.
-	const remainder = top % bottom;
-	const roundUp = remainder >= bottom - remainder ? 1 : 0;
-	return sign * (Math.floor(top / bottom) + roundUp);
-}
-
 /**
- * The gross amount in US dollars of a payment in another currency (examples A12b):
- * the dollars PayPal paid out x (foreign gross / foreign net), rounded to cents. null when the
- * file has no conversion row, or the amounts cannot give an answer.
+ * What a payment's split lines must add up to. null means the payment cannot be confirmed:
+ * it is in another currency, which the app does not support yet (SPEC section 4.1).
  */
-export function usdGrossCents(payment: {
-	grossCents: number;
-	feeCents: number;
-	convertedUsdCents: number | null;
-}): number | null {
-	const netCents = payment.grossCents + payment.feeCents;
-	if (payment.convertedUsdCents === null || netCents <= 0 || payment.grossCents <= 0) return null;
-	const product = payment.convertedUsdCents * payment.grossCents;
-	if (!Number.isSafeInteger(product)) return null;
-	const usd = divideRounded(product, netCents);
-	return Number.isSafeInteger(usd) ? usd : null;
-}
-
-/**
- * What a payment's split lines must add up to: always US dollars. null means the payment
- * cannot be confirmed: it is in another currency and its file had no conversion row, or it
- * is a refund in another currency (SPEC section 11, open question 19).
- */
-export function splitTotalCents(payment: {
-	currency: string;
-	grossCents: number;
-	feeCents: number;
-	convertedUsdCents: number | null;
-}): number | null {
-	return payment.currency === 'USD' ? payment.grossCents : usdGrossCents(payment);
-}
-
-/** "50.00" for an amount in a currency that is not US dollars. */
-function plainAmount(cents: number): string {
-	return formatCents(cents).replace('$', '');
+export function splitTotalCents(payment: { currency: string; grossCents: number }): number | null {
+	return payment.currency === 'USD' ? payment.grossCents : null;
 }
 
 /** The rules for a payment in US dollars, in the order of SPEC section 5.1. */
@@ -404,33 +363,11 @@ function suggestByRules(payment: PaymentToSuggest, rules: SuggestionRules): Sugg
 	return suggestByPrice(payment, rules);
 }
 
+/** Why a payment in another currency waits in "Needs decision" and cannot be confirmed. */
+export const OTHER_CURRENCY_REASON = 'Payments in other currencies are not supported yet.';
+
 function needsDecision(code: SuggestionCode, reason: string): Suggestion {
 	return { status: 'needs_decision', code, reason, planId: null, lines: [] };
-}
-
-/**
- * A payment in another currency is suggested in US dollars: the rules run on its gross amount
- * in dollars, and the reason shows the calculation first.
- */
-function suggestOtherCurrency(payment: PaymentToSuggest, rules: SuggestionRules): Suggestion {
-	const usd = usdGrossCents(payment);
-	if (usd === null || payment.convertedUsdCents === null) {
-		return needsDecision(
-			'other_currency',
-			`This payment is in ${payment.currency}, not US dollars. The conversion is not in this file.`
-		);
-	}
-	const received = formatCents(payment.convertedUsdCents);
-	const net = plainAmount(payment.grossCents + payment.feeCents);
-	const note = `This payment is in ${payment.currency}. PayPal converted it to ${received} after its fee. Before the fee that is ${formatCents(usd)} (${received} × ${plainAmount(payment.grossCents)} ÷ ${net}).`;
-	const inDollars = {
-		...payment,
-		grossCents: usd,
-		feeCents: payment.convertedUsdCents - usd,
-		currency: 'USD'
-	};
-	const suggestion = withOrganizationNote(suggestByRules(inDollars, rules), payment, rules);
-	return { ...suggestion, reason: `${note} ${suggestion.reason}` };
 }
 
 /**
@@ -441,7 +378,9 @@ export function suggestSplit(payment: PaymentToSuggest, rules: SuggestionRules):
 	if (payment.transactionId === null) {
 		return needsDecision('no_transaction_id', 'No PayPal transaction ID.');
 	}
-	if (payment.currency !== 'USD') return suggestOtherCurrency(payment, rules);
+	if (payment.currency !== 'USD') {
+		return needsDecision('other_currency', OTHER_CURRENCY_REASON);
+	}
 	return withOrganizationNote(suggestByRules(payment, rules), payment, rules);
 }
 

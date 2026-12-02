@@ -8,7 +8,6 @@ import {
 	splitChoices,
 	splitTotalCents,
 	statusLabel,
-	usdGrossCents,
 	looksLikeOrganization,
 	suggestSplit,
 	type PaymentToSuggest,
@@ -84,7 +83,6 @@ function payment(overrides: Partial<PaymentToSuggest>): PaymentToSuggest {
 		grossCents: 9000,
 		feeCents: -228,
 		currency: 'USD',
-		convertedUsdCents: null,
 		transactionId: 'FAKE0000000000003',
 		role: 'income',
 		subscriptionId: null,
@@ -492,54 +490,16 @@ describe('other payments', () => {
 		});
 	});
 
-	it('A12b: a payment in another currency with no conversion row cannot be suggested', () => {
+	it('a payment in another currency needs a decision and cannot be confirmed (SPEC 4.1)', () => {
 		const euro = payment({ currency: 'EUR', grossCents: 5000, feeCents: -149 });
 		expect(suggestSplit(euro, RULES)).toEqual({
 			status: 'needs_decision',
 			code: 'other_currency',
-			reason: 'This payment is in EUR, not US dollars. The conversion is not in this file.',
+			reason: 'Payments in other currencies are not supported yet.',
 			planId: null,
 			lines: []
 		});
 		expect(splitTotalCents(euro)).toBeNull();
-	});
-
-	it('A12b: suggests the lines in US dollars and shows the calculation', () => {
-		const euro = payment({
-			currency: 'EUR',
-			grossCents: 5000,
-			feeCents: -149,
-			convertedUsdCents: 5410
-		});
-		expect(suggestSplit(euro, RULES)).toEqual({
-			status: 'suggested',
-			code: 'one_time',
-			reason:
-				'This payment is in EUR. PayPal converted it to $54.10 after its fee. Before the fee that is $55.76 ($54.10 × 50.00 ÷ 48.51). One-time payment, no subscription.',
-			planId: null,
-			lines: [{ accountCode: '420', classCode: 'magazine', amountCents: 5576, source: 'suggested' }]
-		});
-		expect(splitTotalCents(euro)).toBe(5576);
-	});
-
-	it.each([
-		// $54.10 x 50.00 / 48.51 = 55.7617...
-		[{ grossCents: 5000, feeCents: -149, convertedUsdCents: 5410 }, 5576],
-		// No fee: the dollars paid out are the gross.
-		[{ grossCents: 5000, feeCents: 0, convertedUsdCents: 5410 }, 5410],
-		// 10.00 x 3.00 / 2.00 = 15.00, and a half cent rounds up: 0.01 x 3 / 2 = 0.015.
-		[{ grossCents: 300, feeCents: -100, convertedUsdCents: 1000 }, 1500],
-		[{ grossCents: 3, feeCents: -1, convertedUsdCents: 1 }, 2],
-		[{ grossCents: 5000, feeCents: -149, convertedUsdCents: null }, null],
-		// A fee as large as the payment leaves nothing to divide by.
-		[{ grossCents: 100, feeCents: -100, convertedUsdCents: 0 }, null],
-		// The largest whole number a double holds stays exact.
-		[
-			{ grossCents: 20_394_401, feeCents: -20_394_400, convertedUsdCents: 441_650_591 },
-			Number.MAX_SAFE_INTEGER
-		]
-	])('usdGrossCents(%j) is %j', (input, expected) => {
-		expect(usdGrossCents(input)).toBe(expected);
 	});
 
 	it('a payment in US dollars splits its own gross amount', () => {

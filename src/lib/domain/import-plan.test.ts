@@ -330,16 +330,15 @@ describe('suggestions in the plan', () => {
 		});
 	});
 
-	it('A12b: the EUR payment of the fixture shows the converted amount', () => {
+	it('the EUR payment of the fixture needs a decision (SPEC 4.1)', () => {
 		const plan = planImport(fixtureRows('paypal-statement.csv'), context());
 		const euro = plan.payments.find(({ payment }) => payment.currency === 'EUR');
-		expect(euro?.convertedUsdCents).toBe(5410);
 		expect(euro?.suggestion).toMatchObject({
-			status: 'suggested',
-			reason:
-				'This payment is in EUR. PayPal converted it to $54.10 after its fee. Before the fee that is $55.76 ($54.10 × 50.00 ÷ 48.51). One-time payment, no subscription.'
+			status: 'needs_decision',
+			code: 'other_currency',
+			reason: 'Payments in other currencies are not supported yet.',
+			lines: []
 		});
-		expect(euro?.suggestion.lines.map((line) => line.amountCents)).toEqual([5576]);
 	});
 
 	it('A7: the fixture row with no Transaction ID needs a decision', () => {
@@ -487,32 +486,6 @@ describe('rows that point at another row', () => {
 		if (!result.ok) throw new Error('The rows were not read.');
 		return planImport(result.rows, context());
 	}
-	const euro = line(
-		'Donation Payment,EUR,50.00,-1.49,48.51,"1.00",FAKE0000000000016,quinn@example.com,Quinn Abroad,,,0.00,0.00,,'
-	);
-	const conversion = [
-		line(
-			'General Currency Conversion,EUR,-48.51,0.00,-48.51,"1.00",FAKE0000000000041,,,,,0.00,0.00,,FAKE0000000000016'
-		),
-		line(
-			'General Currency Conversion,USD,54.10,0.00,54.10,"1.00",FAKE0000000000017,,,,,0.00,0.00,,FAKE0000000000016'
-		)
-	];
-	const hold = [
-		line(
-			'Hold on Balance for Dispute Investigation,USD,-54.10,0.00,-54.10,"1.00",FAKE0000000000050,,,,,0.00,0.00,,FAKE0000000000016'
-		),
-		line(
-			'Reversal of General Account Hold,USD,54.10,0.00,54.10,"1.00",FAKE0000000000051,,,,,0.00,0.00,,FAKE0000000000016'
-		)
-	];
-
-	it('A12b: a hold and its reversal are not a conversion', () => {
-		const plan = planOf([euro, ...conversion, ...hold]);
-		expect(plan.payments[0]?.convertedUsdCents).toBe(5410);
-		expect(planOf([euro, ...hold]).payments[0]?.convertedUsdCents).toBeNull();
-	});
-
 	it('C1: a refund in the same file takes the donor of its payment, whatever email it names', () => {
 		const payment = line(
 			'Donation Payment,USD,100.00,-3.00,97.00,"1.00",FAKE0000000000070,donor@example.com,Pat Sample,,,0.00,0.00,,'

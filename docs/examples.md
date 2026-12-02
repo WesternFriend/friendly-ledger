@@ -102,31 +102,6 @@ Expected: the 40 November payments are imported. The 3 October payments are not.
 
 After October is reopened, importing the same file again adds the 3 payments and skips the 40 as duplicates.
 
-### A12b. Payment in another currency
-
-Three rows:
-
-| Description                 | Currency | Gross  | Fee   | Transaction ID      | Reference Txn ID    |
-| --------------------------- | -------- | ------ | ----- | ------------------- | ------------------- |
-| Donation Payment            | EUR      | 50.00  | -1.49 | `FAKE0000000000016` |                     |
-| General Currency Conversion | EUR      | -48.51 | 0     | `FAKE0000000000041` | `FAKE0000000000016` |
-| General Currency Conversion | USD      | 54.10  | 0     | `FAKE0000000000017` | `FAKE0000000000016` |
-
-Expected: one payment is stored, in EUR. The two conversion rows are counted as not money in and are not stored. Only rows with "Currency Conversion" in the Description count as the conversion: a hold on the same payment does not.
-
-The split lines are in US dollars. They add up to the gross amount in dollars:
-
-- US dollars received × (foreign gross ÷ foreign net), rounded to cents.
-- Here: $54.10 × 50.00 ÷ 48.51 = $55.76. (The foreign net is 50.00 - 1.49 = 48.51.)
-
-The usual suggestion rules then run on $55.76. This one-time payment from a person is **Suggested** as 420 Contributions- Individuals $55.76, with the reason:
-
-"This payment is in EUR. PayPal converted it to $54.10 after its fee. Before the fee that is $55.76 ($54.10 × 50.00 ÷ 48.51). One-time payment, no subscription."
-
-The editor can change the lines. Confirm needs lines that add up to $55.76, not to 50.00.
-
-If the file has no conversion row in US dollars for the payment: status **Needs decision**, no lines, and the payment cannot be confirmed. Reason: "This payment is in EUR, not US dollars. The conversion is not in this file."
-
 ### A13. Undoing an import
 
 A batch of 10 payments created 6 donors. 4 payments are confirmed, and confirming them created 2 subscription links. One of the 6 donors also has a payment from an earlier batch.
@@ -284,7 +259,7 @@ The rule looks at the letter, not at the year alone: when the 2025 letter was no
 
 ### C5. Refund in another currency
 
-Original: A12b, 50.00 EUR. Refund of -50.00 EUR.
+Original: a payment of 50.00 EUR on Nov 4, 2026. Refund of -50.00 EUR.
 Expected: status **Needs decision**, no lines. Reason: "Refund of the 50.00 EUR payment on Nov 4, 2026. The refund or the payment is not in US dollars, and the app does not work out such a refund yet." (Outside the MVP: `SPEC.md` section 11, question 19.)
 
 Partial refunds of a split payment (for example a Patron payment) go to **Needs decision**. The editor decides which line the refund reduces. (Rule to confirm with the editor; refunds are rare.)

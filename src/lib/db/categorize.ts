@@ -4,6 +4,7 @@
 import { suggestRefund, type KnownOriginal } from '#lib/domain/import-plan.ts';
 import {
 	checkSplit,
+	OTHER_CURRENCY_REASON,
 	splitTotalCents,
 	suggestSplit,
 	type PlanPrice
@@ -49,7 +50,6 @@ export interface PaymentView {
 	grossCents: number;
 	feeCents: number;
 	currency: string;
-	convertedUsdCents: number | null;
 	transactionId: string | null;
 	payerName: string | null;
 	payerEmail: string | null;
@@ -169,7 +169,6 @@ interface PaymentRow {
 	gross_cents: number;
 	fee_cents: number;
 	currency: string;
-	converted_usd_cents: number | null;
 	external_id: string | null;
 	payer_name_raw: string | null;
 	payer_email_raw: string | null;
@@ -205,7 +204,7 @@ interface LineRow {
 const PAYMENT_SELECT = `
 	SELECT payments.id, payments.date_local, payments.time_local, payments.time_zone,
 	       payments.description_raw, payments.gross_cents, payments.fee_cents, payments.currency,
-	       payments.converted_usd_cents, payments.external_id, payments.payer_name_raw,
+	       payments.external_id, payments.payer_name_raw,
 	       payments.payer_email_raw, payments.status, payments.suggestion_code,
 	       payments.suggestion_reason, payments.suggested_plan_id, payments.reference_txn_id,
 	       payments.import_batch_id, payments.tax_year,
@@ -258,7 +257,6 @@ function toView(row: PaymentRow, lines: readonly LineRow[]): PaymentView {
 		grossCents: row.gross_cents,
 		feeCents: row.fee_cents,
 		currency: row.currency,
-		convertedUsdCents: row.converted_usd_cents,
 		transactionId: row.external_id,
 		payerName: row.payer_name_raw,
 		payerEmail: row.payer_email_raw,
@@ -401,11 +399,7 @@ async function refundStatements(
 
 function assertAddsUp(payment: PaymentView, lines: readonly PaymentLine[]): void {
 	const total = splitTotalCents(payment);
-	if (total === null) {
-		throw new Error(
-			`This payment is in ${payment.currency}, and the app has no US dollar amount for it yet.`
-		);
-	}
+	if (total === null) throw new Error(OTHER_CURRENCY_REASON);
 	const check = checkSplit(total, lines);
 	if (!check.canConfirm) throw new Error(check.message ?? 'Add at least one line.');
 }
@@ -565,7 +559,6 @@ async function resuggestStatements(
 				grossCents: payment.grossCents,
 				feeCents: payment.feeCents,
 				currency: payment.currency,
-				convertedUsdCents: payment.convertedUsdCents,
 				transactionId: payment.transactionId,
 				role: role ?? 'unknown',
 				subscriptionId: payment.subscriptionId,

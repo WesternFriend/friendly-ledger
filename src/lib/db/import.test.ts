@@ -100,14 +100,14 @@ describe('saveImport', () => {
 		expect(count('payments', "status = 'suggested'")).toBe(
 			prepared.payments.filter((planned) => planned.suggestion.status === 'suggested').length
 		);
-		// Every suggested payment in US dollars has lines that add up to its gross amount.
+		// Every suggested payment has lines that add up to its gross amount.
 		// No payment that needs a decision has lines.
 		expect(
 			sql.all(
 				`SELECT payments.id FROM payments
 				 LEFT JOIN allocations ON allocations.payment_id = payments.id
 				 GROUP BY payments.id
-				 HAVING (payments.status = 'suggested' AND payments.currency = 'USD'
+				 HAVING (payments.status = 'suggested'
 				         AND COALESCE(SUM(allocations.amount_cents), 0) <> payments.gross_cents)
 				     OR (payments.status <> 'suggested' AND COUNT(allocations.id) > 0)`
 			)
@@ -137,18 +137,18 @@ describe('saveImport', () => {
 		]);
 		expect(
 			sql.all(
-				`SELECT currency, gross_cents, converted_usd_cents, status,
-				        (SELECT SUM(amount_cents) FROM allocations WHERE payment_id = payments.id) AS lines
+				`SELECT currency, gross_cents, status, suggestion_code,
+				        (SELECT COUNT(*) FROM allocations WHERE payment_id = payments.id) AS lines
 				 FROM payments WHERE currency = 'EUR'`
 			)
 		).toEqual([
-			// A12b: stored in EUR, with its lines in US dollars.
+			// Stored in its own currency, with no lines (SPEC 4.1).
 			{
 				currency: 'EUR',
 				gross_cents: 5000,
-				converted_usd_cents: 5410,
-				status: 'suggested',
-				lines: 5576
+				status: 'needs_decision',
+				suggestion_code: 'other_currency',
+				lines: 0
 			}
 		]);
 	});

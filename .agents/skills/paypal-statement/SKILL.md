@@ -72,7 +72,7 @@ Only "Subscription Payment" has been seen in the editor's file. PayPal does not 
 ## Special rows
 
 - **No Transaction ID:** imported as Needs decision with "No PayPal transaction ID." On a second import, the same date, time, gross and email count as the same row (example A7).
-- **Other currency:** the payment goes to Needs decision. Its two conversion rows (minus the foreign amount, plus the US dollars) point at it through Reference Txn ID. The reason shows the dollars: "This payment is in EUR. PayPal converted it to $54.10." The conversion rows are not stored (example A12b).
+- **Other currency:** the payment goes to Needs decision with the reason "Payments in other currencies are not supported yet." and cannot be confirmed. Its conversion rows are not money in and are not stored.
 - **Closed month:** rows dated in a closed month are not imported (example A12a).
 - **Duplicates:** the Transaction ID decides. Importing the same file twice adds nothing (example A5).
 

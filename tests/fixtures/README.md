@@ -20,7 +20,7 @@ What the rows cover:
 | 6, 37                            | Payers whose names look like organizations                                                                    |
 | 13, 39                           | Other income types (Website Payment, Mobile Payment)                                                          |
 | 15, 33                           | A refund of row 4, and a chargeback of row 7                                                                  |
-| 16 to 18                         | A payment in EUR and its two currency conversion rows (examples A12b)                                         |
+| 16 to 18                         | A payment in EUR and its two currency conversion rows                                                         |
 | 19, 20                           | Description values the app does not know: one positive, and a negative fee adjustment                         |
 | 21                               | A row with no Transaction ID                                                                                  |
 | 30                               | An amount with a thousands separator (`"1,250.00"`)                                                           |

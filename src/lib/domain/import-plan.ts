@@ -3,12 +3,7 @@
 // knows in, a plan out. The preview shows the plan, and "Import" saves exactly that plan.
 
 import { formatCents } from './money.ts';
-import {
-	convertedUsdCents,
-	fallbackKey,
-	type PayPalPayment,
-	type RowOutcome
-} from './paypal-csv.ts';
+import { fallbackKey, type PayPalPayment, type RowOutcome } from './paypal-csv.ts';
 import {
 	looksLikeOrganization,
 	suggestSplit,
@@ -92,7 +87,6 @@ export interface PlannedPayment {
 	donorRef: number | null;
 	/** The payment a refund takes back: stored already, or another row of this file. */
 	refundOf: { stored: number } | { rowNumber: number } | null;
-	convertedUsdCents: number | null;
 	suggestion: PlannedSuggestion;
 }
 
@@ -409,7 +403,6 @@ function planRefund(
 /** Builds the plan for one file. Nothing is saved here. */
 export function planImport(rows: readonly RowOutcome[], context: ImportContext): ImportPlan {
 	const { fresh, duplicates, closed } = sortPayments(rows, context);
-	const converted = convertedUsdCents(rows);
 	const donors = new DonorBook(context.donors, context.rules.organizationKeywords);
 	const donorsById = new Map(context.donors.map((donor) => [donor.id, donor]));
 	const rowsById = new Map<string, PayPalPayment>();
@@ -433,18 +426,15 @@ export function planImport(rows: readonly RowOutcome[], context: ImportContext):
 	};
 
 	const payments = fresh.map(({ role, payment }): PlannedPayment => {
-		const amount =
-			payment.transactionId === null ? null : (converted.get(payment.transactionId) ?? null);
 		if (role === 'refund') {
 			return {
 				payment,
 				donorRef: refundDonor(payment),
-				convertedUsdCents: amount,
 				...planRefund(payment, context, rowsById)
 			};
 		}
 		const donorRef = donorByRow.get(payment.rowNumber) ?? null;
-		const base = { payment, donorRef, convertedUsdCents: amount };
+		const base = { payment, donorRef };
 		const donor = donorRef !== null && donorRef > 0 ? donorsById.get(donorRef) : undefined;
 		const suggestion = suggestSplit(
 			{
@@ -452,7 +442,6 @@ export function planImport(rows: readonly RowOutcome[], context: ImportContext):
 				grossCents: payment.grossCents,
 				feeCents: payment.feeCents,
 				currency: payment.currency,
-				convertedUsdCents: amount,
 				transactionId: payment.transactionId,
 				role,
 				subscriptionId: payment.subscriptionId,
