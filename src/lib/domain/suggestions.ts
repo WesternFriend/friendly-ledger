@@ -363,7 +363,11 @@ export function usdGrossCents(payment: {
 	convertedUsdCents: number | null;
 }): number | null {
 	const netCents = payment.grossCents + payment.feeCents;
-	if (payment.convertedUsdCents === null || netCents <= 0 || payment.grossCents <= 0) return null;
+	if (payment.convertedUsdCents === null) return null;
+	// Money in has three positive amounts, and a refund three negative ones.
+	const sign = Math.sign(payment.grossCents);
+	if (sign === 0 || Math.sign(netCents) !== sign) return null;
+	if (Math.sign(payment.convertedUsdCents) !== sign) return null;
 	const product = payment.convertedUsdCents * payment.grossCents;
 	if (!Number.isSafeInteger(product)) return null;
 	const usd = divideRounded(product, netCents);
@@ -393,7 +397,8 @@ function refundUsdCents(refundGrossCents: number, original: DollarSource): numbe
 /**
  * What a payment's split lines must add up to: always US dollars. null means the payment
  * cannot be confirmed yet, because it is in another currency and has no conversion row.
- * A refund in another currency takes its dollar amount from the payment it takes back.
+ * A refund in another currency takes its dollar amount from the payment it takes back, or
+ * else from its own conversion row.
  */
 export function splitTotalCents(
 	payment: DollarSource & { refundOf?: DollarSource | null }
@@ -401,7 +406,8 @@ export function splitTotalCents(
 	if (payment.currency === 'USD') return payment.grossCents;
 	const original = payment.refundOf;
 	if (payment.grossCents < 0 && original?.currency === payment.currency) {
-		return refundUsdCents(payment.grossCents, original);
+		// The original's dollars come first (D39). Without them, the refund's own conversion.
+		return refundUsdCents(payment.grossCents, original) ?? usdGrossCents(payment);
 	}
 	return usdGrossCents(payment);
 }

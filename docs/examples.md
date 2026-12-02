@@ -112,7 +112,7 @@ Three rows:
 | General Currency Conversion | EUR      | -48.51 | 0     | `FAKE0000000000041` | `FAKE0000000000016` |
 | General Currency Conversion | USD      | 54.10  | 0     | `FAKE0000000000017` | `FAKE0000000000016` |
 
-Expected: one payment is stored, in EUR. The two conversion rows are counted as not money in and are not stored.
+Expected: one payment is stored, in EUR. The two conversion rows are counted as not money in and are not stored. Only rows with "Currency Conversion" in the Description count as the conversion: a hold on the same payment does not.
 
 The split lines are in US dollars. They add up to the gross amount in dollars:
 
@@ -290,6 +290,8 @@ Original: A12b, 50.00 EUR, confirmed as 420 $55.76.
 
 - Full refund of -50.00 EUR. Expected: **Suggested**, one line 420 for -$55.76. Reason: "Refund of the 50.00 EUR payment on Oct 2, 2026. It takes back the same accounts." Confirm needs lines that add up to -$55.76.
 - Partial refund of -20.00 EUR. Expected: one line 420 for -$22.30. That is the same share of the dollars: $55.76 × 20.00 ÷ 50.00, rounded to cents.
+
+A refund whose payment is not in the app, or has no dollar amount, uses its own conversion rows in the same way as A12b, with the signs the other way round. A refund in another currency than its payment (for example US dollars for a payment in euros) is **Needs decision**: "Refund in USD of the 50.00 EUR payment on Oct 2, 2026. Enter its lines in US dollars."
 
 The dollar amount of the refund comes from the original payment, not from the exchange rate on the day of the refund. A full refund then takes the whole contribution off the letter. (Rule to confirm with the editor.)
 

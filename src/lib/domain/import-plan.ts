@@ -85,6 +85,7 @@ export type RefundCode =
 	| 'refund_original_missing'
 	| 'refund_original_not_confirmed'
 	| 'refund_partial_split'
+	| 'refund_other_currency'
 	| 'refund_letter_sent';
 
 export interface PlannedSuggestion extends Omit<Suggestion, 'code'> {
@@ -129,6 +130,7 @@ const DECISION_LABELS: Record<string, string> = {
 	refund_original_missing: 'Refund of a payment that is not in the app',
 	refund_original_not_confirmed: 'Refund of a payment that is not categorized yet',
 	refund_partial_split: 'Partial refund of a split payment',
+	refund_other_currency: 'Refund in another currency than its payment',
 	refund_letter_sent: 'Refund of an earlier year, after its letter was sent'
 };
 
@@ -298,14 +300,10 @@ function partialCents(
 	return divideRounded(onlyLine.amountCents * refund.grossCents, original.grossCents);
 }
 
-/** Suggests the lines of a refund from the payment it takes back (examples section C). */
-export function suggestRefund(
-	refund: Pick<PayPalPayment, 'grossCents' | 'taxYear'>,
-	original: KnownOriginal | null
-): PlannedSuggestion {
-	if (original === null) {
-		return needsDecision('refund_original_missing', 'Refund of a payment that is not in the app.');
-	}
+type RefundRow = Pick<PayPalPayment, 'grossCents' | 'taxYear'> & { currency?: string };
+
+/** Why a refund cannot take its lines from the original, or null when it can. */
+function refundBlocker(refund: RefundRow, original: KnownOriginal): PlannedSuggestion | null {
 	const sentYear = original.sentLetterYear;
 	if (sentYear !== null && refund.taxYear > sentYear) {
 		return needsDecision(
@@ -317,6 +315,28 @@ export function suggestRefund(
 	if (!original.confirmed || original.lines.length === 0) {
 		return needsDecision('refund_original_not_confirmed', `${what} Categorize that payment first.`);
 	}
+	const refundCurrency = refund.currency ?? original.currency;
+	if (refundCurrency !== original.currency) {
+		// The two amounts cannot be compared, so the app cannot tell which part is taken back.
+		return needsDecision(
+			'refund_other_currency',
+			`Refund in ${refundCurrency} of the ${formatAmount(original.grossCents, original.currency)} payment on ${formatDate(original.dateLocal)}. Enter its lines in US dollars.`
+		);
+	}
+	return null;
+}
+
+/** Suggests the lines of a refund from the payment it takes back (examples section C). */
+export function suggestRefund(
+	refund: RefundRow,
+	original: KnownOriginal | null
+): PlannedSuggestion {
+	if (original === null) {
+		return needsDecision('refund_original_missing', 'Refund of a payment that is not in the app.');
+	}
+	const blocker = refundBlocker(refund, original);
+	if (blocker) return blocker;
+	const what = `Refund of the ${formatAmount(original.grossCents, original.currency)} payment on ${formatDate(original.dateLocal)}.`;
 	const isFull = -refund.grossCents === original.grossCents;
 	const [onlyLine] = original.lines;
 	if (!isFull && (original.lines.length > 1 || !onlyLine)) {
@@ -431,21 +451,33 @@ export function planImport(rows: readonly RowOutcome[], context: ImportContext):
 		if (payment.transactionId !== null) rowsById.set(payment.transactionId, payment);
 	}
 
+	// Donors of the payments first, so a refund can take the donor of the payment it takes
+	// back, whatever email it names and wherever its row is in the file.
+	const donorByRow = new Map<number, number | null>();
+	for (const { role, payment } of fresh) {
+		if (role !== 'refund') donorByRow.set(payment.rowNumber, donors.find(payment));
+	}
+	const refundDonor = (payment: PayPalPayment): number | null => {
+		const parent = payment.parentTransactionId ?? '';
+		// The editor may have moved a stored payment to another donor.
+		const ofStored = context.originals.get(parent)?.donorId;
+		const inFile = rowsById.get(parent);
+		const ofFile = inFile ? donorByRow.get(inFile.rowNumber) : undefined;
+		return ofStored ?? ofFile ?? donors.find(payment);
+	};
+
 	const payments = fresh.map(({ role, payment }): PlannedPayment => {
 		const amount =
 			payment.transactionId === null ? null : (converted.get(payment.transactionId) ?? null);
 		if (role === 'refund') {
-			// A refund goes to the donor of the payment it takes back, whatever email it names:
-			// the editor may have moved that payment to another donor.
-			const ofStored = context.originals.get(payment.parentTransactionId ?? '')?.donorId;
 			return {
 				payment,
-				donorRef: ofStored ?? donors.find(payment),
+				donorRef: refundDonor(payment),
 				convertedUsdCents: amount,
 				...planRefund(payment, context, rowsById)
 			};
 		}
-		const donorRef = donors.find(payment);
+		const donorRef = donorByRow.get(payment.rowNumber) ?? null;
 		const base = { payment, donorRef, convertedUsdCents: amount };
 		const donor = donorRef !== null && donorRef > 0 ? donorsById.get(donorRef) : undefined;
 		const suggestion = suggestSplit(

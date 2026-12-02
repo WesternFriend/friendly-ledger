@@ -277,12 +277,22 @@ export function readPayPalCsv(
 	return { ok: true, rows };
 }
 
-/** The Transaction IDs of the payments in another currency: in the file, or stored earlier. */
-function foreignIds(rows: readonly RowOutcome[], stored?: ReadonlySet<string>): Set<string> {
-	const foreign = new Set<string>(stored);
+/** PayPal's Description of the two rows that show a currency conversion. */
+const CONVERSION = /currency conversion/i;
+
+/**
+ * The payments in another currency, by Transaction ID, with the sign of their amount: +1 for
+ * money in, -1 for a refund. Stored payments are money in.
+ */
+function foreignSigns(
+	rows: readonly RowOutcome[],
+	stored?: ReadonlySet<string>
+): Map<string, number> {
+	const foreign = new Map<string, number>();
+	for (const id of stored ?? []) foreign.set(id, 1);
 	for (const row of rows) {
 		if (row.kind === 'payment' && row.payment.currency !== 'USD' && row.payment.transactionId) {
-			foreign.add(row.payment.transactionId);
+			foreign.set(row.payment.transactionId, Math.sign(row.payment.grossCents));
 		}
 	}
 	return foreign;
@@ -292,6 +302,8 @@ function foreignIds(rows: readonly RowOutcome[], stored?: ReadonlySet<string>): 
  * What PayPal converted each payment in another currency to, in US dollar cents, keyed by the
  * payment's Transaction ID (examples A12b). A statement shows a conversion as two rows that
  * are not money in, both pointing at the payment: minus the foreign amount, plus the dollars.
+ * For a refund the signs are the other way round, and the amount here is negative. Only
+ * conversion rows count: a hold or its reversal can point at the same payment.
  * `storedForeign` holds the IDs of stored payments in another currency, for a file that has
  * the conversion rows of a payment imported earlier.
  */
@@ -299,12 +311,13 @@ export function convertedUsdCents(
 	rows: readonly RowOutcome[],
 	storedForeign?: ReadonlySet<string>
 ): Map<string, number> {
-	const foreign = foreignIds(rows, storedForeign);
+	const foreign = foreignSigns(rows, storedForeign);
 	const converted = new Map<string, number>();
 	for (const row of rows) {
-		if (row.kind !== 'not_money_in' || row.currency !== 'USD' || row.grossCents <= 0) continue;
-		const parent = row.parentTransactionId;
-		if (parent !== null && foreign.has(parent)) {
+		if (row.kind !== 'not_money_in' || row.currency !== 'USD') continue;
+		if (!CONVERSION.test(row.description)) continue;
+		const parent = row.parentTransactionId ?? '';
+		if (row.grossCents !== 0 && foreign.get(parent) === Math.sign(row.grossCents)) {
 			converted.set(parent, (converted.get(parent) ?? 0) + row.grossCents);
 		}
 	}

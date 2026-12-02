@@ -69,20 +69,20 @@ Notices, shown only when they apply:
 | New subscriptions             | Subscription IDs not linked to a plan yet. "You look each one up in PayPal once."                |
 | New donors                    | Payers the app has not seen before, and "Possible match" cases                                   |
 
-Buttons: "Back", and the main button "Import 84 payments" (with the real count). When there are no new payments, the main button is disabled and the text says "Nothing new in this file."
+Buttons: "Back", and the main button "Import 84 payments" (with the real count). When there are no new payments, the main button is disabled and the text says "Nothing new in this file." One exception: a file that brings the US dollar amount of an earlier payment in another currency. The button then reads "Save the US dollar amounts".
 
 Empty rows at the end of the file are skipped without a message.
 
 ### 4. Import
 
 - Everything is saved in one step: the import batch, the payments, their suggested split lines, and the new donors. If anything fails, nothing is saved, and the screen says "The import did not finish. Nothing was saved." with the reason in plain words.
-- Then: "84 payments imported." with two buttons: "Categorize payments" (main) and "Import another file". An "Undo" message for the import is shown.
+- Then: "84 payments imported." with two buttons: "Categorize payments" (main) and "Import another file". An "Undo" message for the import is shown. For a file with dollar amounts only, the heading is "The US dollar amounts are saved.", and with both, a line under the heading says "1 earlier payment now has its US dollar amount."
 
 ## Import history
 
 A table under step 1: file name, date imported, date range, new payments, duplicates skipped, and "Undo".
 
-- Undo asks first: "Undo this import? Its 84 payments will be removed." If some are confirmed: "4 payments are confirmed. Their categorization will be lost." It also removes the donors and subscription links the import created (`SPEC.md` 5.6).
+- Undo asks first: "Undo this import? Its 84 payments will be removed." If some are confirmed: "4 payments are confirmed. Their categorization will be lost." It also removes the donors and subscription links the import created (`SPEC.md` 5.6). US dollar amounts the import gave to earlier payments stay: they are PayPal's own figures.
 - Undo is not offered when a payment of the batch is in a closed month or a sent letter. The row says why: "This import has payments in a closed month."
 
 ## Rules the screen must keep

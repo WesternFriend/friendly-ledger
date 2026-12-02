@@ -381,10 +381,11 @@ async function refundStatements(
 	const refunds = await sql.select<{
 		id: number;
 		gross_cents: number;
+		currency: string;
 		tax_year: number;
 		original_id: number;
 	}>(
-		`SELECT payments.id, payments.gross_cents, payments.tax_year,
+		`SELECT payments.id, payments.gross_cents, payments.currency, payments.tax_year,
 		        payments.refund_of_payment_id AS original_id
 		 FROM payments LEFT JOIN months ON months.id = payments.month_id
 		 WHERE payments.refund_of_payment_id IN (${placeholders(ids.length)})
@@ -396,7 +397,7 @@ async function refundStatements(
 		const original = originals.get(refund.original_id);
 		if (!original) return [];
 		const suggestion = suggestRefund(
-			{ grossCents: refund.gross_cents, taxYear: refund.tax_year },
+			{ grossCents: refund.gross_cents, currency: refund.currency, taxYear: refund.tax_year },
 			original
 		);
 		return [

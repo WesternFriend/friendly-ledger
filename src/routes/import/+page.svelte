@@ -145,7 +145,10 @@
 	function otherCurrency(plan: ImportPlan, converted: boolean): number {
 		return plan.payments.filter(
 			(planned) =>
-				planned.payment.currency !== 'USD' && (planned.convertedUsdCents !== null) === converted
+				// A refund takes its dollars from the payment it takes back, so it is not counted.
+				planned.payment.grossCents > 0 &&
+				planned.payment.currency !== 'USD' &&
+				(planned.convertedUsdCents !== null) === converted
 		).length;
 	}
 
@@ -508,7 +511,11 @@
 {:else}
 	{@const batchId = step.batchId}
 	<section class="card" aria-labelledby="done-heading">
-		<h2 id="done-heading">{plural(step.count, 'payment', 'payments')} imported.</h2>
+		<h2 id="done-heading">
+			{step.count === 0 && step.converted > 0
+				? 'The US dollar amounts are saved.'
+				: `${plural(step.count, 'payment', 'payments')} imported.`}
+		</h2>
 		{#if step.converted > 0}
 			<p>
 				{step.converted === 1
