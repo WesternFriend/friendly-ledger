@@ -1,6 +1,6 @@
 # Screen: Categorize payments
 
-Status: approved by the product owner on 2 December 2026, with the changes from the review folded in. Built for the prototype: one at a time and bulk confirm. Not built yet: the Table view, "Change" for a matched donor, and the count in the sidebar.
+Status: approved by the product owner on 2 December 2026, with the changes from the review folded in. Built for the prototype: one at a time and bulk confirm. Not built yet: the Table view and "Change" for a matched donor.
 
 Sources: the design canvas (layout and flow), `SPEC.md` sections 3, 5.1, 5.2 and 5.5, `examples.md` section B, and `glossary.md`. Where the canvas and the spec disagree, the spec wins. The differences are listed at the end.
 

@@ -108,6 +108,16 @@ export async function listMonths(sql: Sql): Promise<MonthSummary[]> {
 	}));
 }
 
+/** How many payments in open months are suggested or need a decision. */
+export async function countTodo(sql: Sql): Promise<number> {
+	const [row] = await sql.select<{ todo: number }>(
+		`SELECT COUNT(*) AS todo FROM payments LEFT JOIN months ON months.id = payments.month_id
+		 WHERE payments.status IN ('suggested', 'needs_decision')
+		   AND COALESCE(months.status, 'open') = 'open'`
+	);
+	return row?.todo ?? 0;
+}
+
 export async function loadChoices(sql: Sql): Promise<Choices> {
 	const [accounts, classes, plans, rules, templates] = await Promise.all([
 		sql.select<{ code: string; name: string; letter_role: string; default_class: string | null }>(

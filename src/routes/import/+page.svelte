@@ -9,6 +9,7 @@
 		type ImportSummary
 	} from '#lib/db/import.ts';
 	import { appSql } from '#lib/db/sql.ts';
+	import { refreshTodo } from '#lib/todo.svelte.ts';
 	import { closedMonthNotice, formatDate, type ImportPlan } from '#lib/domain/import-plan.ts';
 	import { formatCents } from '#lib/domain/money.ts';
 
@@ -87,7 +88,7 @@
 		try {
 			const batchId = await saveImport(appSql, fileName, plan);
 			step = { name: 'done', batchId, count: plan.payments.length };
-			await refreshHistory();
+			await Promise.all([refreshHistory(), refreshTodo()]);
 		} catch {
 			error =
 				'The import did not finish. Nothing was saved. Try again, and if it happens again, restart the app.';
@@ -112,7 +113,7 @@
 			await undoImport(appSql, target.id);
 			message = `The import of ${target.fileName} was undone.`;
 			step = { name: 'choose' };
-			await refreshHistory();
+			await Promise.all([refreshHistory(), refreshTodo()]);
 		} catch {
 			error = 'The import could not be undone. Nothing was changed.';
 		} finally {

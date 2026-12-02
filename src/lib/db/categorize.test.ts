@@ -10,6 +10,7 @@ import {
 	answerDonorType,
 	answerPossibleMatch,
 	confirmPayments,
+	countTodo,
 	listMonths,
 	listPayments,
 	loadChoices,
@@ -66,6 +67,19 @@ describe('reading', () => {
 			'2027-1'
 		]);
 		expect(months[0]).toMatchObject({ closed: false, total: 12, todo: 12 });
+	});
+
+	it('counts the payments still to do in open months, for the sidebar', async () => {
+		const months = await listMonths(sql);
+		const all = months.reduce((sum, month) => sum + month.todo, 0);
+		expect(await countTodo(sql)).toBe(all);
+
+		const payment = find(october, 'FAKE0000000000001');
+		await confirmPayments(sql, [{ paymentId: payment.id, lines: payment.lines, linkPlanId: null }]);
+		expect(await countTodo(sql)).toBe(all - 1);
+
+		sql.run("UPDATE months SET status = 'closed' WHERE year = 2026 AND month = 10");
+		expect(await countTodo(sql)).toBe(all - (months[0]?.todo ?? 0));
 	});
 
 	it('B1: shows a Patron payment with its suggested lines, donor and unlinked subscription', () => {

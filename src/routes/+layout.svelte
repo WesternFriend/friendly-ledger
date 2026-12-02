@@ -9,6 +9,7 @@
 	import '#lib/styles/ui.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import { loadAppearance } from '#lib/appearance.svelte.ts';
+	import { refreshTodo, todo } from '#lib/todo.svelte.ts';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -18,12 +19,14 @@
 
 	onMount(() => {
 		void loadAppearance();
+		void refreshTodo();
 	});
 
+	const categorize = resolve('/categorize');
 	const links = [
 		{ href: resolve('/'), label: 'Home' },
 		{ href: resolve('/import'), label: 'Import' },
-		{ href: resolve('/categorize'), label: 'Categorize payments' },
+		{ href: categorize, label: 'Categorize payments' },
 		{ href: resolve('/checks'), label: 'Record checks' },
 		{ href: resolve('/donors'), label: 'Donors' },
 		{ href: resolve('/letters'), label: 'Year-end letters' },
@@ -50,6 +53,11 @@
 					<li>
 						<a href={link.href} aria-current={isCurrent(link.href) ? 'page' : undefined}>
 							{link.label}
+							{#if link.href === categorize && todo.count > 0}
+								<span class="count">
+									{todo.count}<span class="visually-hidden">&nbsp;to do</span>
+								</span>
+							{/if}
 						</a>
 					</li>
 				{/each}
@@ -90,7 +98,10 @@
 	}
 
 	a {
-		display: block;
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 8px;
 		padding: 8px 12px;
 		border-radius: var(--radius);
 		color: var(--text);
@@ -104,6 +115,15 @@
 	a[aria-current='page'] {
 		background: var(--accent-soft);
 		color: var(--accent-text);
+		font-weight: 600;
+	}
+
+	.count {
+		padding: 0 8px;
+		border-radius: 999px;
+		background: var(--warn-bg);
+		color: var(--warn-text);
+		font-size: 12px;
 		font-weight: 600;
 	}
 

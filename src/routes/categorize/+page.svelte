@@ -20,6 +20,7 @@
 		type PaymentView
 	} from '#lib/db/categorize.ts';
 	import { appSql } from '#lib/db/sql.ts';
+	import { refreshTodo } from '#lib/todo.svelte.ts';
 	import { formatDate, monthName } from '#lib/domain/import-plan.ts';
 	import { formatCents } from '#lib/domain/money.ts';
 	import { queueOrder, similarKey } from '#lib/domain/suggestions.ts';
@@ -78,6 +79,7 @@
 		months = await listMonths(appSql);
 		const target = months.find((entry) => key(entry) === monthKey);
 		payments = target ? await listPayments(appSql, target.year, target.month) : [];
+		void refreshTodo();
 		const next = queueOrder(payments.filter((payment) => matches(payment, filter)));
 		const keep = next.find((payment) => payment.id === currentId);
 		currentId = (keep ?? next[Math.min(stayAt, next.length - 1)])?.id ?? null;
