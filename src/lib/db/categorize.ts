@@ -98,7 +98,7 @@ export async function listMonths(sql: Sql): Promise<MonthSummary[]> {
 		`SELECT months.year, months.month, months.status,
 		        COALESCE(SUM(payments.status IN ('suggested', 'needs_decision')), 0) AS todo,
 		        COUNT(payments.id) AS total
-		 FROM months JOIN payments ON payments.month_id = months.id
+		 FROM months JOIN payments ON payments.month_id = months.id AND payments.source = 'paypal'
 		 GROUP BY months.id ORDER BY months.year, months.month`
 	);
 	return rows.map((row) => ({
@@ -114,7 +114,7 @@ export async function listMonths(sql: Sql): Promise<MonthSummary[]> {
 export async function countTodo(sql: Sql): Promise<number> {
 	const [row] = await sql.select<{ todo: number }>(
 		`SELECT COUNT(*) AS todo FROM payments LEFT JOIN months ON months.id = payments.month_id
-		 WHERE payments.status IN ('suggested', 'needs_decision')
+		 WHERE payments.status IN ('suggested', 'needs_decision') AND payments.source = 'paypal'
 		   AND COALESCE(months.status, 'open') = 'open'`
 	);
 	return row?.todo ?? 0;
@@ -305,11 +305,14 @@ async function loadViews(
 	return rows.map((row) => toView(row, lines));
 }
 
-/** The payments of one month, oldest first. */
+/**
+ * The PayPal payments of one month, oldest first. Checks are categorized on the Record checks
+ * screen, so they are not listed here (decision D43).
+ */
 export function listPayments(sql: Sql, year: number, month: number): Promise<PaymentView[]> {
 	return loadViews(
 		sql,
-		'payments.month_id = (SELECT id FROM months WHERE year = ? AND month = ?)',
+		"payments.source = 'paypal' AND payments.month_id = (SELECT id FROM months WHERE year = ? AND month = ?)",
 		[year, month]
 	);
 }

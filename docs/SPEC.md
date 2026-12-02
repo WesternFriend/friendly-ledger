@@ -34,7 +34,7 @@ Checks are slightly more frequent than PayPal payments (the readership skews old
 - **Suggest, never silently decide.** Every automatic classification is a suggestion with a visible reason ("Matched by price: $90.00 is the Patron Subscription - Print price") until the editor confirms it.
 - **Show the consequence.** When splitting a payment, show live how it affects the donor's letter.
 - **Show where each decision came from:** "Suggested", "Linked plan", "You decided", or "Imported from spreadsheet". There are no user-made rules in v1.
-- **The design canvas is a guide** for layout and flow. This spec and `glossary.md` win for behavior and wording. The Import and Categorize screens are specified in `docs/screens/`.
+- **The design canvas is a guide** for layout and flow. This spec and `glossary.md` win for behavior and wording. The screens that are built are specified in `docs/screens/`.
 - **Everything is undoable** except sent letters and closed months (closed months can be reopened explicitly). This means two things: a confirmed payment can be changed at any time until its month is closed, and the last action (confirm, bulk confirm, merge, import) has an "Undo" message. There is no general undo history.
 - **One clear next step** on the Home screen.
 - Accessibility: WCAG AA contrast, full keyboard use, visible focus, body text 15 to 16 px, no meaning by color alone.
@@ -290,6 +290,7 @@ The rules are in `src/lib/domain/suggestions.ts`. Each result has a code (for ex
 ### 5.3 Checks
 
 - Entered in a deposit batch with the deposit total from the bank statement. The app shows matched or how much it is off.
+- The screen is specified in `docs/screens/checks.md`. A check belongs to the month of its deposit (decision D41).
 - Each check stores the date written on it, and the batch stores the deposit date. The tax year comes from the **date on the check**, and the editor can override it. (Default until confirmed with the editor and the accountant: open question 12.)
 
 ### 5.4 First-time setup import

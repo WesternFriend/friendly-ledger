@@ -1,0 +1,157 @@
+// The rules of the Record checks screen (docs/screens/checks.md, docs/SPEC.md 5.3).
+// Pure code: what the editor typed in, checks and messages out.
+
+import { formatCents, toCents } from './money.ts';
+
+function isRealDate(year: number, month: number, day: number): boolean {
+	const date = new Date(Date.UTC(year, month - 1, day));
+	return (
+		date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+	);
+}
+
+function iso(year: number, month: number, day: number): string {
+	const pad = (value: number) => String(value).padStart(2, '0');
+	return `${year}-${pad(month)}-${pad(day)}`;
+}
+
+const CHECK_DATE = /^(\d{1,2})\/(\d{1,2})(?:\/(\d{2}|\d{4}))?$/;
+
+/**
+ * Reads the date written on a check: "11/2", "11/02/26" or "11/02/2026". Returns
+ * YYYY-MM-DD, or null when it is not a date.
+ *
+ * A date with no year takes the year of the deposit. A check cannot be deposited before it
+ * was written, so when that date would be after the deposit, it is the year before: "12/28"
+ * in a deposit of Jan 5, 2027 is Dec 28, 2026. This matters because the tax year comes from
+ * the date on the check (decision D42).
+ */
+export function parseCheckDate(input: string, depositDate: string): string | null {
+	const match = CHECK_DATE.exec(input.trim());
+	if (!match) return null;
+	const [month, day] = [Number(match[1]), Number(match[2])];
+	const typedYear = match[3];
+	if (typedYear !== undefined) {
+		const year = typedYear.length === 2 ? 2000 + Number(typedYear) : Number(typedYear);
+		return isRealDate(year, month, day) ? iso(year, month, day) : null;
+	}
+	const depositYear = Number(depositDate.slice(0, 4));
+	if (!Number.isInteger(depositYear) || depositYear < 2000) return null;
+	const sameYear = iso(depositYear, month, day);
+	const year = sameYear > depositDate ? depositYear - 1 : depositYear;
+	return isRealDate(year, month, day) ? iso(year, month, day) : null;
+}
+
+/** Reads an amount of money above zero, in cents. null when it is not one. */
+export function parseCheckAmount(input: string): number | null {
+	try {
+		const cents = toCents(input);
+		return cents > 0 ? cents : null;
+	} catch {
+		return null;
+	}
+}
+
+/** One row as the editor typed it. */
+export interface CheckDraft {
+	date: string;
+	donor: string;
+	number: string;
+	amount: string;
+	accountCode: string;
+}
+
+/** One check, ready to save. */
+export interface CheckEntry {
+	/** The date written on the check, YYYY-MM-DD. */
+	dateLocal: string;
+	donorName: string;
+	checkNumber: string | null;
+	amountCents: number;
+	accountCode: string;
+}
+
+export type CheckRow =
+	{ kind: 'blank' } | { kind: 'ok'; entry: CheckEntry } | { kind: 'error'; message: string };
+
+function dateMessage(date: string, depositDate: string): string {
+	return depositDate === '' && date !== ''
+		? 'Enter the deposit date first.'
+		: 'Enter the check date as month/day, for example 11/02.';
+}
+
+/** Checks one row. A row with nothing typed in it is blank, and is not saved. */
+export function readCheckRow(draft: CheckDraft, depositDate: string): CheckRow {
+	const typed = [draft.date, draft.donor, draft.number, draft.amount].map((text) => text.trim());
+	if (typed.every((text) => text === '')) return { kind: 'blank' };
+	const [date = '', donor = '', number = '', amount = ''] = typed;
+	const dateLocal = parseCheckDate(date, depositDate);
+	if (dateLocal === null) return { kind: 'error', message: dateMessage(date, depositDate) };
+	if (donor === '') return { kind: 'error', message: 'Enter the name on the check.' };
+	const amountCents = parseCheckAmount(amount);
+	if (amountCents === null) {
+		return { kind: 'error', message: 'Enter the amount, for example 75 or 75.00.' };
+	}
+	if (draft.accountCode === '') return { kind: 'error', message: 'Choose an account.' };
+	return {
+		kind: 'ok',
+		entry: {
+			dateLocal,
+			donorName: donor,
+			checkNumber: number === '' ? null : number,
+			amountCents,
+			accountCode: draft.accountCode
+		}
+	};
+}
+
+export interface BatchBalance {
+	totalCents: number;
+	/** null: the bank statement amount is not entered yet. */
+	matches: boolean | null;
+	title: string;
+	text: string;
+}
+
+/** Compares the checks entered with the deposit on the bank statement. */
+export function batchBalance(
+	expectedCents: number | null,
+	amounts: readonly number[]
+): BatchBalance {
+	const totalCents = amounts.reduce((sum, cents) => sum + cents, 0);
+	if (expectedCents === null) {
+		return {
+			totalCents,
+			matches: null,
+			title: 'Enter the deposit amount from the bank statement.',
+			text: 'The app then compares it with the checks.'
+		};
+	}
+	const difference = expectedCents - totalCents;
+	if (difference === 0) {
+		return {
+			totalCents,
+			matches: true,
+			title: 'The batch matches the bank statement.',
+			text: 'You can save it.'
+		};
+	}
+	return {
+		totalCents,
+		matches: false,
+		title:
+			difference > 0
+				? `${formatCents(difference)} short of the bank statement.`
+				: `${formatCents(-difference)} more than the bank statement.`,
+		text: 'A missing check or a typing mistake is the usual cause.'
+	};
+}
+
+/** "Matches", "$50.00 short" or "$50.00 more", for the list of batches. */
+export function balanceLabel(expectedCents: number, totalCents: number): string {
+	const difference = expectedCents - totalCents;
+	if (difference === 0) return 'Matches the bank statement';
+	return difference > 0
+		? `${formatCents(difference)} short`
+		: `${formatCents(-difference)} more than the bank statement`;
+}

@@ -168,3 +168,15 @@ Status: Active for the prototype. To confirm with the product owner: should "Cha
 **D40. 2026-12-02. Payments in other currencies are not supported.**
 Why: the editor says everything is in US dollars, so conversion code would never run and would still have to be kept working. A payment in another currency goes to Needs decision with the reason "Payments in other currencies are not supported yet." and cannot be confirmed, so a rare surprise cannot produce wrong numbers. Replaces D36.
 Status: Active.
+
+**D41. 2026-12-03. A check belongs to the month of its deposit, and to the tax year of the date written on it.**
+Why: the editor works from the bank statement, so the month she closes holds the deposits of that statement. The tax year follows `SPEC.md` 5.3.
+Status: Active for the prototype. To confirm with the editor and the accountant (open question 12).
+
+**D42. 2026-12-03. A check date typed with no year takes the year of the deposit, or the year before when that date would be after the deposit.**
+Why: typing "11/02" is faster than a full date, and a check cannot be deposited before it was written. "12/28" in a deposit of January 5, 2027 is therefore December 28, 2026. This sets the letter year, so the rule is tested.
+Status: Active for the prototype. To confirm with the editor.
+
+**D43. 2026-12-03. A check gets one account on the Record checks screen and is confirmed when its batch is saved. The Categorize screen lists PayPal payments only.**
+Why: the editor chooses the account on the row and sees it before she saves, so nothing is applied silently. The Categorize screen is built around PayPal details. Showing checks there needs design work that the prototype does not need.
+Status: Active for the prototype. Not built: a check split over two accounts. To confirm with the product owner.
