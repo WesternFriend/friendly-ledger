@@ -1,7 +1,7 @@
 Date,Time,Time Zone,Description,Currency,Gross,Fee,Net,Balance,Transaction ID,From Email Address,Name,Bank Name,Bank Account,Shipping and Handling Amount,Sales Tax,Invoice ID,Reference Txn ID
 10/01/2026,08:02:11,America/Los_Angeles,Subscription Payment,USD,90.00,-2.28,87.72,"12,387.72",FAKE0000000000001,margaret@example.com,Margaret Example,,,0.00,0.00,00000000000000000000000000000001,I-FAKESUB00001
 10/01/2026,09:15:40,America/Los_Angeles,Subscription Payment,USD,45.00,-1.39,43.61,"12,431.33",FAKE0000000000002,devon@example.com,Devon Sample,,,0.00,0.00,00000000000000000000000000000002,I-FAKESUB00002
-10/02/2026,03:13:40,America/Los_Angeles,Subscription Payment,USD,15.00,-0.79,14.21,"12,445.54",FAKE0000000000003,alex.sample@example.com,Alex Sample,,,0.00,0.00,00000000000000000000000000000003,I-FAKESUB00003
+10/02/2026,04:05:00,America/Los_Angeles,Subscription Payment,USD,15.00,-0.80,14.20,"12,445.54",FAKE0000000000003,alex.sample@example.com,Alex Sample,,,0.00,0.00,00000000000000000000000000000003,I-FAKESUB00003
 10/03/2026,14:05:11,America/Los_Angeles,Donation Payment,USD,100.00,-2.48,97.52,"12,543.06",FAKE0000000000004,robin.placeholder@example.com,Robin Placeholder,,,0.00,0.00,,
 10/05/2026,10:44:02,America/Los_Angeles,Donation Payment,USD,90.00,-2.28,87.72,"12,630.78",FAKE0000000000005,casey.madeup@example.com,Casey Madeup,,,0.00,0.00,,
 10/06/2026,16:20:35,America/Los_Angeles,Donation Payment,USD,500.00,-10.44,489.56,"13,120.34",FAKE0000000000006,clerk@fakevalleyfriends.example.com,Fake Valley Friends Meeting,,,0.00,0.00,,
@@ -12,7 +12,7 @@ Date,Time,Time Zone,Description,Currency,Gross,Fee,Net,Balance,Transaction ID,Fr
 10/18/2026,11:11:11,America/Los_Angeles,Donation Payment,USD,25.00,-0.99,24.01,"11,764.41",FAKE0000000000011,taylor@example.com,Taylor Fictional,,,0.00,0.00,,
 10/22/2026,13:45:30,America/Los_Angeles,Subscription Payment,USD,78.00,-2.04,75.96,"11,840.37",FAKE0000000000012,morgan@example.com,Morgan Pretend,,,0.00,0.00,00000000000000000000000000000012,I-FAKESUB00007
 10/27/2026,15:09:58,America/Los_Angeles,Website Payment,USD,21.00,-0.91,20.09,"11,860.46",FAKE0000000000013,riley@example.com,Riley Bookbuyer,,,0.00,0.00,,
-11/02/2026,03:13:41,America/Los_Angeles,Subscription Payment,USD,15.00,-0.79,14.21,"11,874.67",FAKE0000000000014,alex.sample@example.com,Alex Sample,,,0.00,0.00,00000000000000000000000000000014,I-FAKESUB00003
+11/02/2026,04:05:01,America/Los_Angeles,Subscription Payment,USD,15.00,-0.80,14.20,"11,874.67",FAKE0000000000014,alex.sample@example.com,Alex Sample,,,0.00,0.00,00000000000000000000000000000014,I-FAKESUB00003
 11/03/2026,09:27:16,America/Los_Angeles,Payment Refund,USD,-100.00,1.99,-98.01,"11,776.66",FAKE0000000000015,robin.placeholder@example.com,Robin Placeholder,,,0.00,0.00,,FAKE0000000000004
 11/04/2026,10:10:10,America/Los_Angeles,Donation Payment,EUR,50.00,-1.49,48.51,"11,825.17",FAKE0000000000016,quinn@example.com,Quinn Abroad,,,0.00,0.00,,
 11/04/2026,10:10:12,America/Los_Angeles,General Currency Conversion,USD,54.10,0.00,54.10,"11,879.27",FAKE0000000000017,,,,,0.00,0.00,,FAKE0000000000016
@@ -22,7 +22,7 @@ Date,Time,Time Zone,Description,Currency,Gross,Fee,Net,Balance,Transaction ID,Fr
 11/10/2026,12:00:01,America/Los_Angeles,Subscription Payment,USD,50.00,-1.49,48.51,"11,994.90",FAKE0000000000021,drew@example.com,Drew Oldprice,,,0.00,0.00,00000000000000000000000000000021,I-FAKESUB00008
 11/12/2026,14:14:14,America/Los_Angeles,Subscription Payment,USD,114.00,-2.76,111.24,"12,106.14",FAKE0000000000022,lee@example.com,Lee Imaginary,,,0.00,0.00,00000000000000000000000000000022,I-FAKESUB00009
 11/14/2026,09:30:00,America/Los_Angeles,Subscription Payment,USD,57.00,-1.62,55.38,"12,161.52",FAKE0000000000023,kai@example.com,Kai Example,,,0.00,0.00,00000000000000000000000000000023,I-FAKESUB00010
-11/15/2026,20:20:20,America/Los_Angeles,Subscription Payment,USD,15.00,-0.79,14.21,"12,175.73",FAKE0000000000024,noor@example.com,Noor Sample,,,0.00,0.00,00000000000000000000000000000024,I-FAKESUB00011
+11/15/2026,20:20:20,America/Los_Angeles,Subscription Payment,USD,15.00,-0.80,14.20,"12,175.73",FAKE0000000000024,noor@example.com,Noor Sample,,,0.00,0.00,00000000000000000000000000000024,I-FAKESUB00011
 11/17/2026,07:07:07,America/Los_Angeles,Subscription Payment,USD,30.00,-1.09,28.91,"12,204.64",FAKE0000000000025,ash@example.com,Ash Notreal,,,0.00,0.00,00000000000000000000000000000025,I-FAKESUB00012
 11/19/2026,18:18:18,America/Los_Angeles,Subscription Payment,USD,85.00,-2.18,82.82,"12,287.46",FAKE0000000000026,rene@example.com,Rene Overseas,,,0.00,0.00,00000000000000000000000000000026,I-FAKESUB00013
 11/21/2026,10:01:59,America/Los_Angeles,Donation Payment,USD,45.00,-1.39,43.61,"12,331.07",FAKE0000000000027,sky@example.com,Sky Fictional,,,0.00,0.00,,
@@ -32,7 +32,7 @@ Date,Time,Time Zone,Description,Currency,Gross,Fee,Net,Balance,Transaction ID,Fr
 11/28/2026,09:09:09,America/Los_Angeles,Donation Payment,USD,20.00,-0.89,19.11,"13,608.13",FAKE0000000000031,Taylor@Example.com,Taylor Fictional,,,0.00,0.00,,
 12/01/2026,10:30:30,America/Los_Angeles,Chargeback,USD,-39.00,0.00,-39.00,"13,569.13",FAKE0000000000032,jordan@example.com,Jordan Invented,,,0.00,0.00,,FAKE0000000000007
 12/01/2026,10:30:31,America/Los_Angeles,Hold on Balance for Dispute Investigation,USD,-39.00,0.00,-39.00,"13,530.13",FAKE0000000000033,,,,,0.00,0.00,,FAKE0000000000007
-12/02/2026,03:13:42,America/Los_Angeles,Subscription Payment,USD,15.00,-0.79,14.21,"13,544.34",FAKE0000000000034,alex.sample@example.com,Alex Sample,,,0.00,0.00,00000000000000000000000000000034,I-FAKESUB00003
+12/02/2026,04:05:02,America/Los_Angeles,Subscription Payment,USD,15.00,-0.80,14.20,"13,544.34",FAKE0000000000034,alex.sample@example.com,Alex Sample,,,0.00,0.00,00000000000000000000000000000034,I-FAKESUB00003
 12/08/2026,12:12:12,America/Los_Angeles,Reversal of General Account Hold,USD,39.00,0.00,39.00,"13,583.34",FAKE0000000000035,,,,,0.00,0.00,,FAKE0000000000007
 12/10/2026,15:00:00,America/Los_Angeles,Donation Payment,USD,75.00,-1.98,73.02,"13,656.36",FAKE0000000000036,office@samplefamilyfoundation.example.com,Sample Family Foundation,,,0.00,0.00,,
 12/15/2026,06:00:00,America/Los_Angeles,User Initiated Withdrawal,USD,"-2,000.00",0.00,"-2,000.00","11,656.36",FAKE0000000000037,,,Fake Community Bank,0000,0.00,0.00,,

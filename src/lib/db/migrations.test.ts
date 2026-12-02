@@ -124,7 +124,7 @@ describe('schema rules', () => {
 	function insertPayment(externalId: string | null): void {
 		db.prepare(
 			`INSERT INTO payments (source, external_id, date_local, time_zone, tax_year, gross_cents)
-			 VALUES ('paypal', ?, '2026-09-30', 'America/Los_Angeles', 2026, 1500)`
+			 VALUES ('paypal', ?, '2026-09-08', 'America/Los_Angeles', 2026, 1500)`
 		).run(externalId);
 	}
 

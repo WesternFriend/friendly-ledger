@@ -16,7 +16,7 @@ Prices and accounts are from `SPEC.md` (2026 price list, chart of accounts). Mon
 | ------------- | ------- | --------------------------- |
 | `15`          | Gross   | 1500                        |
 | `15.00`       | Gross   | 1500                        |
-| `-0.79`       | Fee     | -79                         |
+| `-0.80`       | Fee     | -80                         |
 | `"12,345.67"` | Balance | not stored (column ignored) |
 | `1,250.00`    | Gross   | 125000                      |
 
@@ -26,7 +26,7 @@ The `Time Zone` column is `America/Los_Angeles`. The date and time in the file a
 
 | Date       | Time       | Stored date | Tax year |
 | ---------- | ---------- | ----------- | -------- |
-| `9/30/26`  | `3:13:40`  | 2026-09-30  | 2026     |
+| `9/8/26`  | `4:05:00`  | 2026-09-08  | 2026     |
 | `12/31/26` | `23:30:00` | 2026-12-31  | 2026     |
 | `1/1/27`   | `0:15:00`  | 2027-01-01  | 2027     |
 
@@ -71,7 +71,7 @@ A file with one `General Withdrawal` row (gross -$1,500.00) and one `Subscriptio
 
 ### A11. A file that Excel saved again
 
-PayPal writes `09/30/2026`, `03:13:40` and `15.00`. After Excel saves the file, the same row has `9/30/26`, `3:13:40` and `15`, and the file ends with rows of only commas. Both files import the same payment: 2026-09-30, 1500 cents.
+PayPal writes `09/08/2026`, `04:05:00` and `15.00`. After Excel saves the file, the same row has `9/8/26`, `4:05:00` and `15`, and the file ends with rows of only commas. Both files import the same payment: 2026-09-08, 1500 cents.
 
 A row whose Transaction ID reads `1.23457E+16`: the row is not imported. The preview lists it with the reason "This ID looks changed by Excel. Import the original file from PayPal." The other rows of the file import as usual.
 
@@ -319,8 +319,8 @@ Checks never appear in the PayPal export. They stay on the bank side of the edit
 
 ### H1. Matching rows with different dates
 
-Coded sheet row: 10/2/2026, "person a", 420 - donation, magazine, 15, -0.79.
-PayPal row: 9/30/26, gross 15, fee -0.79.
+Coded sheet row: 10/2/2026, "person a", 420 - donation, magazine, 15, -0.80.
+PayPal row: 9/8/26, gross 15, fee -0.80.
 Expected: matched (same gross and fee, dates 2 days apart). The PayPal payment gets 420 / magazine / $15.00, status Confirmed, source "imported from spreadsheet".
 
 ### H2. Typo in the sheet

@@ -116,7 +116,7 @@ function pad(value: number): string {
 	return String(value).padStart(2, '0');
 }
 
-/** "9/30/26" and "09/30/2026" become "2026-09-30". Two-digit years are 20YY. Throws on a date that does not exist. */
+/** "9/8/26" and "09/08/2026" become "2026-09-08". Two-digit years are 20YY. Throws on a date that does not exist. */
 export function parsePayPalDate(input: string): string {
 	const match = DATE_PATTERN.exec(input.trim());
 	if (!match) throw new Error(`Not a date: "${input}"`);
@@ -132,7 +132,7 @@ export function parsePayPalDate(input: string): string {
 	return `${year}-${pad(month)}-${pad(day)}`;
 }
 
-/** "3:13:40" becomes "03:13:40". */
+/** "4:05:00" becomes "04:05:00". */
 export function parsePayPalTime(input: string): string {
 	const match = TIME_PATTERN.exec(input.trim());
 	if (!match) throw new Error(`Not a time: "${input}"`);

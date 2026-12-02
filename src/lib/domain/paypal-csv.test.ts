@@ -60,14 +60,14 @@ function firstPayment(dataRow: string): PayPalPayment {
 
 function row(overrides: Partial<Record<string, string>>): string {
 	const values: Record<string, string> = {
-		Date: '9/30/26',
-		Time: '3:13:40',
+		Date: '9/8/26',
+		Time: '4:05:00',
 		'Time Zone': 'America/Los_Angeles',
 		Description: 'Subscription Payment',
 		Currency: 'USD',
 		Gross: '15',
-		Fee: '-0.79',
-		Net: '14.21',
+		Fee: '-0.80',
+		Net: '14.20',
 		Balance: '"12,345.67"',
 		'Transaction ID': 'FAKE0000000000001',
 		'From Email Address': 'person@example.com',
@@ -107,7 +107,7 @@ describe('amounts (examples A1)', () => {
 	});
 
 	it('reads the fee as negative cents', () => {
-		expect(firstPayment(row({})).feeCents).toBe(-79);
+		expect(firstPayment(row({})).feeCents).toBe(-80);
 	});
 
 	it('never keeps the Balance, Bank Name or Bank Account columns', () => {
@@ -119,10 +119,10 @@ describe('amounts (examples A1)', () => {
 describe('dates and tax year (examples A2)', () => {
 	it.each([
 		{
-			date: '9/30/26',
-			time: '3:13:40',
-			dateLocal: '2026-09-30',
-			timeLocal: '03:13:40',
+			date: '9/8/26',
+			time: '4:05:00',
+			dateLocal: '2026-09-08',
+			timeLocal: '04:05:00',
 			taxYear: 2026
 		},
 		{
@@ -148,7 +148,7 @@ describe('dates and tax year (examples A2)', () => {
 	it('refuses dates and times that do not exist', () => {
 		expect(() => parsePayPalDate('2/30/26')).toThrow('Not a date');
 		expect(() => parsePayPalDate('13/1/26')).toThrow('Not a date');
-		expect(() => parsePayPalDate('2026-09-30')).toThrow('Not a date');
+		expect(() => parsePayPalDate('2026-09-08')).toThrow('Not a date');
 		expect(() => parsePayPalTime('24:00:00')).toThrow('Not a time');
 		expect(parsePayPalDate('2/29/2028')).toBe('2028-02-29');
 	});
@@ -205,7 +205,7 @@ describe('rows', () => {
 			row({ 'Transaction ID': '', 'From Email Address': 'Jamie@Example.com' })
 		);
 		expect(payment.transactionId).toBeNull();
-		expect(fallbackKey(payment)).toBe('2026-09-30|03:13:40|1500|jamie@example.com');
+		expect(fallbackKey(payment)).toBe('2026-09-08|04:05:00|1500|jamie@example.com');
 	});
 
 	it('reads an unknown type with the bank columns filled in as a transfer to the bank', () => {
@@ -222,7 +222,7 @@ describe('rows', () => {
 	});
 
 	it('reads the statement as downloaded: MM/DD/YYYY dates and two decimals', () => {
-		expect(firstPayment(row({ Date: '09/30/2026', Time: '03:13:40', Gross: '15.00' }))).toEqual(
+		expect(firstPayment(row({ Date: '09/08/2026', Time: '04:05:00', Gross: '15.00' }))).toEqual(
 			firstPayment(row({}))
 		);
 	});

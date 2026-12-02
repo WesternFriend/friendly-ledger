@@ -4,7 +4,7 @@
 const MONEY_PATTERN = /^(-?)\$?(\d+)(?:\.(\d{1,2}))?$/;
 
 /**
- * Parses a money string such as "15", "15.00", "-0.79" or "12,345.67" into integer cents.
+ * Parses a money string such as "15", "15.00", "-0.80" or "12,345.67" into integer cents.
  * Throws if the input is not a plain amount with at most two decimals.
  */
 export function toCents(input: string): number {
@@ -16,7 +16,7 @@ export function toCents(input: string): number {
 	return sign && cents !== 0 ? -cents : cents;
 }
 
-/** Formats integer cents for display: 125000 becomes "$1,250.00", -79 becomes "-$0.79". */
+/** Formats integer cents for display: 125000 becomes "$1,250.00", -80 becomes "-$0.80". */
 export function formatCents(cents: number): string {
 	if (!Number.isSafeInteger(cents)) throw new Error(`Not a whole number of cents: ${cents}`);
 	const abs = Math.abs(cents);

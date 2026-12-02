@@ -133,14 +133,14 @@ Date,Time,Time Zone,Description,Currency,Gross,Fee,Net,Balance,Transaction ID,Fr
 Example row:
 
 ```
-9/30/26,3:13:40,America/Los_Angeles,Subscription Payment,USD,15,-0.79,14.21,"12,345.67",FAKE0000000000001,person@example.com,Person,,,0,0,00000000000000000000000000000001,I-FAKESUB00001
+9/8/26,4:05:00,America/Los_Angeles,Subscription Payment,USD,15,-0.80,14.20,"12,345.67",FAKE0000000000001,person@example.com,Person,,,0,0,00000000000000000000000000000001,I-FAKESUB00001
 ```
 
 Parsing rules:
 
 - A statement includes only transactions that change the PayPal balance. Pending items (uncaptured authorizations, pending eChecks, unresolved disputes) are not in it, so there is no Status column and none is needed. Refunds and reversals do appear. The columns are fixed: Note and Item Title cannot be added, and "Open in PayPal" is the way to read a payer's note.
 - PayPal's reports can change. So the header check is strict, and the meaning of each Description value is data, not code.
-- **Her file has been through Excel.** PayPal writes `MM/DD/YYYY` dates and two-decimal amounts. Her sample has `9/30/26`, `15` and rows of only commas at the end, which is what Excel does when it saves a CSV again. The importer accepts both forms.
+- **Her file has been through Excel.** PayPal writes `MM/DD/YYYY` dates and two-decimal amounts. Her sample has short dates such as `9/8/26`, amounts such as `15` and rows of only commas at the end, which is what Excel does when it saves a CSV again. The importer accepts both forms.
   - Excel can also turn an ID into a number such as `1.23457E+16`. A Transaction ID that looks like that stops the row, with the reason "This ID looks changed by Excel. Import the original file from PayPal."
   - The Import screen says once: "Use the file as downloaded from PayPal. Opening and saving it in Excel can change it."
 - Dates are `MM/DD/YYYY` or `M/D/YY`. Times are in the `Time Zone` column (America/Los_Angeles). **Assign the tax year in that time zone**, not UTC and not the computer's local time.
@@ -176,7 +176,7 @@ This is what she sends the bookkeeper monthly today. The app must **export** thi
 
 | date       | from / (TO)          | category               | class    | amount | PayPal fee |
 | ---------- | -------------------- | ---------------------- | -------- | ------ | ---------- |
-| 10/2/2026  | person a             | 420 - donation         | magazine | 15     | -0.79      |
+| 10/2/2026  | person a             | 420 - donation         | magazine | 15     | -0.80      |
 | 10/3/2026  | person c             | 465 - books, back list | books    | 21     | -0.91      |
 | 12/24/2024 | person e             | 400 - subscription     | magazine | 45     | -1.39      |
 | 12/24/2024 | :: split :: person e | 420 - donation         | magazine | 45     | 0          |
