@@ -286,6 +286,14 @@
 			!payment.donor.typeConfirmed &&
 			looksLikeOrganization(payment.payerName, choices.organizationKeywords)
 	);
+	// Kept out of the markup: the prose check reads handlers there as text for the editor.
+	const PAYPAL = 'https://www.paypal.com';
+	const paymentUrl = $derived(
+		`${PAYPAL}/activity/payment/${encodeURIComponent(payment.transactionId ?? '')}`
+	);
+	const subscriptionUrl = $derived(
+		`${PAYPAL}/billing/subscriptions/${encodeURIComponent(payment.subscriptionId ?? '')}`
+	);
 	const firstName = $derived((payment.donor?.displayName ?? '').split(' ')[0] ?? '');
 	const donorName = $derived(firstName === '' ? 'the donor' : firstName);
 </script>
@@ -319,9 +327,7 @@
 						type="button"
 						class="button quiet"
 						onclick={() => {
-							open(
-								`https://www.paypal.com/activity/payment/${encodeURIComponent(payment.transactionId ?? '')}`
-							);
+							open(paymentUrl);
 						}}
 					>
 						Open in PayPal ↗
@@ -341,9 +347,7 @@
 						type="button"
 						class="button quiet"
 						onclick={() => {
-							open(
-								`https://www.paypal.com/billing/subscriptions/${encodeURIComponent(payment.subscriptionId ?? '')}`
-							);
+							open(subscriptionUrl);
 						}}
 					>
 						Open subscription ↗

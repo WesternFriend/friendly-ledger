@@ -1,14 +1,24 @@
 # Pinned so every shell and CI use the same versions. Run `mise install` once,
 # then run commands through `mise exec --` (or activate mise in your shell).
 [tools]
-actionlint = "latest"
-ast-grep = "latest"
-gh = "latest"
-gitleaks = "latest"
+actionlint = "1.7.12"
+ast-grep = "0.51.3"
+gh = "2.98.0"
+gitleaks = "8.30.1"
 hk = "2.15.0"
 node = "26.14.0"
-pkl = "latest"
+pkl = "0.33.1"
 rust = "1.100.0"
-taplo = "latest"
-typos = "latest"
-vale = "latest"
+shellcheck = "0.11.0"
+taplo = "0.10.0"
+typos = "1.53.0"
+vale = "3.15.1"
+
+[env]
+# The repository uses SHA-256 object IDs. hk's built-in git library cannot open
+# it, so hk uses the git command instead. hk.pkl sets the same value.
+HK_LIBGIT2 = "0"
+# `hk install` writes git hooks that run through mise, so they find these tools.
+HK_MISE = "1"
+# Prettier and ESLint are npm packages. Run `npm install` first.
+_.path = ["node_modules/.bin"]

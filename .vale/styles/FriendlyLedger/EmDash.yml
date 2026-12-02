@@ -1,7 +1,7 @@
 # An em dash usually joins clauses that read better as two short sentences.
 # Use a period, comma, colon or parentheses instead.
 extends: existence
-message: "Avoid the em dash. Use a period, comma, colon or parentheses."
+message: 'Avoid the em dash. Use a period, comma, colon or parentheses.'
 level: error
 nonword: true
 tokens:

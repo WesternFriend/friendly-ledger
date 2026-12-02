@@ -12,3 +12,8 @@ bun.lockb
 /docs/design/
 /src-tauri/target/
 /src-tauri/gen/
+
+# Installed agent skills and their lock file
+/.agents/
+/.claude/
+/skills-lock.json

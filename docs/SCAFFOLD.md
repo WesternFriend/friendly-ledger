@@ -30,7 +30,7 @@ Answers:
 
 - Template: **SvelteKit minimal**.
 - Type checking: **TypeScript**.
-- Add-ons: **prettier**, **eslint**, **vitest**. Nothing else.
+- Add-ons: `prettier`, `eslint`, `vitest`. Nothing else.
   - **Do not add drizzle, lucia, or any add-on that creates server code.** Why: the app runs inside Tauri as a static site with no Node server. Server-side database code would have nowhere to run.
 - Package manager: **npm**.
 
@@ -103,7 +103,7 @@ export default defineConfig({
 });
 ```
 
-Keep any existing vitest settings the scaffold created; merge rather than replace.
+Keep any existing Vitest settings the scaffold created; merge rather than replace.
 
 ## 5. Add Tauri plugins
 

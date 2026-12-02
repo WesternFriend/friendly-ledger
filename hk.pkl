@@ -4,6 +4,15 @@
 amends "package://github.com/jdx/hk/releases/download/v2.15.0/hk@2.15.0#/Config.pkl"
 import "package://github.com/jdx/hk/releases/download/v2.15.0/hk@2.15.0#/Builtins.pkl"
 
+// This repository uses SHA-256 object IDs. hk's built-in git library (libgit2)
+// cannot open it ("unknown object format 'sha256'"), so hk uses the git command.
+// hk 2.15.0 reads this value from here, but its docs do not promise that: check
+// it again when the version changes (`hk config explain libgit2`). mise.toml
+// sets the same value as a backup.
+env {
+  ["HK_LIBGIT2"] = "0"
+}
+
 // ---------------------------------------------------------------------------
 // Fast steps: run on every commit, on changed files only.
 // ---------------------------------------------------------------------------
@@ -38,7 +47,10 @@ local fast = new Mapping<String, Step> {
   }
 
   // 3. Lint. Runs after formatting so it sees the final file.
+  //    The builtin only looks at .js and .ts files. Svelte files are added so
+  //    this step covers what `npm run lint` covers.
   ["eslint"] = (Builtins.eslint) {
+    glob = List("**/*.js", "**/*.ts", "**/*.svelte")
     depends = List("prettier")
   }
   ["typos"] = Builtins.typos
@@ -81,6 +93,10 @@ local slow = new Mapping<String, Step> {
   }
 }
 
+local everything = (fast) {
+  ...slow
+}
+
 hooks {
   ["pre-commit"] {
     fix = true
@@ -95,8 +111,11 @@ hooks {
 
   // `hk check` / `hk fix`: everything, for CI and for agents before they report back.
   ["check"] {
-    steps = (fast) {
-      ...slow
+    steps = (everything) {
+      // There are no "commits about to be pushed" here, so scan the whole history.
+      ["gitleaks-push"] {
+        check = "gitleaks git --redact --no-banner"
+      }
     }
   }
   ["fix"] {
