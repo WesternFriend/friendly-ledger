@@ -1,0 +1,13 @@
+# Product and tool names spelled the way their owners spell them.
+extends: substitution
+message: "Use '%s' instead of '%s'."
+level: error
+ignorecase: false
+swap:
+  Paypal: PayPal
+  paypal: PayPal
+  Sveltekit: SvelteKit
+  e-mail: email
+  E-mail: Email
+  Mac OS: macOS
+  MacOS: macOS

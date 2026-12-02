@@ -1,0 +1,20 @@
+# Corporate and filler words. Plain words are clearer, especially for readers
+# whose first language is not English.
+extends: substitution
+message: "Prefer '%s' over '%s'."
+level: warning
+ignorecase: true
+swap:
+  leverage: use
+  utilize: use
+  utilise: use
+  in order to: to
+  seamless(ly)?: smooth
+  robust: reliable
+  streamline: simplify
+  empower: help
+  facilitate: help
+  please note that: (leave out)
+  please note: (leave out)
+  simply: (leave out)
+  it is important to note that: (leave out)

@@ -1,0 +1,21 @@
+# One word for each idea (docs/glossary.md). On a tax letter, different words
+# can make people think they are different things.
+extends: substitution
+message: "Use '%s' instead of '%s' (see docs/glossary.md)."
+level: error
+ignorecase: true
+swap:
+  gifts: contributions
+  gift: contribution
+  donations: contributions
+  donation: contribution
+  donated amount: contribution total
+  tax receipts?: letter
+  receipts?: letter
+  memberships?: subscription
+  customers?: donor
+  fiscal year: tax year
+  deposit slip: bank statement
+  line items?: split line
+  auto-coded: suggested
+  unclassified: needs decision

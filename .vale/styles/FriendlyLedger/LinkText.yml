@@ -1,0 +1,10 @@
+# Link text must say where it goes. Screen reader users often list links
+# out of context, where "click here" means nothing.
+extends: existence
+message: "Link text should say where it goes, not '%s'."
+level: error
+ignorecase: true
+tokens:
+  - click here
+  - click this link
+  - this link
