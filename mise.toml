@@ -1,5 +1,14 @@
 # Pinned so every shell and CI use the same versions. Run `mise install` once,
 # then run commands through `mise exec --` (or activate mise in your shell).
 [tools]
+actionlint = "latest"
+ast-grep = "latest"
+gh = "latest"
+gitleaks = "latest"
+hk = "2.15.0"
 node = "26.14.0"
+pkl = "latest"
 rust = "1.100.0"
+taplo = "latest"
+typos = "latest"
+vale = "latest"
