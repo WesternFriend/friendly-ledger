@@ -340,7 +340,7 @@ This proves the full path: webview, Tauri, SQL plugin, migration, file on disk. 
 
 - Add `src/lib/domain/money.ts` with `toCents(input: string): number` (handles "15", "15.00", "-0.79", "12,345.67") and `formatCents(cents: number): string` ("$1,250.00").
 - Add `src/lib/domain/money.test.ts` covering those cases.
-- Add `tests/fixtures/paypal-current.csv` with the header from SPEC.md 4.1, three fake rows (a subscription payment with an `I-` reference, a plain donation, a refund), and five empty comma-only rows at the end. Use fake names, `example.com` emails and made-up IDs.
+- Add `tests/fixtures/paypal-statement.csv` with the header from SPEC.md 4.1, three fake rows (a subscription payment with an `I-` reference, a plain donation, a refund), and five empty comma-only rows at the end. Use fake names, `example.com` emails and made-up IDs.
 
 Why money first: every other feature depends on it, and floating-point mistakes are the easiest way to get a wrong total on a tax letter.
 

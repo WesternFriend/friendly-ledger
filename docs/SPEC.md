@@ -99,7 +99,7 @@ Subscriptions are PayPal plans that renew yearly. Value = the part that is not a
 - The group subscription feature was shelved until next year. For v1, store this table as reference data only. The editor codes group orders by hand (account 400).
 - Later: suggest a match when a check amount is an exact multiple of a tier rate, with the count inside that tier (for example $296 = 8 x $37 print).
 - **Out of scope for v1:** one order with mixed formats; a meeting contribution added on top of a group order. The editor enters these by hand with split lines. Do not auto-suggest them.
-- Group orders are sometimes paid through the PayPal donate button with a note. See 4.1 about the Note column.
+- Group orders are sometimes paid through the PayPal donate button with a note. The statement has no note column, so the editor reads the note through "Open in PayPal".
 
 ### 3.5 Chart of accounts (income accounts relevant to v1)
 
@@ -124,7 +124,7 @@ Subscriptions are PayPal plans that renew yearly. Value = the part that is not a
 
 ### 4.1 PayPal CSV (monthly, the main source for PayPal payments)
 
-The editor's custom PayPal report has these columns:
+The editor's file is a PayPal **monthly or custom statement** (https://developer.paypal.com/reports/monthly-custom-statements, read 2 December 2026). It is not the Activity Download report. A statement has exactly these 18 columns:
 
 ```
 Date,Time,Time Zone,Description,Currency,Gross,Fee,Net,Balance,Transaction ID,From Email Address,Name,Bank Name,Bank Account,Shipping and Handling Amount,Sales Tax,Invoice ID,Reference Txn ID
@@ -138,9 +138,13 @@ Example row:
 
 Parsing rules:
 
-- This header is the format to support. It differs from PayPal's documented Activity Download report (which has `Type`, `TimeZone`, `Invoice Number` and `MM/DD/YYYY` dates), and PayPal says report columns and values can change. So the header check is strict, and the meaning of each Description value is data, not code.
-- Dates are `M/D/YY`. Times are in the `Time Zone` column (America/Los_Angeles). **Assign the tax year in that time zone**, not UTC and not the computer's local time.
-- `Description` holds the PayPal payment type (for example "Subscription Payment"). There is no separate Type or Status column.
+- A statement includes only transactions that change the PayPal balance. Pending items (uncaptured authorizations, pending eChecks, unresolved disputes) are not in it, so there is no Status column and none is needed. Refunds and reversals do appear. The columns are fixed: Note and Item Title cannot be added, and "Open in PayPal" is the way to read a payer's note.
+- PayPal's reports can change. So the header check is strict, and the meaning of each Description value is data, not code.
+- **Her file has been through Excel.** PayPal writes `MM/DD/YYYY` dates and two-decimal amounts. Her sample has `9/30/26`, `15` and rows of only commas at the end, which is what Excel does when it saves a CSV again. The importer accepts both forms.
+  - Excel can also turn an ID into a number such as `1.23457E+16`. A Transaction ID that looks like that stops the row, with the reason "This ID looks changed by Excel. Import the original file from PayPal."
+  - The Import screen says once: "Use the file as downloaded from PayPal. Opening and saving it in Excel can change it."
+- Dates are `MM/DD/YYYY` or `M/D/YY`. Times are in the `Time Zone` column (America/Los_Angeles). **Assign the tax year in that time zone**, not UTC and not the computer's local time.
+- `Description` holds the PayPal payment type (for example "Subscription Payment").
 - `Gross` may have no decimals ("15"). `Fee` is negative. `Balance` has thousands separators. Store money as **integer cents**.
 - `Reference Txn ID` is the parent transaction. A value starting with `I-` is a **subscription ID**. Anything else is a parent Transaction ID, such as the original payment of a refund.
 - There is **no plan ID** in the export. Plans are identified by linking each `I-...` subscription ID to a plan once (see 5.2).
@@ -148,8 +152,8 @@ Parsing rules:
 - The file ends with many empty rows (only commas). Skip them.
 - `Transaction ID` is unique. Use it to skip duplicates when a file is imported twice.
 - A row with an empty `Transaction ID` goes to "Needs decision" with the reason "No PayPal transaction ID". It is never imported silently. On a second import, a row with the same date, time, gross and email counts as the same row and is skipped.
-- Ignore: Balance, Bank Name, Bank Account, Shipping and Handling Amount, Sales Tax.
-- **Description values have a role**, kept in a table the editor can change (`paypal_descriptions`): income, refund, or not money in. Only "Subscription Payment" has been seen in her report. The other seeded values are PayPal's usual ones and are marked unconfirmed.
+- Ignore: Balance, Bank Name, Bank Account, Shipping and Handling Amount, Sales Tax. Bank Name and Bank Account are filled in on transfers to the bank. The importer may use "Bank Name is not empty" as a sign that a row with an unknown Description value is a transfer, but it never saves either value.
+- **Description values have a role**, kept in a table the editor can change (`paypal_descriptions`): income, refund, or not money in. A statement shows everything that moves the balance, so transfers to the bank, currency conversions, fee adjustments and holds are expected. Only "Subscription Payment" has been seen in her file. PayPal does not document the Description values of a statement, so the other seeded values are guesses, marked unconfirmed, until she sends her real list.
 
   | Role                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Seeded Description values                                                                                                                                                      |
   | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -163,14 +167,8 @@ Parsing rules:
 
 - **Refunds** are stored as their own payment in the month they happened, linked to the original payment. The fee is stored as PayPal gives it. A refund reduces the original payment's contribution for letter totals, even when the original is in a closed month; the closed month itself does not change. If the original is in an earlier tax year whose letter was sent, the refund goes to "Needs decision" with the reason "Refund of a 2025 payment. The 2025 letter was already sent." (with the real year).
 - **Donors are created at import** (see 5.5).
-- **Optional columns:** Status, Note, Subject and Item Title. Her report does not have them today, and the importer must accept her file without them.
-  - Without Status, every row is treated as completed, and the preview says: "This file has no Status column. Pending or denied payments cannot be detected."
-  - With Status, only rows with Status = Completed are imported. PayPal documents these values: Completed, Denied, Reversed, Pending, Active, Expired, Unverified, Voided, Processing, Processed, Created, Canceled. Other statuses are listed in the preview as "not imported", with a count for each.
-  - Note and Subject are shown on the Categorize screen. A note that mentions subscriptions or copies sends a one-time payment to "Needs decision".
-  - Item Title (the PayPal button or plan name) is used in suggestions and shown as part of the reason.
 - Flag non-USD rows for a decision.
 - Validate headers on import. If a required column is missing, show a mapping step. Otherwise there is no mapping UI.
-- Recommended (ask the editor): add the **Status, Note and Item Title** columns to the report.
 
 ### 4.2 The editor's coded PayPal sheet (her current spreadsheet format)
 
@@ -251,7 +249,7 @@ The required sentences are locked in the template editor. Everything else (headi
    - If the amount differs from that price: "Needs decision", with the reason "Amount $X differs from the plan price $Y on this date."
 2. **Price match on an unlinked subscription payment:** amount equals a plan price. Suggest that plan's split. On confirm, also link the `I-...` ID to the plan, so renewals match automatically.
    - If the amount matches no plan price: "Needs decision", with a recurring contribution (420) offered as the first choice. Why: a subscriber still paying an old price must not be suggested as a contribution.
-3. **No subscription ID:** suggest 420 Contributions only if nothing contradicts it. Send to "Needs decision" if the amount equals a single subscription price (not group rates, not multiples), if the payer is or looks like an organization (see 5.5), or if a note mentions subscriptions.
+3. **No subscription ID:** suggest 420 Contributions only if nothing contradicts it. Send to "Needs decision" if the amount equals a single subscription price (not group rates, not multiples), or if the payer is or looks like an organization (see 5.5).
 4. Otherwise: "Needs decision".
 
 **Similar payments.** The Categorize screen can confirm several payments in one step. Similar means: not yet confirmed, in the same month, with the same suggestion reason (the same linked plan, or the same price match and Description value). The editor sees the list first. It is a bulk confirm, not a stored rule, and it is never based on the payer alone.
@@ -384,13 +382,13 @@ Seed on first run (and keep editable): the chart of accounts in 3.5, the price l
 5. Do Quaker meetings (420.2) and matching organizations (420.33) receive letters? Does 430 ever?
 6. Low-income subscription value on records: price paid or Basic price (no letter either way).
 7. "One year of magazine" prices and how it appears in PayPal.
-8. Can the PayPal report include the Note column?
+8. Does she download a **monthly statement** or a **custom statement** from PayPal? Monthly statements fit her routine and are the simplest instruction to give.
 9. Structure of the bank workbook's check rows (one row per check, or deposit totals only).
 10. Accountant review of the version 2 letter, with the wording as it is now (decision D21). Descriptions to confirm: "a one-year Patron print subscription", "a one-year Patron PDF subscription", "a one-year Patron print and PDF subscription".
 11. **How do 2026's checks get into the app before the January letters?** This is the biggest schedule risk. Options: (a) import the check rows from her workbook (needs a fake-data sample of that sheet); (b) type January to November checks by hand, if there are few; (c) this year the app writes letters for PayPal donors only, and check donors are handled the old way. Until answered: build the PayPal steps as planned, and do not start (a) without a sample.
 12. Which date sets a check's tax year? Built as: the date on the check, with an override (5.3). Confirm with the editor and the accountant.
-13. Which Description values appear in a full year of her PayPal report? (A list of the values only, no other data.) Until answered: the seeded list in 4.1, marked unconfirmed.
-14. Can her PayPal download include Status, Note and Item Title? If she cannot choose columns, where does she download the report?
+13. Which Description values appear in a year of her statements? (A list of the values only, no other data.) Until answered: the seeded list in 4.1, marked unconfirmed.
+14. Does she open the PayPal file in Excel before saving it? If so, ask her to keep the original download for the app.
 15. What does she do today when a payment from an earlier year is refunded after its letter was sent? Until answered: "Needs decision" (4.1).
 16. Do donor-advised funds, PayPal Giving Fund or employer giving platforms occur? Until answered: mark such donors as organizations, categorize them as contributions, and leave them out of letters.
 17. Real yearly volumes: PayPal payments, checks, donors, letters.

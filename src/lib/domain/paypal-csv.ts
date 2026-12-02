@@ -1,4 +1,5 @@
-// Reads the editor's PayPal report (docs/SPEC.md section 4.1, docs/examples.md section A).
+// Reads a PayPal monthly or custom statement (docs/SPEC.md section 4.1, docs/examples.md
+// section A), as downloaded or after Excel has saved it again.
 // Pure code: text in, rows out. Nothing here touches the database or the screen.
 
 import { toCents } from './money.ts';
@@ -20,8 +21,10 @@ export const REQUIRED_COLUMNS = [
 	'Reference Txn ID'
 ] as const;
 
-// Used when the file has them. Balance, Bank Name and Bank Account are never read (docs/privacy.md).
-export const OPTIONAL_COLUMNS = ['Invoice ID', 'Status', 'Note', 'Subject', 'Item Title'] as const;
+// Used when the file has them. Balance and Bank Account are never read. Bank Name is only
+// checked for being filled in, which marks a transfer to the bank; its value is never kept
+// (docs/privacy.md).
+export const OPTIONAL_COLUMNS = ['Invoice ID', 'Bank Name'] as const;
 
 type Column = (typeof REQUIRED_COLUMNS)[number] | (typeof OPTIONAL_COLUMNS)[number];
 
@@ -48,9 +51,6 @@ export interface PayPalPayment {
 	subscriptionId: string | null;
 	/** Reference Txn ID otherwise: the parent payment, such as the original of a refund. */
 	parentTransactionId: string | null;
-	note: string | null;
-	subject: string | null;
-	itemTitle: string | null;
 }
 
 export type RowOutcome =
@@ -60,14 +60,11 @@ export type RowOutcome =
 	| { kind: 'not_money_in'; rowNumber: number; description: string }
 	/** An unknown Description value with a negative amount. Listed as "not imported, please check". */
 	| { kind: 'unknown_negative'; rowNumber: number; description: string; grossCents: number }
-	/** The file has a Status column and this row is not Completed. */
-	| { kind: 'not_completed'; rowNumber: number; status: string }
 	| { kind: 'unreadable'; rowNumber: number; reason: string };
 
 export type PayPalCsvResult =
 	/** A required column is missing. Nothing may be saved (examples A6). */
-	| { ok: false; missingColumns: string[]; header: string[] }
-	| { ok: true; hasStatusColumn: boolean; rows: RowOutcome[] };
+	{ ok: false; missingColumns: string[]; header: string[] } | { ok: true; rows: RowOutcome[] };
 
 /**
  * Splits CSV text into rows of fields. Handles quoted fields ("12,345.67"), doubled quotes
@@ -119,7 +116,7 @@ function pad(value: number): string {
 	return String(value).padStart(2, '0');
 }
 
-/** "9/30/26" becomes "2026-09-30". Two-digit years are 20YY. Throws on a date that does not exist. */
+/** "9/30/26" and "09/30/2026" become "2026-09-30". Two-digit years are 20YY. Throws on a date that does not exist. */
 export function parsePayPalDate(input: string): string {
 	const match = DATE_PATTERN.exec(input.trim());
 	if (!match) throw new Error(`Not a date: "${input}"`);
@@ -165,6 +162,16 @@ function textOrNull(value: string): string | null {
 	return value === '' ? null : value;
 }
 
+// How Excel shows a long ID that looks like a number, for example "1.23457E+16".
+const EXCEL_NUMBER_PATTERN = /^\d+(?:\.\d+)?E\+\d+$/i;
+
+function readTransactionId(value: string): string | null {
+	if (EXCEL_NUMBER_PATTERN.test(value)) {
+		throw new Error('This ID looks changed by Excel. Import the original file from PayPal.');
+	}
+	return textOrNull(value);
+}
+
 function readPayment(cell: Cells, rowNumber: number): PayPalPayment {
 	const dateLocal = parsePayPalDate(cell('Date'));
 	const reference = cell('Reference Txn ID');
@@ -179,23 +186,26 @@ function readPayment(cell: Cells, rowNumber: number): PayPalPayment {
 		currency: cell('Currency'),
 		grossCents: toCents(cell('Gross')),
 		feeCents: cell('Fee') === '' ? 0 : toCents(cell('Fee')),
-		transactionId: textOrNull(cell('Transaction ID')),
+		transactionId: readTransactionId(cell('Transaction ID')),
 		payerEmail: textOrNull(cell('From Email Address')),
 		payerName: textOrNull(cell('Name')),
 		invoiceId: textOrNull(cell('Invoice ID')),
 		subscriptionId: isSubscription ? reference : null,
-		parentTransactionId: isSubscription ? null : textOrNull(reference),
-		note: textOrNull(cell('Note')),
-		subject: textOrNull(cell('Subject')),
-		itemTitle: textOrNull(cell('Item Title'))
+		parentTransactionId: isSubscription ? null : textOrNull(reference)
 	};
 }
 
-function classify(payment: PayPalPayment, roles: ReadonlyMap<string, DescriptionRole>): RowOutcome {
+function classify(
+	payment: PayPalPayment,
+	roles: ReadonlyMap<string, DescriptionRole>,
+	hasBankName: boolean
+): RowOutcome {
 	const { rowNumber, description, grossCents } = payment;
 	const role = roles.get(description.toLowerCase());
 	if (role === 'not_money_in') return { kind: 'not_money_in', rowNumber, description };
 	if (role) return { kind: 'payment', role, payment };
+	// A statement fills in the bank columns on transfers to the bank.
+	if (hasBankName) return { kind: 'not_money_in', rowNumber, description };
 	if (grossCents < 0) return { kind: 'unknown_negative', rowNumber, description, grossCents };
 	return { kind: 'payment', role: 'unknown', payment };
 }
@@ -203,15 +213,10 @@ function classify(payment: PayPalPayment, roles: ReadonlyMap<string, Description
 function readRow(
 	cell: Cells,
 	rowNumber: number,
-	hasStatusColumn: boolean,
 	roles: ReadonlyMap<string, DescriptionRole>
 ): RowOutcome {
-	const status = cell('Status');
-	if (hasStatusColumn && status.toLowerCase() !== 'completed') {
-		return { kind: 'not_completed', rowNumber, status: status === '' ? '(empty)' : status };
-	}
 	try {
-		return classify(readPayment(cell, rowNumber), roles);
+		return classify(readPayment(cell, rowNumber), roles, cell('Bank Name') !== '');
 	} catch (error) {
 		const reason = error instanceof Error ? error.message : 'This row could not be read.';
 		return { kind: 'unreadable', rowNumber, reason };
@@ -219,7 +224,7 @@ function readRow(
 }
 
 /**
- * Reads a PayPal report. `descriptionRoles` maps each known Description value to its role;
+ * Reads a PayPal statement. `descriptionRoles` maps each known Description value to its role;
  * capitals are ignored. Rows of only commas are skipped (examples A3).
  */
 export function readPayPalCsv(
@@ -234,13 +239,12 @@ export function readPayPalCsv(
 	const roles = new Map<string, DescriptionRole>();
 	for (const [description, role] of descriptionRoles) roles.set(description.toLowerCase(), role);
 
-	const hasStatusColumn = header.includes('Status');
 	const rows: RowOutcome[] = [];
 	for (const [index, fields] of dataRows.entries()) {
 		if (fields.every((field) => field.trim() === '')) continue;
 		const cell: Cells = (column) => (fields[header.indexOf(column)] ?? '').trim();
 		// The header is line 1, so the first data row is line 2.
-		rows.push(readRow(cell, index + 2, hasStatusColumn, roles));
+		rows.push(readRow(cell, index + 2, roles));
 	}
-	return { ok: true, hasStatusColumn, rows };
+	return { ok: true, rows };
 }

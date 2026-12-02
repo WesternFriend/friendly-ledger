@@ -69,11 +69,15 @@ A file with one `General Withdrawal` row (gross -$1,500.00) and one `Subscriptio
 - `I-TEST00000001`: a subscription ID.
 - `FAKE0000000000004` (anything not starting with `I-`): the Transaction ID of the parent payment, for example the original payment of a refund.
 
-### A11. Status column
+### A11. A file that Excel saved again
 
-File without a Status column: every row is treated as completed, and the preview says "This file has no Status column. Pending or denied payments cannot be detected."
+PayPal writes `09/30/2026`, `03:13:40` and `15.00`. After Excel saves the file, the same row has `9/30/26`, `3:13:40` and `15`, and the file ends with rows of only commas. Both files import the same payment: 2026-09-30, 1500 cents.
 
-File with a Status column holding 40 `Completed` rows, 1 `Pending` and 1 `Denied`: 40 rows go on to the other rules. The preview lists "Not imported: Pending (1), Denied (1)".
+A row whose Transaction ID reads `1.23457E+16`: the row is not imported. The preview lists it with the reason "This ID looks changed by Excel. Import the original file from PayPal." The other rows of the file import as usual.
+
+### A11a. Transfer to the bank
+
+A row with `Bank Name` and `Bank Account` filled in and a Description value the app does not know: counted as not money in, not stored. The bank name and account are never saved, for this row or any other.
 
 ### A12. Donor matching at import
 

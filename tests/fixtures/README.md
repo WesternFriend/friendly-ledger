@@ -2,10 +2,10 @@
 
 Fake data only. This repository is public: never put a real PayPal export, bank sheet, donor list or letter here. Use made-up names, `example.com` emails and made-up IDs.
 
-- `paypal-current.csv`: the editor's current report format (`docs/SPEC.md` section 4.1). 40 rows, then 46 rows of only commas, as in the real file.
-- `paypal-with-status.csv`: the same rows with the optional Status, Note and Item Title columns, plus one Pending and one Denied row.
+- `paypal-statement.csv`: a PayPal statement as downloaded (`docs/SPEC.md` section 4.1): `MM/DD/YYYY` dates and two-decimal amounts. 40 rows.
+- `paypal-statement-excel.csv`: the same rows after Excel saved the file again: `M/D/YY` dates, amounts without decimals, 30 rows of only commas at the end, and one Transaction ID turned into a number (row 28).
 
-The Description values other than "Subscription Payment" are PayPal's usual ones. They are assumed until the editor confirms the values in her own report.
+The Description values other than "Subscription Payment" are guesses. PayPal does not document the values a statement uses, and the editor's real list is not known yet.
 
 What the rows cover:
 
@@ -21,9 +21,9 @@ What the rows cover:
 | 13, 38                           | Other income types (Website Payment, Mobile Payment)                                                          |
 | 15, 32                           | A refund of row 4, and a chargeback of row 7                                                                  |
 | 16, 17                           | A payment in EUR and its currency conversion                                                                  |
-| 18, 19                           | Description values the app does not know, one positive and one negative                                       |
+| 18, 19                           | Description values the app does not know: one positive, and a negative fee adjustment                         |
 | 20                               | A row with no Transaction ID                                                                                  |
 | 29                               | An amount with a thousands separator (`"1,250.00"`)                                                           |
 | 30, 31                           | A known payer with a second email, and an email with different capitals                                       |
-| 10, 33, 35, 37                   | Rows that are not money in: withdrawals, a hold and its reversal                                              |
+| 10, 33, 35, 37                   | Rows that are not money in: withdrawals with fake Bank Name and Bank Account values, a hold and its reversal  |
 | 39, 40                           | December 31 at 23:30 (tax year 2026) and January 1 at 0:15 (tax year 2027)                                    |

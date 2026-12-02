@@ -16,7 +16,7 @@ This page describes who uses Friendly Ledger and what a normal month looks like,
 
 ## The month today
 
-1. After the month ends, the editor downloads the PayPal report as a CSV file.
+1. After the month ends, the editor downloads the month's PayPal statement as a CSV file. **(guess)** She opens it in Excel and saves it again.
 2. She reads every payment and types it into the PayPal sheet of her workbook: date, payer, category, class, amount and fee. A Patron subscription becomes two lines, the second one starting with ":: split ::".
 3. When the bank statement arrives, she enters the bank's debits and credits into another sheet of the same workbook, including each check deposit. Her bank cannot export a CSV file. **(guess)** She enters each check on its own row.
 4. She sends the workbook to the bookkeeper. **(guess)** By email, once a month.
@@ -26,7 +26,7 @@ What goes wrong today: to ask on Friday. **(guess)** Typing mistakes in dates an
 
 ## The month with the app
 
-1. **Download** the PayPal report, as today.
+1. **Download** the month's PayPal statement and keep the file as downloaded, without saving it from Excel.
 2. **Import** it. The app shows what is new, what was already imported, and what is not money in. Nothing is saved until she chooses "Import".
 3. **Categorize payments.** Most have a suggestion with a reason. She confirms them, several at a time when they are alike, and decides the unclear ones. The first payment of each subscription is linked to its plan once.
 4. **Record checks** when the bank statement arrives: one deposit batch per deposit, compared with the total on the statement.
@@ -46,7 +46,8 @@ In January: the app lists who gets a letter and the totals, she checks the list,
 The full list is in `SPEC.md` section 11. The ones that change this page:
 
 - How do 2026's checks get into the app before the January letters?
-- Which Description values appear in a year of her PayPal report, and can the download include Status, Note and Item Title?
+- Does she download a monthly or a custom statement, and does she open it in Excel first?
+- Which Description values appear in a year of her statements?
 - How does she send the sheets to the bookkeeper, and what does the bookkeeper do with them?
 - What goes wrong today, in her own words?
 - How does she address the envelopes?

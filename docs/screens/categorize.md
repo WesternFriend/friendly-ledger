@@ -28,7 +28,7 @@ Order of the queue: payments that need a decision first, then suggested ones gro
 - Gross amount, large. Under it: "PayPal fee $2.28".
 - "Transaction" with the ID and "Open in PayPal ↗".
 - For a subscription payment: "Subscription" with the `I-` ID, then "Linked to Patron Subscription - Print" or "Not linked to a plan yet", and "Open subscription ↗".
-- Note, Subject and Item Title, when the file had them.
+- The statement has no note column. "Open in PayPal" is how the editor reads a payer's note.
 - For a refund: "Refund of the $100.00 payment on Mar 3, 2026", with a link to it.
 - Links open in the normal browser.
 
@@ -61,7 +61,6 @@ The reason, in plain words. The exact texts:
 | One-time payment from a person                                     | Suggested      | "One-time payment, no subscription."                                                                                                                                                            |
 | One-time payment at a subscription price                           | Needs decision | "$90.00 is also the Patron Print price. Check whether this is a contribution or a subscription."                                                                                                |
 | Payer is or looks like an organization                             | Needs decision | "The payer looks like an organization. Check which account fits."                                                                                                                               |
-| Note mentions subscriptions or copies                              | Needs decision | "The payer's note mentions a subscription."                                                                                                                                                     |
 | Unknown PayPal type                                                | Needs decision | "PayPal type not recognized."                                                                                                                                                                   |
 | No Transaction ID                                                  | Needs decision | "No PayPal transaction ID."                                                                                                                                                                     |
 | Not in US dollars                                                  | Needs decision | "This payment is in EUR, not US dollars."                                                                                                                                                       |

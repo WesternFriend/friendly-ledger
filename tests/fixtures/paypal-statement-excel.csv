@@ -1,0 +1,71 @@
+Date,Time,Time Zone,Description,Currency,Gross,Fee,Net,Balance,Transaction ID,From Email Address,Name,Bank Name,Bank Account,Shipping and Handling Amount,Sales Tax,Invoice ID,Reference Txn ID
+10/1/26,8:02:11,America/Los_Angeles,Subscription Payment,USD,90,-2.28,87.72,"12,387.72",FAKE0000000000001,margaret@example.com,Margaret Example,,,0,0,00000000000000000000000000000001,I-FAKESUB00001
+10/1/26,9:15:40,America/Los_Angeles,Subscription Payment,USD,45,-1.39,43.61,"12,431.33",FAKE0000000000002,devon@example.com,Devon Sample,,,0,0,00000000000000000000000000000002,I-FAKESUB00002
+10/2/26,3:13:40,America/Los_Angeles,Subscription Payment,USD,15,-0.79,14.21,"12,445.54",FAKE0000000000003,alex.sample@example.com,Alex Sample,,,0,0,00000000000000000000000000000003,I-FAKESUB00003
+10/3/26,14:05:11,America/Los_Angeles,Donation Payment,USD,100,-2.48,97.52,"12,543.06",FAKE0000000000004,robin.placeholder@example.com,Robin Placeholder,,,0,0,,
+10/5/26,10:44:02,America/Los_Angeles,Donation Payment,USD,90,-2.28,87.72,"12,630.78",FAKE0000000000005,casey.madeup@example.com,Casey Madeup,,,0,0,,
+10/6/26,16:20:35,America/Los_Angeles,Donation Payment,USD,500,-10.44,489.56,"13,120.34",FAKE0000000000006,clerk@fakevalleyfriends.example.com,Fake Valley Friends Meeting,,,0,0,,
+10/8/26,7:51:09,America/Los_Angeles,Subscription Payment,USD,39,-1.27,37.73,"13,158.07",FAKE0000000000007,jordan@example.com,Jordan Invented,,,0,0,00000000000000000000000000000007,I-FAKESUB00004
+10/9/26,12:30:00,America/Los_Angeles,Subscription Payment,USD,20,-0.89,19.11,"13,177.18",FAKE0000000000008,sam@example.com,Sam Notreal,,,0,0,00000000000000000000000000000008,I-FAKESUB00005
+10/12/26,19:02:47,America/Los_Angeles,Subscription Payment,USD,65,-1.78,63.22,"13,240.40",FAKE0000000000009,pat@example.com,Pat Overseas,,,0,0,00000000000000000000000000000009,I-FAKESUB00006
+10/15/26,6:00:00,America/Los_Angeles,General Withdrawal,USD,-1500,0,-1500,"11,740.40",FAKE0000000000010,,,Fake Community Bank,0000,0,0,,
+10/18/26,11:11:11,America/Los_Angeles,Donation Payment,USD,25,-0.99,24.01,"11,764.41",FAKE0000000000011,taylor@example.com,Taylor Fictional,,,0,0,,
+10/22/26,13:45:30,America/Los_Angeles,Subscription Payment,USD,78,-2.04,75.96,"11,840.37",FAKE0000000000012,morgan@example.com,Morgan Pretend,,,0,0,00000000000000000000000000000012,I-FAKESUB00007
+10/27/26,15:09:58,America/Los_Angeles,Website Payment,USD,21,-0.91,20.09,"11,860.46",FAKE0000000000013,riley@example.com,Riley Bookbuyer,,,0,0,,
+11/2/26,3:13:41,America/Los_Angeles,Subscription Payment,USD,15,-0.79,14.21,"11,874.67",FAKE0000000000014,alex.sample@example.com,Alex Sample,,,0,0,00000000000000000000000000000014,I-FAKESUB00003
+11/3/26,9:27:16,America/Los_Angeles,Payment Refund,USD,-100,1.99,-98.01,"11,776.66",FAKE0000000000015,robin.placeholder@example.com,Robin Placeholder,,,0,0,,FAKE0000000000004
+11/4/26,10:10:10,America/Los_Angeles,Donation Payment,EUR,50,-1.49,48.51,"11,825.17",FAKE0000000000016,quinn@example.com,Quinn Abroad,,,0,0,,
+11/4/26,10:10:12,America/Los_Angeles,General Currency Conversion,USD,54.1,0,54.1,"11,879.27",FAKE0000000000017,,,,,0,0,,FAKE0000000000016
+11/6/26,8:08:08,America/Los_Angeles,Mystery Credit,USD,30,-1.09,28.91,"11,908.18",FAKE0000000000018,avery@example.com,Avery Unknown,,,0,0,,
+11/6/26,8:09:09,America/Los_Angeles,Fee Adjustment,USD,-0.5,0,-0.5,"11,907.68",FAKE0000000000019,,,,,0,0,,
+11/9/26,17:40:21,America/Los_Angeles,Donation Payment,USD,40,-1.29,38.71,"11,946.39",,jamie@example.com,Jamie Noid,,,0,0,,
+11/10/26,12:00:01,America/Los_Angeles,Subscription Payment,USD,50,-1.49,48.51,"11,994.90",FAKE0000000000021,drew@example.com,Drew Oldprice,,,0,0,00000000000000000000000000000021,I-FAKESUB00008
+11/12/26,14:14:14,America/Los_Angeles,Subscription Payment,USD,114,-2.76,111.24,"12,106.14",FAKE0000000000022,lee@example.com,Lee Imaginary,,,0,0,00000000000000000000000000000022,I-FAKESUB00009
+11/14/26,9:30:00,America/Los_Angeles,Subscription Payment,USD,57,-1.62,55.38,"12,161.52",FAKE0000000000023,kai@example.com,Kai Example,,,0,0,00000000000000000000000000000023,I-FAKESUB00010
+11/15/26,20:20:20,America/Los_Angeles,Subscription Payment,USD,15,-0.79,14.21,"12,175.73",FAKE0000000000024,noor@example.com,Noor Sample,,,0,0,00000000000000000000000000000024,I-FAKESUB00011
+11/17/26,7:07:07,America/Los_Angeles,Subscription Payment,USD,30,-1.09,28.91,"12,204.64",FAKE0000000000025,ash@example.com,Ash Notreal,,,0,0,00000000000000000000000000000025,I-FAKESUB00012
+11/19/26,18:18:18,America/Los_Angeles,Subscription Payment,USD,85,-2.18,82.82,"12,287.46",FAKE0000000000026,rene@example.com,Rene Overseas,,,0,0,00000000000000000000000000000026,I-FAKESUB00013
+11/21/26,10:01:59,America/Los_Angeles,Donation Payment,USD,45,-1.39,43.61,"12,331.07",FAKE0000000000027,sky@example.com,Sky Fictional,,,0,0,,
+11/23/26,11:35:42,America/Los_Angeles,Donation Payment,USD,10,-0.69,9.31,"12,340.38",1.23457E+16,blake@example.com,Blake Madeup,,,0,0,,
+11/25/26,13:13:13,America/Los_Angeles,Donation Payment,USD,1250,-25.37,1224.63,"13,565.01",FAKE0000000000029,harper@example.com,Harper Generous,,,0,0,,
+11/27/26,16:45:00,America/Los_Angeles,Donation Payment,USD,25,-0.99,24.01,"13,589.02",FAKE0000000000030,robin.p@example.com,Robin Placeholder,,,0,0,,
+11/28/26,9:09:09,America/Los_Angeles,Donation Payment,USD,20,-0.89,19.11,"13,608.13",FAKE0000000000031,Taylor@Example.com,Taylor Fictional,,,0,0,,
+12/1/26,10:30:30,America/Los_Angeles,Chargeback,USD,-39,0,-39,"13,569.13",FAKE0000000000032,jordan@example.com,Jordan Invented,,,0,0,,FAKE0000000000007
+12/1/26,10:30:31,America/Los_Angeles,Hold on Balance for Dispute Investigation,USD,-39,0,-39,"13,530.13",FAKE0000000000033,,,,,0,0,,FAKE0000000000007
+12/2/26,3:13:42,America/Los_Angeles,Subscription Payment,USD,15,-0.79,14.21,"13,544.34",FAKE0000000000034,alex.sample@example.com,Alex Sample,,,0,0,00000000000000000000000000000034,I-FAKESUB00003
+12/8/26,12:12:12,America/Los_Angeles,Reversal of General Account Hold,USD,39,0,39,"13,583.34",FAKE0000000000035,,,,,0,0,,FAKE0000000000007
+12/10/26,15:00:00,America/Los_Angeles,Donation Payment,USD,75,-1.98,73.02,"13,656.36",FAKE0000000000036,office@samplefamilyfoundation.example.com,Sample Family Foundation,,,0,0,,
+12/15/26,6:00:00,America/Los_Angeles,User Initiated Withdrawal,USD,-2000,0,-2000,"11,656.36",FAKE0000000000037,,,Fake Community Bank,0000,0,0,,
+12/20/26,19:19:19,America/Los_Angeles,Mobile Payment,USD,20,-0.89,19.11,"11,675.47",FAKE0000000000038,emery@example.com,Emery Pretend,,,0,0,,
+12/31/26,23:30:00,America/Los_Angeles,Donation Payment,USD,250,-5.47,244.53,"11,920.00",FAKE0000000000039,dana@example.com,Dana Yearend,,,0,0,,
+1/1/27,0:15:00,America/Los_Angeles,Donation Payment,USD,35,-1.19,33.81,"11,953.81",FAKE0000000000040,frankie@example.com,Frankie Newyear,,,0,0,,
+,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,

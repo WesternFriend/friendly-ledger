@@ -193,7 +193,7 @@ describe('rows', () => {
 	});
 
 	it('stops when a required column is missing (examples A6)', () => {
-		const text = fixture('paypal-current.csv').replace('Transaction ID,', 'Txn,');
+		const text = fixture('paypal-statement.csv').replace('Transaction ID,', 'Txn,');
 		expect(readPayPalCsv(text, ROLES)).toMatchObject({
 			ok: false,
 			missingColumns: ['Transaction ID']
@@ -206,6 +206,25 @@ describe('rows', () => {
 		);
 		expect(payment.transactionId).toBeNull();
 		expect(fallbackKey(payment)).toBe('2026-09-30|03:13:40|1500|jamie@example.com');
+	});
+
+	it('reads an unknown type with the bank columns filled in as a transfer to the bank', () => {
+		const transfer = row({
+			Description: 'Some New Transfer',
+			Gross: '-500.00',
+			Fee: '0.00',
+			'Bank Name': 'Fake Community Bank',
+			'Bank Account': '0000'
+		});
+		expect(read([transfer])).toEqual([
+			{ kind: 'not_money_in', rowNumber: 2, description: 'Some New Transfer' }
+		]);
+	});
+
+	it('reads the statement as downloaded: MM/DD/YYYY dates and two decimals', () => {
+		expect(firstPayment(row({ Date: '09/30/2026', Time: '03:13:40', Gross: '15.00' }))).toEqual(
+			firstPayment(row({}))
+		);
 	});
 
 	it('counts rows that are not money in, and does not turn them into payments (examples A8)', () => {
@@ -247,16 +266,11 @@ function count(rows: RowOutcome[]): Record<string, number> {
 	return counts;
 }
 
-describe('fixture: paypal-current.csv', () => {
-	const result = readPayPalCsv(fixture('paypal-current.csv'), ROLES);
-	const rows = rowsOf(result);
+describe('fixture: paypal-statement.csv (as downloaded from PayPal)', () => {
+	const rows = rowsOf(readPayPalCsv(fixture('paypal-statement.csv'), ROLES));
 
-	it('reads 40 rows and skips the 46 empty ones', () => {
-		expect(result).toMatchObject({ ok: true, hasStatusColumn: false });
+	it('sorts all 40 rows into the right group', () => {
 		expect(rows).toHaveLength(40);
-	});
-
-	it('sorts every row into the right group', () => {
 		expect(count(rows)).toEqual({
 			'payment:income': 31,
 			'payment:refund': 2,
@@ -285,26 +299,32 @@ describe('fixture: paypal-current.csv', () => {
 		expect(original?.grossCents).toBe(10000);
 		expect(refund?.grossCents).toBe(-10000);
 	});
+
+	it('keeps nothing from the bank columns of a transfer', () => {
+		expect(JSON.stringify(rows)).not.toMatch(/Fake Community Bank/);
+	});
 });
 
-describe('fixture: paypal-with-status.csv (examples A11)', () => {
-	const result = readPayPalCsv(fixture('paypal-with-status.csv'), ROLES);
-	const rows = rowsOf(result);
+describe('fixture: paypal-statement-excel.csv (saved again by Excel, examples A11)', () => {
+	const original = rowsOf(readPayPalCsv(fixture('paypal-statement.csv'), ROLES));
+	const rows = rowsOf(readPayPalCsv(fixture('paypal-statement-excel.csv'), ROLES));
 
-	it('leaves out rows that are not Completed', () => {
-		expect(result).toMatchObject({ ok: true, hasStatusColumn: true });
-		expect(rows).toHaveLength(42);
-		expect(
-			rows.flatMap((outcome) => (outcome.kind === 'not_completed' ? [outcome.status] : []))
-		).toEqual(['Pending', 'Denied']);
-		expect(payments(rows)).toHaveLength(34);
+	it('skips the 30 empty rows and stops the row whose ID Excel changed', () => {
+		expect(rows).toHaveLength(40);
+		expect(rows.filter((outcome) => outcome.kind === 'unreadable')).toEqual([
+			{
+				kind: 'unreadable',
+				rowNumber: 29,
+				reason: 'This ID looks changed by Excel. Import the original file from PayPal.'
+			}
+		]);
 	});
 
-	it('reads the note and the item title', () => {
-		const all = payments(rows);
-		expect(all[0]?.itemTitle).toBe('Patron Subscription - Print');
-		expect(all.find((payment) => payment.payerName === 'Fake Valley Friends Meeting')?.note).toBe(
-			'For 8 meeting subscriptions and a contribution'
+	it('reads every other row exactly as in the original file', () => {
+		const changed = (outcome: RowOutcome) =>
+			(outcome.kind === 'payment' ? outcome.payment.rowNumber : outcome.rowNumber) === 29;
+		expect(rows.filter((outcome) => !changed(outcome))).toEqual(
+			original.filter((outcome) => !changed(outcome))
 		);
 	});
 });

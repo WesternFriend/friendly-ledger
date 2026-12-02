@@ -17,18 +17,19 @@ The screen is one flow with four steps, shown as a row at the top: **1. Choose f
 ### 1. Choose file
 
 - One button, "Choose PayPal file", opens the macOS file picker for `.csv` files. The app reads the file and never moves, changes or deletes it.
+- Under the button, shown until the first import is done: "Use the file as downloaded from PayPal. Opening and saving it in Excel can change it."
 - Below it: the import history (see "Import history").
 - Empty state, when nothing was ever imported: "No imports yet. Download the month's report from PayPal, then choose the file here."
 
 ### 2. Check columns
 
-The app compares the file's header with the header in `SPEC.md` 4.1. This step is shown only when something needs the editor.
+The app compares the file's header with the PayPal statement header in `SPEC.md` 4.1. This step is shown only when something needs the editor.
 
 - All required columns found: the step is ticked and skipped.
 - A required column is missing: the flow stops here. Nothing is saved. The screen lists each missing column with a menu of the file's own columns, so the editor can say which one holds it ("Which column has the Transaction ID?"). "Continue" stays disabled until every required column is mapped.
 - Required columns: Date, Time, Time Zone, Description, Currency, Gross, Fee, Transaction ID, From Email Address, Name, Reference Txn ID.
-- Optional columns, used when present: Invoice ID, Status, Note, Subject, Item Title.
-- Never read or saved: Balance, Bank Name, Bank Account. Not used: Net, Shipping and Handling Amount, Sales Tax.
+- Optional column, used when present: Invoice ID.
+- Never saved: Balance, Bank Name, Bank Account. Bank Name is only checked for being filled in, which marks a transfer to the bank. Not used: Net, Shipping and Handling Amount, Sales Tax.
 
 ### 3. Preview
 
@@ -46,12 +47,11 @@ Notices, shown only when they apply:
 
 | When                                                          | Text                                                                                                                      |
 | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| The file has no Status column                                 | "This file has no Status column. Pending or denied payments cannot be detected."                                          |
-| The file has a Status column and some rows are not Completed  | "Not imported: Pending (1), Denied (1)", with "Show them"                                                                 |
 | A Description value is not in the app's list, positive amount | "New PayPal type: "Mystery Credit" (1 payment). These go to Needs decision. You can say what the type means in Settings." |
 | A Description value is not in the app's list, negative amount | "Not imported, please check: "Mystery Debit" (1 row, -$10.00)."                                                           |
 | A row is not in USD                                           | "1 payment is not in US dollars. It goes to Needs decision."                                                              |
 | A row has no Transaction ID                                   | "1 payment has no PayPal transaction ID. It goes to Needs decision."                                                      |
+| A Transaction ID that Excel turned into a number              | "1 row was not imported: This ID looks changed by Excel. Import the original file from PayPal."                           |
 | A row cannot be read (bad date or amount)                     | "2 rows could not be read", with the row numbers and the reason. Import stays possible for the other rows.                |
 | The seeded Description values are still unconfirmed           | No notice. This is a setting, not a problem with the file.                                                                |
 
@@ -96,8 +96,8 @@ A table under step 1: file name, date imported, date range, new payments, duplic
 - The canvas says "You confirm each one in Review". The screen is called "Categorize payments".
 - The canvas mentions "your rule "Donate button"". There are no stored rules in v1 (decision D26).
 - The canvas says "A backup is made before every import." Backups are postponed until after the prototype (`release.md`), so the prototype does not show this line.
-- The canvas reasons use the item title. Her report has no Item Title column today, so reasons use it only when the column is present.
-- Added, not on the canvas: the Status notice, unknown Description values, refunds, new donors, rows that cannot be read.
+- The canvas reasons use the item title. A PayPal statement has no Item Title column, so reasons come from the amount and the PayPal type.
+- Added, not on the canvas: the Excel message, unknown Description values, refunds, new donors, rows that cannot be read.
 
 ## Open points for the review
 
