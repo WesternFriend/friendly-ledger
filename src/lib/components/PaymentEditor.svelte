@@ -3,6 +3,7 @@
 	import { openUrl } from '@tauri-apps/plugin-opener';
 	import type { Choices, PaymentLine, PaymentView } from '#lib/db/categorize.ts';
 	import { formatDate } from '#lib/domain/import-plan.ts';
+	import { letterEffect, subscriptionSentence } from '#lib/domain/letter.ts';
 	import { formatCents, toCents } from '#lib/domain/money.ts';
 	import {
 		checkSplit,
@@ -131,15 +132,33 @@
 		return LETTER_ROLES[account(code)?.letterRole ?? 'none'] ?? 'Not on the letter';
 	}
 
-	const contributionCents = $derived(
-		lines.reduce(
-			(sum, line, index) =>
-				account(line.accountCode)?.letterRole === 'contribution' ? sum + (parsed[index] ?? 0) : sum,
-			0
+	const effect = $derived(
+		letterEffect(
+			lines.map((line, index) => ({
+				letterRole: account(line.accountCode)?.letterRole ?? 'none',
+				amountCents: parsed[index] ?? 0
+			})),
+			payment.otherContributionCents
 		)
 	);
-	const hasValueLine = $derived(
-		lines.some((line) => account(line.accountCode)?.letterRole === 'value')
+	/** What the donor received, from the linked plan, else the plan chosen in the menu. */
+	const letterDescription = $derived.by(() => {
+		const planId = payment.linkedPlanId ?? (planChoice === '' ? null : Number(planChoice));
+		return choices.plans.find((plan) => plan.id === planId)?.letterDescription ?? null;
+	});
+	const letterSentence = $derived(
+		effect.needsSubscriptionSentence &&
+			letterDescription !== null &&
+			total !== null &&
+			choices.subscriptionSentence !== ''
+			? subscriptionSentence(choices.subscriptionSentence, {
+					dateLocal: payment.dateLocal,
+					paidCents: total,
+					valueCents: effect.valueCents,
+					contributionCents: effect.contributionCents,
+					description: letterDescription
+				})
+			: null
 	);
 
 	interface QuickChoice {
@@ -266,6 +285,7 @@
 			looksLikeOrganization(payment.payerName, choices.organizationKeywords)
 	);
 	const firstName = $derived((payment.donor?.displayName ?? '').split(' ')[0] ?? '');
+	const donorName = $derived(firstName === '' ? 'the donor' : firstName);
 </script>
 
 <svelte:window {onkeydown} />
@@ -565,24 +585,34 @@
 	{#if payment.status !== 'excluded' && lines.length > 0}
 		<section class="letter" aria-labelledby="letter-heading">
 			<h3 id="letter-heading">
-				Effect on {firstName === '' ? 'the donor' : firstName}'s {payment.dateLocal.slice(0, 4)} letter
+				Effect on {donorName}'s {payment.taxYear} letter
 			</h3>
 			{#if payment.donor?.type === 'organization' || looksLikeOrg}
 				<p>Letters for organizations are not decided yet.</p>
-			{:else if contributionCents === 0}
+			{:else if effect.contributionCents === 0}
 				<p>This payment is not on a letter.</p>
 			{:else}
 				<p>
-					{contributionCents > 0 ? 'Adds to' : 'Takes from'} the contribution total: {formatCents(
-						Math.abs(contributionCents)
-					)}
+					{effect.contributionCents > 0 ? 'Adds to' : 'Takes from'} the contribution total:
+					<strong>{formatCents(Math.abs(effect.contributionCents))}</strong>
 				</p>
-				{#if hasValueLine}
+				<p>
+					{payment.taxYear} contribution total with this payment:
+					<strong>{formatCents(effect.newTotalCents)}</strong>
+				</p>
+				{#if letterSentence !== null}
+					<p class="muted">The letter will say:</p>
+					<blockquote class="sentence">{letterSentence}</blockquote>
+				{:else if effect.needsSubscriptionSentence}
 					<p class="muted">
 						This payment includes a subscription, so the letter names the subscription and its
-						value. The app adds this sentence.
+						value. Choose a plan to see the sentence.
 					</p>
 				{/if}
+				<p class="muted">
+					The full letter combines all of {donorName}'s {payment.taxYear} payments. Only confirmed payments
+					are counted.
+				</p>
 			{/if}
 		</section>
 	{/if}
@@ -739,6 +769,12 @@
 		background: var(--surface-2);
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
+	}
+
+	.sentence {
+		margin: 0;
+		padding-inline-start: 0.75rem;
+		border-inline-start: 2px solid var(--border);
 	}
 
 	.letter p {

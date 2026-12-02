@@ -1,6 +1,6 @@
 # Screen: Categorize payments
 
-Status: approved by the product owner on 2 December 2026, with the changes from the review folded in. Built for the prototype: one at a time and bulk confirm. Not built yet: the Table view, the year's new contribution total and the letter sentence under "Effect on the letter", "Change" for a matched donor, and the count in the sidebar.
+Status: approved by the product owner on 2 December 2026, with the changes from the review folded in. Built for the prototype: one at a time and bulk confirm. Not built yet: the Table view, "Change" for a matched donor, and the count in the sidebar.
 
 Sources: the design canvas (layout and flow), `SPEC.md` sections 3, 5.1, 5.2 and 5.5, `examples.md` section B, and `glossary.md`. Where the canvas and the spec disagree, the spec wins. The differences are listed at the end.
 
@@ -100,10 +100,10 @@ Shown for a subscription ID that is not linked: a "Plan" menu, filled in when th
 
 Heading: "Effect on Margaret's 2026 letter".
 
-- "Adds to her contribution total: $45.00", then the new total for the year.
-- The sentence the letter will contain for this payment, when there is one.
+- "Adds to the contribution total: $45.00", then "2026 contribution total with this payment: $295.00". A refund says "Takes from". The total counts the donor's other confirmed payments of the tax year, plus the lines on screen. The wording uses no "her" or "his": the app does not know the donor's pronouns.
+- "The letter will say:" and the sentence the letter will contain for this payment, when it has both a subscription value and a contribution. The words for what the donor received come from the linked plan, or else the plan chosen in the "Plan" menu. With no plan: "This payment includes a subscription, so the letter names the subscription and its value. Choose a plan to see the sentence."
 - "This payment is not on a letter." for payments with no contribution part.
-- "The full letter combines all of Margaret's 2026 payments." The "See her letter" link comes with the Letters screen and is not in the prototype.
+- "The full letter combines all of Margaret's 2026 payments. Only confirmed payments are counted." The "See her letter" link comes with the Letters screen and is not in the prototype.
 - For an organization, or when the open questions on letters apply: "Letters for organizations are not decided yet."
 
 It updates as the lines change.

@@ -36,6 +36,13 @@ export interface PaymentView {
 	dateLocal: string;
 	timeLocal: string | null;
 	timeZone: string;
+	/** The year whose letter this payment belongs to. */
+	taxYear: number;
+	/**
+	 * The donor's contribution total for the tax year from their other confirmed payments.
+	 * 0 for a payment with no donor.
+	 */
+	otherContributionCents: number;
 	description: string | null;
 	grossCents: number;
 	feeCents: number;
@@ -69,7 +76,9 @@ export interface MonthSummary {
 export interface Choices {
 	accounts: { code: string; name: string; letterRole: string; defaultClass: string | null }[];
 	classes: { code: string; name: string }[];
-	plans: { id: number; name: string }[];
+	plans: { id: number; name: string; letterDescription: string | null }[];
+	/** The letter paragraph for a payment that is part subscription, part contribution. */
+	subscriptionSentence: string;
 	planPrices: readonly PlanPrice[];
 	organizationKeywords: readonly string[];
 	contributionAccount: string;
@@ -100,7 +109,7 @@ export async function listMonths(sql: Sql): Promise<MonthSummary[]> {
 }
 
 export async function loadChoices(sql: Sql): Promise<Choices> {
-	const [accounts, classes, plans, rules] = await Promise.all([
+	const [accounts, classes, plans, rules, templates] = await Promise.all([
 		sql.select<{ code: string; name: string; letter_role: string; default_class: string | null }>(
 			`SELECT code, name, letter_role, default_class FROM accounts
 			 WHERE active = 1 AND kind = 'income' ORDER BY code`
@@ -108,10 +117,13 @@ export async function loadChoices(sql: Sql): Promise<Choices> {
 		sql.select<{ code: string; name: string }>(
 			'SELECT code, name FROM classes WHERE active = 1 ORDER BY sort_order'
 		),
-		sql.select<{ id: number; name: string }>(
-			'SELECT id, name FROM plans WHERE active = 1 ORDER BY id'
+		sql.select<{ id: number; name: string; letter_description: string | null }>(
+			'SELECT id, name, letter_description FROM plans WHERE active = 1 ORDER BY id'
 		),
-		loadRules(sql)
+		loadRules(sql),
+		sql.select<{ value: string }>(
+			"SELECT value FROM settings WHERE key = 'letter_v2_subscription_sentence'"
+		)
 	]);
 	return {
 		accounts: accounts.map((row) => ({
@@ -121,7 +133,12 @@ export async function loadChoices(sql: Sql): Promise<Choices> {
 			defaultClass: row.default_class
 		})),
 		classes,
-		plans,
+		plans: plans.map((row) => ({
+			id: row.id,
+			name: row.name,
+			letterDescription: row.letter_description
+		})),
+		subscriptionSentence: templates[0]?.value ?? '',
 		planPrices: rules.planPrices,
 		organizationKeywords: rules.organizationKeywords,
 		contributionAccount: rules.contributionAccount,
@@ -134,6 +151,8 @@ interface PaymentRow {
 	date_local: string;
 	time_local: string | null;
 	time_zone: string;
+	tax_year: number;
+	other_contribution_cents: number;
 	description_raw: string | null;
 	gross_cents: number;
 	fee_cents: number;
@@ -176,7 +195,14 @@ const PAYMENT_SELECT = `
 	       payments.converted_usd_cents, payments.external_id, payments.payer_name_raw,
 	       payments.payer_email_raw, payments.status, payments.suggestion_code,
 	       payments.suggestion_reason, payments.suggested_plan_id, payments.reference_txn_id,
-	       payments.import_batch_id,
+	       payments.import_batch_id, payments.tax_year,
+	       (SELECT COALESCE(SUM(allocations.amount_cents), 0)
+	        FROM payments AS other
+	        JOIN allocations ON allocations.payment_id = other.id
+	        JOIN accounts ON accounts.code = allocations.account_code
+	        WHERE other.donor_id = payments.donor_id AND other.tax_year = payments.tax_year
+	          AND other.id <> payments.id AND other.status = 'confirmed'
+	          AND accounts.letter_role = 'contribution') AS other_contribution_cents,
 	       subscriptions.plan_id AS linked_plan_id, plans.name AS linked_plan_name,
 	       original.date_local AS original_date, original.gross_cents AS original_gross,
 	       donors.id AS donor_id, donors.display_name AS donor_name, donors.type AS donor_type,
@@ -212,6 +238,8 @@ function toView(row: PaymentRow, lines: readonly LineRow[]): PaymentView {
 		dateLocal: row.date_local,
 		timeLocal: row.time_local,
 		timeZone: row.time_zone,
+		taxYear: row.tax_year,
+		otherContributionCents: row.other_contribution_cents,
 		description: row.description_raw,
 		grossCents: row.gross_cents,
 		feeCents: row.fee_cents,

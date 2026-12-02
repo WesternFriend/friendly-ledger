@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { subscriptionSentence } from '#lib/domain/letter.ts';
 import { similarKey } from '#lib/domain/suggestions.ts';
 import {
 	answerDonorType,
@@ -38,6 +39,13 @@ function find(payments: readonly PaymentView[], transactionId: string): PaymentV
 	const payment = payments.find((entry) => entry.transactionId === transactionId);
 	if (!payment) throw new Error(`No payment ${transactionId}`);
 	return payment;
+}
+
+async function novemberRefund(): Promise<PaymentView> {
+	const november = await listPayments(sql, 2026, 11);
+	const found = november.find((payment) => payment.description === 'Payment Refund');
+	if (!found) throw new Error('The fixture has no refund in November.');
+	return found;
 }
 
 async function reload(transactionId: string): Promise<PaymentView> {
@@ -156,12 +164,7 @@ describe('confirm and undo', () => {
 });
 
 describe('refunds follow the payment they take back (examples C1)', () => {
-	async function refund(): Promise<PaymentView> {
-		const november = await listPayments(sql, 2026, 11);
-		const found = november.find((payment) => payment.description === 'Payment Refund');
-		if (!found) throw new Error('The fixture has no refund in November.');
-		return found;
-	}
+	const refund = novemberRefund;
 
 	it('waits for the original, then suggests the same account as a negative line', async () => {
 		expect(await refund()).toMatchObject({
@@ -209,6 +212,57 @@ describe('refunds follow the payment they take back (examples C1)', () => {
 		if (!again) throw new Error('The original is gone.');
 		await confirmPayments(sql, [{ paymentId: again.id, lines: again.lines, linkPlanId: null }]);
 	}
+});
+
+describe('effect on the letter (examples C1, E4 and F2)', () => {
+	it('F2: the seeded wording and plan description make the letter sentence', async () => {
+		const choices = await loadChoices(sql);
+		const plan = choices.plans.find((entry) => entry.name === 'Patron Subscription - Print');
+		expect(
+			subscriptionSentence(choices.subscriptionSentence, {
+				dateLocal: '2026-11-14',
+				paidCents: 9000,
+				valueCents: 4500,
+				contributionCents: 4500,
+				description: plan?.letterDescription ?? ''
+			})
+		).toBe(
+			'This total includes $45.00 from your subscription payment of $90.00 on November 14, 2026. In exchange for that payment you received a one-year Patron print subscription to Western Friend, with an estimated value of $45.00.'
+		);
+	});
+
+	it('E4: a payment never counts itself, before or after it is confirmed', async () => {
+		const payment = find(october, 'FAKE0000000000001');
+		expect(payment).toMatchObject({ taxYear: 2026, otherContributionCents: 0 });
+		await confirmPayments(sql, [
+			{ paymentId: payment.id, lines: payment.lines, linkPlanId: payment.suggestedPlanId }
+		]);
+		expect((await reload('FAKE0000000000001')).otherContributionCents).toBe(0);
+	});
+
+	it('C1: counts the donor’s other confirmed payments only, and a refund nets out', async () => {
+		const refund = novemberRefund;
+		const original = find(october, 'FAKE0000000000004');
+		expect((await refund()).otherContributionCents).toBe(0);
+
+		const undo = await confirmPayments(sql, [
+			{ paymentId: original.id, lines: original.lines, linkPlanId: null }
+		]);
+		const suggested = await refund();
+		expect(suggested.otherContributionCents).toBe(10_000);
+		// Another donor's payments are not touched.
+		expect(
+			find(await listPayments(sql, 2026, 10), 'FAKE0000000000001').otherContributionCents
+		).toBe(0);
+
+		await confirmPayments(sql, [
+			{ paymentId: suggested.id, lines: suggested.lines, linkPlanId: null }
+		]);
+		expect((await reload('FAKE0000000000004')).otherContributionCents).toBe(-10_000);
+
+		await undoConfirm(sql, undo);
+		expect((await refund()).otherContributionCents).toBe(0);
+	});
 });
 
 describe('a payment in another currency (examples A12b)', () => {
