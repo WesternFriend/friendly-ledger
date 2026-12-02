@@ -155,6 +155,62 @@ describe('confirm and undo', () => {
 	});
 });
 
+describe('refunds follow the payment they take back (examples C1)', () => {
+	async function refund(): Promise<PaymentView> {
+		const november = await listPayments(sql, 2026, 11);
+		const found = november.find((payment) => payment.description === 'Payment Refund');
+		if (!found) throw new Error('The fixture has no refund in November.');
+		return found;
+	}
+
+	it('waits for the original, then suggests the same account as a negative line', async () => {
+		expect(await refund()).toMatchObject({
+			status: 'needs_decision',
+			suggestionCode: 'refund_original_not_confirmed',
+			lines: []
+		});
+
+		const original = find(october, 'FAKE0000000000004');
+		const undo = await confirmPayments(sql, [
+			{ paymentId: original.id, lines: original.lines, linkPlanId: null }
+		]);
+		expect(await refund()).toMatchObject({
+			status: 'suggested',
+			suggestionCode: 'refund',
+			suggestionReason:
+				'Refund of the $100.00 payment on Oct 3, 2026. It takes back the same accounts.',
+			lines: [{ accountCode: '420', classCode: 'magazine', amountCents: -10000 }]
+		});
+
+		await undoConfirm(sql, undo);
+		expect(await refund()).toMatchObject({
+			status: 'needs_decision',
+			suggestionCode: 'refund_original_not_confirmed',
+			lines: []
+		});
+	});
+
+	it('leaves a refund alone once the editor has confirmed it', async () => {
+		const original = find(october, 'FAKE0000000000004');
+		await confirmPayments(sql, [
+			{ paymentId: original.id, lines: original.lines, linkPlanId: null }
+		]);
+		const suggested = await refund();
+		await confirmPayments(sql, [
+			{ paymentId: suggested.id, lines: suggested.lines, linkPlanId: null }
+		]);
+		await markNotIncomeIsRefused(original.id);
+		expect((await refund()).status).toBe('confirmed');
+	});
+
+	// Confirming the original again must not touch a confirmed refund.
+	async function markNotIncomeIsRefused(originalId: number): Promise<void> {
+		const [again] = (await listPayments(sql, 2026, 10)).filter((entry) => entry.id === originalId);
+		if (!again) throw new Error('The original is gone.');
+		await confirmPayments(sql, [{ paymentId: again.id, lines: again.lines, linkPlanId: null }]);
+	}
+});
+
 describe('bulk confirm', () => {
 	it('groups similar payments by code and plan, never by the reason text', async () => {
 		const all = [

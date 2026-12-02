@@ -1,6 +1,7 @@
 // Reading and changing payments for the Categorize screen (docs/screens/categorize.md,
 // docs/SPEC.md sections 5.1, 5.2 and 5.5). Every change is one transaction.
 
+import { suggestRefund, type KnownOriginal } from '#lib/domain/import-plan.ts';
 import { checkSplit, suggestSplit, type PlanPrice } from '#lib/domain/suggestions.ts';
 import { loadDescriptionRoles, loadRules } from './rules.ts';
 import { placeholders, type Sql, type Statement } from './sql.ts';
@@ -271,6 +272,8 @@ export interface ConfirmUndo {
 	lines: PaymentLine[];
 	/** The subscription link this confirmation created, or null when it created none. */
 	createdLink: string | null;
+	dateLocal: string;
+	grossCents: number;
 }
 
 async function assertOpen(sql: Sql, paymentIds: readonly number[]): Promise<void> {
@@ -301,6 +304,39 @@ function setStatus(paymentId: number, status: PaymentStatus): Statement {
 	};
 }
 
+/**
+ * A refund is suggested from the payment it takes back. When that payment is confirmed, or
+ * the confirmation is undone, its refunds that are not confirmed yet get a new suggestion.
+ */
+async function refundStatements(
+	sql: Sql,
+	originals: ReadonlyMap<number, KnownOriginal>
+): Promise<Statement[]> {
+	const ids = [...originals.keys()];
+	if (ids.length === 0) return [];
+	const refunds = await sql.select<{ id: number; gross_cents: number; original_id: number }>(
+		`SELECT payments.id, payments.gross_cents, payments.refund_of_payment_id AS original_id
+		 FROM payments LEFT JOIN months ON months.id = payments.month_id
+		 WHERE payments.refund_of_payment_id IN (${placeholders(ids.length)})
+		   AND payments.status IN ('suggested', 'needs_decision')
+		   AND COALESCE(months.status, 'open') = 'open'`,
+		ids
+	);
+	return refunds.flatMap((refund) => {
+		const original = originals.get(refund.original_id);
+		if (!original) return [];
+		const suggestion = suggestRefund({ grossCents: refund.gross_cents }, original);
+		return [
+			...replaceLines(refund.id, suggestion.status === 'suggested' ? suggestion.lines : []),
+			{
+				sql: `UPDATE payments SET status = ?, suggestion_code = ?, suggestion_reason = ?,
+				        suggested_plan_id = NULL, updated_at = datetime('now') WHERE id = ?`,
+				params: [suggestion.status, suggestion.code, suggestion.reason, refund.id]
+			}
+		];
+	});
+}
+
 function assertAddsUp(grossCents: number, lines: readonly PaymentLine[]): void {
 	const check = checkSplit(grossCents, lines);
 	if (!check.canConfirm) throw new Error(check.message ?? 'Add at least one line.');
@@ -329,6 +365,7 @@ export async function confirmPayments(
 
 	const statements: Statement[] = [];
 	const undo: ConfirmUndo[] = [];
+	const originals = new Map<number, KnownOriginal>();
 	// Two payments of one subscription in the same step create the link only once.
 	const linkedNow = new Set<string>();
 	for (const { paymentId, lines, linkPlanId } of confirmations) {
@@ -351,13 +388,23 @@ export async function confirmPayments(
 				params: [subscription, linkPlanId, payment.donor?.id ?? null, paymentId]
 			});
 		}
+		originals.set(paymentId, {
+			id: paymentId,
+			dateLocal: payment.dateLocal,
+			grossCents: payment.grossCents,
+			confirmed: true,
+			lines
+		});
 		undo.push({
 			paymentId,
 			status: payment.status,
 			lines: payment.lines,
-			createdLink: createsLink ? subscription : null
+			createdLink: createsLink ? subscription : null,
+			dateLocal: payment.dateLocal,
+			grossCents: payment.grossCents
 		});
 	}
+	statements.push(...(await refundStatements(sql, originals)));
 	await sql.transaction(statements);
 	return undo;
 }
@@ -370,7 +417,15 @@ export async function undoConfirm(sql: Sql, undo: readonly ConfirmUndo[]): Promi
 		undo.map((entry) => entry.paymentId)
 	);
 	const statements: Statement[] = [];
+	const originals = new Map<number, KnownOriginal>();
 	for (const entry of undo) {
+		originals.set(entry.paymentId, {
+			id: entry.paymentId,
+			dateLocal: entry.dateLocal,
+			grossCents: entry.grossCents,
+			confirmed: entry.status === 'confirmed',
+			lines: entry.lines
+		});
 		statements.push(
 			...replaceLines(entry.paymentId, entry.lines),
 			setStatus(entry.paymentId, entry.status)
@@ -382,6 +437,7 @@ export async function undoConfirm(sql: Sql, undo: readonly ConfirmUndo[]): Promi
 			});
 		}
 	}
+	statements.push(...(await refundStatements(sql, originals)));
 	await sql.transaction(statements);
 }
 

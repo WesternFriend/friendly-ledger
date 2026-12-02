@@ -124,6 +124,14 @@
 		return from && to ? `${formatDate(from)} to ${formatDate(to)}` : '';
 	}
 
+	function otherCurrency(plan: ImportPlan): number {
+		return plan.payments.filter(({ payment }) => payment.currency !== 'USD').length;
+	}
+
+	function noId(plan: ImportPlan): number {
+		return plan.payments.filter(({ payment }) => payment.transactionId === null).length;
+	}
+
 	function taxYears(plan: ImportPlan): string {
 		const years = [...new Set(plan.payments.map(({ payment }) => payment.taxYear))];
 		years.sort((a, b) => a - b);
@@ -242,6 +250,20 @@
 				go to Needs decision.
 			</p>
 		{/each}
+		{#if otherCurrency(plan) > 0}
+			<p class="notice warn">
+				{otherCurrency(plan) === 1
+					? '1 payment is not in US dollars. It goes to Needs decision.'
+					: `${otherCurrency(plan)} payments are not in US dollars. They go to Needs decision.`}
+			</p>
+		{/if}
+		{#if noId(plan) > 0}
+			<p class="notice warn">
+				{noId(plan) === 1
+					? '1 payment has no PayPal transaction ID. It goes to Needs decision.'
+					: `${noId(plan)} payments have no PayPal transaction ID. They go to Needs decision.`}
+			</p>
+		{/if}
 		{#each plan.unknownNegative as row (row.rowNumber)}
 			<p class="notice warn">
 				Not imported, please check: "{row.description}" (row {row.rowNumber}, {formatCents(

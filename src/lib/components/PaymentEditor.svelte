@@ -237,6 +237,13 @@
 		return `${formatDate(payment.dateLocal)}${time}`;
 	});
 
+	// Only US dollar amounts get a dollar sign.
+	const grossLabel = $derived(
+		payment.currency === 'USD'
+			? formatCents(payment.grossCents)
+			: `${amountText(payment.grossCents)} ${payment.currency}`
+	);
+
 	const looksLikeOrg = $derived(
 		payment.donor !== null &&
 			!payment.donor.typeConfirmed &&
@@ -258,9 +265,7 @@
 		</div>
 		<div class="gross">
 			<p class="amount-big">
-				{payment.currency === 'USD'
-					? formatCents(payment.grossCents)
-					: `${amountText(payment.grossCents)} ${payment.currency}`}
+				{grossLabel}
 			</p>
 			<p class="muted">PayPal fee {formatCents(Math.abs(payment.feeCents))}</p>
 		</div>
@@ -276,7 +281,9 @@
 						type="button"
 						class="button quiet"
 						onclick={() => {
-							open(`https://www.paypal.com/activity/payment/${payment.transactionId ?? ''}`);
+							open(
+								`https://www.paypal.com/activity/payment/${encodeURIComponent(payment.transactionId ?? '')}`
+							);
 						}}
 					>
 						Open in PayPal ↗
@@ -296,7 +303,9 @@
 						type="button"
 						class="button quiet"
 						onclick={() => {
-							open(`https://www.paypal.com/billing/subscriptions/${payment.subscriptionId ?? ''}`);
+							open(
+								`https://www.paypal.com/billing/subscriptions/${encodeURIComponent(payment.subscriptionId ?? '')}`
+							);
 						}}
 					>
 						Open subscription ↗
@@ -383,7 +392,7 @@
 
 	<section aria-labelledby="accounts-heading">
 		<div class="accounts-head">
-			<h3 id="accounts-heading">Accounts for this {formatCents(payment.grossCents)}</h3>
+			<h3 id="accounts-heading">Accounts for this {grossLabel}</h3>
 			{#if sourceLabel}<span class="badge">{sourceLabel}</span>{/if}
 			<span class="badge status">
 				{{
