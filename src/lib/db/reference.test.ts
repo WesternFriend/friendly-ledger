@@ -85,7 +85,7 @@ describe('savePlanShortName', () => {
 	it('seeds a short name for every plan, in plain words', async () => {
 		const list = await loadPriceList(sql, 2026);
 		const patron = list.prices.find((row) => row.planName === 'Patron Subscription - Print');
-		expect(patron?.shortName).toBe('Patron subscription, print');
+		expect(patron?.shortName).toBe('Patron print subscription');
 		expect(list.prices.every((row) => row.shortName.trim() !== '')).toBe(true);
 	});
 

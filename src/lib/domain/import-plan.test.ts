@@ -36,11 +36,11 @@ const ROLES: [string, DescriptionRole][] = [
 	['Reversal of General Account Hold', 'not_money_in']
 ];
 
-/** "Patron Subscription - Print" becomes "Patron subscription, print", as the seed names it. */
+/** "Patron Subscription - Print" becomes "Patron print subscription", as the seed names it. */
 function shortNameOf(planName: string): string {
 	const [plan = '', format = ''] = planName.split(' Subscription - ');
 	if (format === '') return planName;
-	return `${plan} subscription, ${format === 'PDF' ? format : format.toLowerCase()}`;
+	return `${plan} ${format === 'PDF' ? format : format.toLowerCase()} subscription`;
 }
 
 function price(
@@ -376,7 +376,7 @@ describe('refunds (examples section C)', () => {
 	};
 
 	it('C1: a full refund takes back the same account', () => {
-		expect(suggestRefund({ grossCents: -10000, taxYear: 2026 }, original)).toEqual({
+		expect(suggestRefund({ grossCents: -10000, taxYear: 2026 }, original)).toMatchObject({
 			status: 'suggested',
 			code: 'refund',
 			reason: 'Refund of the $100.00 payment on Mar 3, 2026. It takes back the same accounts.',
@@ -418,7 +418,9 @@ describe('refunds (examples section C)', () => {
 
 	it('C5: a refund in another currency needs a decision', () => {
 		const euro: KnownOriginal = { ...original, grossCents: 5000, currency: 'EUR' };
-		expect(suggestRefund({ grossCents: -5000, currency: 'EUR', taxYear: 2026 }, euro)).toEqual({
+		expect(
+			suggestRefund({ grossCents: -5000, currency: 'EUR', taxYear: 2026 }, euro)
+		).toMatchObject({
 			status: 'needs_decision',
 			code: 'refund_other_currency',
 			reason:
@@ -433,7 +435,7 @@ describe('refunds (examples section C)', () => {
 
 	it('C4: a refund of an earlier year needs a decision once that letter was sent', () => {
 		const december: KnownOriginal = { ...original, dateLocal: '2025-12-12', sentLetterYear: 2025 };
-		expect(suggestRefund({ grossCents: -10000, taxYear: 2026 }, december)).toEqual({
+		expect(suggestRefund({ grossCents: -10000, taxYear: 2026 }, december)).toMatchObject({
 			status: 'needs_decision',
 			code: 'refund_letter_sent',
 			reason: 'Refund of a 2025 payment. The 2025 letter was already sent.',

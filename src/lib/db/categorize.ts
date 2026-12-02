@@ -2,6 +2,7 @@
 // docs/SPEC.md sections 5.1, 5.2 and 5.5). Every change is one transaction.
 
 import { suggestRefund, type KnownOriginal } from '#lib/domain/import-plan.ts';
+import { parseReasonParams, reasonText } from '#lib/domain/reasons.ts';
 import {
 	checkSplit,
 	OTHER_CURRENCY_REASON,
@@ -184,7 +185,7 @@ interface PaymentRow {
 	payer_email_raw: string | null;
 	status: PaymentStatus;
 	suggestion_code: string | null;
-	suggestion_reason: string | null;
+	suggestion_params: string | null;
 	suggested_plan_id: number | null;
 	reference_txn_id: string | null;
 	import_batch_id: number | null;
@@ -216,7 +217,7 @@ const PAYMENT_SELECT = `
 	       payments.description_raw, payments.gross_cents, payments.fee_cents, payments.currency,
 	       payments.external_id, payments.payer_name_raw,
 	       payments.payer_email_raw, payments.status, payments.suggestion_code,
-	       payments.suggestion_reason, payments.suggested_plan_id, payments.reference_txn_id,
+	       payments.suggestion_params, payments.suggested_plan_id, payments.reference_txn_id,
 	       payments.import_batch_id, payments.tax_year,
 	       (SELECT COALESCE(SUM(allocations.amount_cents), 0)
 	        FROM payments AS other
@@ -254,7 +255,11 @@ function toDonor(row: PaymentRow): PaymentDonor | null {
 	};
 }
 
-function toView(row: PaymentRow, lines: readonly LineRow[]): PaymentView {
+function toView(
+	row: PaymentRow,
+	lines: readonly LineRow[],
+	shortNames: ReadonlyMap<number, string>
+): PaymentView {
 	const reference = row.reference_txn_id;
 	return {
 		id: row.id,
@@ -274,7 +279,10 @@ function toView(row: PaymentRow, lines: readonly LineRow[]): PaymentView {
 		payerEmail: row.payer_email_raw,
 		status: row.status,
 		suggestionCode: row.suggestion_code,
-		suggestionReason: row.suggestion_reason,
+		suggestionReason:
+			row.suggestion_code === null
+				? null
+				: reasonText(row.suggestion_code, parseReasonParams(row.suggestion_params), shortNames),
 		suggestedPlanId: row.suggested_plan_id,
 		subscriptionId: reference?.startsWith('I-') ? reference : null,
 		linkedPlanId: row.linked_plan_id,
@@ -314,7 +322,12 @@ async function loadViews(
 		 WHERE payment_id IN (${placeholders(rows.length)}) ORDER BY sort_order, id`,
 		rows.map((row) => row.id)
 	);
-	return rows.map((row) => toView(row, lines));
+	// Every plan, active or not: a reason may name a plan that is no longer offered.
+	const plans = await sql.select<{ id: number; short_name: string }>(
+		'SELECT id, short_name FROM plans'
+	);
+	const shortNames = new Map(plans.map((plan) => [plan.id, plan.short_name]));
+	return rows.map((row) => toView(row, lines, shortNames));
 }
 
 /** The payments of one month, PayPal payments and checks, oldest first. */
@@ -401,9 +414,9 @@ async function refundStatements(
 		return [
 			...replaceLines(refund.id, suggestion.status === 'suggested' ? suggestion.lines : []),
 			{
-				sql: `UPDATE payments SET status = ?, suggestion_code = ?, suggestion_reason = ?,
+				sql: `UPDATE payments SET status = ?, suggestion_code = ?, suggestion_params = ?,
 				        suggested_plan_id = NULL, updated_at = datetime('now') WHERE id = ?`,
-				params: [suggestion.status, suggestion.code, suggestion.reason, refund.id]
+				params: [suggestion.status, suggestion.code, JSON.stringify(suggestion.params), refund.id]
 			}
 		];
 	});
@@ -578,12 +591,12 @@ async function resuggestStatements(
 		statements.push(
 			...replaceLines(payment.id, suggestion.status === 'suggested' ? suggestion.lines : []),
 			{
-				sql: `UPDATE payments SET status = ?, suggestion_code = ?, suggestion_reason = ?,
+				sql: `UPDATE payments SET status = ?, suggestion_code = ?, suggestion_params = ?,
 				        suggested_plan_id = ?, updated_at = datetime('now') WHERE id = ?`,
 				params: [
 					suggestion.status,
 					suggestion.code,
-					suggestion.reason,
+					JSON.stringify(suggestion.params),
 					suggestion.planId,
 					payment.id
 				]

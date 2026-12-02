@@ -3,6 +3,7 @@
 // suggestion is never applied without the editor confirming it.
 
 import { formatCents } from './money.ts';
+import { reasonText, type ReasonParams } from './reasons.ts';
 
 /** One row of the price list: what a plan costs between two dates and how that price splits. */
 export interface PlanPrice {
@@ -87,7 +88,9 @@ export interface SuggestedLine {
 export interface Suggestion {
 	status: 'suggested' | 'needs_decision';
 	code: SuggestionCode;
-	/** Shown to the editor in plain words. */
+	/** The values of the reason. Stored with the payment; the sentence is built from them. */
+	params: ReasonParams;
+	/** The reason in plain words, built from the code and the values (reasons.ts). */
 	reason: string;
 	/**
 	 * The plan the suggestion comes from. For "price_match" the subscription is linked to this
@@ -149,10 +152,10 @@ function withOrganizationNote(
 		account !== rules.contributionAccount &&
 		suggestion.lines.some((entry) => entry.accountCode === account);
 	if (!used) return suggestion;
-	return {
+	return reasoned(rules, {
 		...suggestion,
-		reason: `${suggestion.reason} The donor is an organization, so the contribution goes to ${account}.`
-	};
+		params: { ...suggestion.params, organizationAccount: account }
+	});
 }
 
 /** True while the editor has not said what this donor is and the name has a keyword. */
@@ -167,13 +170,13 @@ function looksLikeUnansweredOrganization(
 }
 
 function askAboutOrganization(payment: PaymentToSuggest, rules: SuggestionRules): Suggestion {
-	return {
+	return reasoned(rules, {
 		status: 'needs_decision',
 		code: 'organization',
-		reason: "The payer's name looks like an organization.",
+		params: {},
 		planId: null,
 		lines: [line(rules, rules.organizationAccount, payment.grossCents, 'suggested')]
-	};
+	});
 }
 
 /** The split lines a price list entry gives: the value part first, then the contribution part. */
@@ -203,30 +206,6 @@ function sameSplit(a: PlanPrice, b: PlanPrice): boolean {
 	);
 }
 
-/** "A", "A and B", "A, B and C". */
-function listNames(names: readonly string[]): string {
-	if (names.length <= 1) return names.join('');
-	return `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`;
-}
-
-/** "the Patron subscription, print price" or "the price of A and B". Short names only. */
-function priceOf(prices: readonly PlanPrice[]): string {
-	const names = prices.map((price) => price.shortName);
-	return names.length === 1 ? `the ${names[0] ?? ''} price` : `the price of ${listNames(names)}`;
-}
-
-/** ", which splits 50% subscription and 50% contribution" for a price with both parts. */
-function splitClause(price: PlanPrice): string {
-	const contributionCents = price.priceCents - price.valueCents;
-	if (price.valueCents === 0 || contributionCents === 0) return '';
-	const isWholePercent = (price.valueCents * 100) % price.priceCents === 0;
-	if (!isWholePercent) {
-		return `, which splits ${formatCents(price.valueCents)} subscription and ${formatCents(contributionCents)} contribution`;
-	}
-	const valuePercent = (price.valueCents * 100) / price.priceCents;
-	return `, which splits ${valuePercent}% subscription and ${100 - valuePercent}% contribution`;
-}
-
 /**
  * True when the name contains one of the keywords as a whole word, in any capitals.
  * "Sample Family Foundation" matches "Foundation". "Pat Fundy" does not match "Fund".
@@ -254,93 +233,92 @@ function suggestLinked(
 ): Suggestion {
 	const price = pricesOn(rules, payment.dateLocal).find((entry) => entry.planId === planId);
 	if (!price) {
-		const name = rules.planPrices.find((entry) => entry.planId === planId)?.shortName;
-		return {
+		return reasoned(rules, {
 			status: 'needs_decision',
 			code: 'linked_plan_no_price',
-			reason: name
-				? `The linked plan, ${name}, has no price on this date.`
-				: 'The linked plan has no price on this date.',
+			params: { planIds: [planId] },
 			planId,
 			lines: []
-		};
+		});
 	}
+	const params = { planIds: [planId], priceCents: price.priceCents };
 	if (price.priceCents !== payment.grossCents) {
-		return {
+		return reasoned(rules, {
 			status: 'needs_decision',
 			code: 'linked_plan_amount_differs',
-			reason: `The linked plan, ${price.shortName}, costs ${formatCents(price.priceCents)} on this date, but this payment is ${formatCents(payment.grossCents)}.`,
+			params: { ...params, amountCents: payment.grossCents },
 			planId,
 			lines: []
-		};
+		});
 	}
-	return {
+	return reasoned(rules, {
 		status: 'suggested',
 		code: 'linked_plan',
-		reason: `The PayPal subscription is linked to this plan, and ${formatCents(price.priceCents)} is its price.`,
+		params,
 		planId,
 		lines: linesFromPrice(rules, price, 'plan', payment)
-	};
+	});
 }
 
 /** Step 2: a recurring payment whose subscription ID is not linked yet. */
 function suggestByPrice(payment: PaymentToSuggest, rules: SuggestionRules): Suggestion {
-	const amount = formatCents(payment.grossCents);
+	const amountCents = payment.grossCents;
 	const matches = pricesOn(rules, payment.dateLocal).filter(
-		(price) => price.priceCents === payment.grossCents
+		(price) => price.priceCents === amountCents
 	);
 	const [first] = matches;
 	if (!first) {
-		return {
+		return reasoned(rules, {
 			status: 'needs_decision',
 			code: 'recurring_no_price_match',
-			reason: `Recurring payment of ${amount} matches no plan price.`,
+			params: { amountCents },
 			planId: null,
-			lines: [line(rules, contributionAccountFor(payment, rules), payment.grossCents, 'suggested')]
-		};
+			lines: [line(rules, contributionAccountFor(payment, rules), amountCents, 'suggested')]
+		});
 	}
+	const planIds = matches.map((price) => price.planId);
 	if (!matches.every((price) => sameSplit(price, first))) {
-		return {
+		return reasoned(rules, {
 			status: 'needs_decision',
 			code: 'price_match_plans_differ',
-			reason: `${amount} is ${priceOf(matches)}, which split differently.`,
+			params: { planIds, amountCents },
 			planId: null,
 			lines: []
-		};
+		});
 	}
-	return {
+	return reasoned(rules, {
 		status: 'suggested',
 		code: 'price_match',
-		reason: `${amount} is ${priceOf(matches)}${splitClause(first)}.`,
+		params: { planIds, amountCents, valueCents: first.valueCents },
 		// Two plans at one price give the same split, so the app does not ask which (examples B3).
 		planId: matches.length === 1 ? first.planId : null,
 		lines: linesFromPrice(rules, first, 'suggested', payment)
-	};
+	});
 }
 
 /** Step 3: a one-time payment. A contribution, unless something contradicts it. */
 function suggestOneTime(payment: PaymentToSuggest, rules: SuggestionRules): Suggestion {
-	const amount = formatCents(payment.grossCents);
+	const amountCents = payment.grossCents;
 	const subscriptionPrices = pricesOn(rules, payment.dateLocal).filter(
-		(price) => price.kind === 'subscription' && price.priceCents === payment.grossCents
+		(price) => price.kind === 'subscription' && price.priceCents === amountCents
 	);
 	if (subscriptionPrices.length > 0) {
-		return {
+		return reasoned(rules, {
 			status: 'needs_decision',
 			code: 'one_time_at_subscription_price',
-			reason: `${amount} is ${priceOf(subscriptionPrices)}, but it came as a one-time payment, not a renewal.`,
+			params: { planIds: subscriptionPrices.map((price) => price.planId), amountCents },
 			planId: null,
 			lines: []
-		};
+		});
 	}
 	if (looksLikeUnansweredOrganization(payment, rules)) return askAboutOrganization(payment, rules);
-	return {
+	return reasoned(rules, {
 		status: 'suggested',
 		code: 'one_time',
-		reason: 'One-time payment, no subscription.',
+		params: {},
 		planId: null,
-		lines: [line(rules, contributionAccountFor(payment, rules), payment.grossCents, 'suggested')]
-	};
+		lines: [line(rules, contributionAccountFor(payment, rules), amountCents, 'suggested')]
+	});
 }
 
 /**
@@ -354,10 +332,10 @@ export function splitTotalCents(payment: { currency: string; grossCents: number 
 /** The rules for a payment in US dollars, in the order of SPEC section 5.1. */
 function suggestByRules(payment: PaymentToSuggest, rules: SuggestionRules): Suggestion {
 	if (payment.grossCents <= 0) {
-		return needsDecision('not_money_in', 'This amount is not money in.');
+		return needsDecision('not_money_in');
 	}
 	if (payment.role === 'unknown') {
-		return needsDecision('unknown_description', 'PayPal type not recognized.');
+		return needsDecision('unknown_description');
 	}
 	if (payment.subscriptionId === null) return suggestOneTime(payment, rules);
 	// A recurring payment from a name that looks like an organization waits for the answer too.
@@ -366,11 +344,32 @@ function suggestByRules(payment: PaymentToSuggest, rules: SuggestionRules): Sugg
 	return suggestByPrice(payment, rules);
 }
 
-/** Why a payment in another currency waits in "Needs your decision" and cannot be confirmed. */
-export const OTHER_CURRENCY_REASON = 'Payments in other currencies are not supported yet.';
+export { OTHER_CURRENCY_REASON } from './reasons.ts';
 
-function needsDecision(code: SuggestionCode, reason: string): Suggestion {
-	return { status: 'needs_decision', code, reason, planId: null, lines: [] };
+/** A plan's name on screen, by plan ID, for the reason sentences. */
+function shortNames(rules: SuggestionRules): Map<number, string> {
+	return new Map(rules.planPrices.map((price) => [price.planId, price.shortName]));
+}
+
+/** Adds the reason sentence to a suggestion, from its code and values. */
+function reasoned(rules: SuggestionRules, suggestion: Omit<Suggestion, 'reason'>): Suggestion {
+	return {
+		...suggestion,
+		reason: reasonText(suggestion.code, suggestion.params, shortNames(rules))
+	};
+}
+
+/** A decision that names no plan, so its sentence needs no rules. */
+function needsDecision(code: SuggestionCode): Suggestion {
+	const params = {};
+	return {
+		status: 'needs_decision',
+		code,
+		params,
+		reason: reasonText(code, params, new Map()),
+		planId: null,
+		lines: []
+	};
 }
 
 /**
@@ -379,10 +378,10 @@ function needsDecision(code: SuggestionCode, reason: string): Suggestion {
  */
 export function suggestSplit(payment: PaymentToSuggest, rules: SuggestionRules): Suggestion {
 	if (payment.transactionId === null) {
-		return needsDecision('no_transaction_id', 'No PayPal transaction ID.');
+		return needsDecision('no_transaction_id');
 	}
 	if (payment.currency !== 'USD') {
-		return needsDecision('other_currency', OTHER_CURRENCY_REASON);
+		return needsDecision('other_currency');
 	}
 	return withOrganizationNote(suggestByRules(payment, rules), payment, rules);
 }

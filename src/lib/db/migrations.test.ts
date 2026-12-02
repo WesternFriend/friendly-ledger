@@ -513,12 +513,12 @@ describe('seed: PayPal Description values and organization keywords (SPEC 4.1 an
 		]);
 	});
 
-	it('keeps the reason for a suggestion on the payment', () => {
+	it('keeps the code and the values of a suggestion on the payment', () => {
 		db.exec(
 			`INSERT INTO payments (source, external_id, date_local, time_zone, tax_year, gross_cents,
-			   status, suggestion_code, suggestion_reason, suggested_plan_id)
+			   status, suggestion_code, suggestion_params, suggested_plan_id)
 			 SELECT 'paypal', 'FAKE0000000000009', '2026-11-14', 'America/Los_Angeles', 2026, 9000,
-			   'suggested', 'price_match', 'Matched by price', id
+			   'suggested', 'price_match', '{"amountCents":9000}', id
 			 FROM plans WHERE name = 'Patron Subscription - Print'`
 		);
 		expect(

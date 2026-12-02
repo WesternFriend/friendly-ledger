@@ -61,7 +61,7 @@ export function parseCheckAmount(input: string): number | null {
 export const SPLIT = 'split';
 
 /** Why a check marked "Split" waits on the Categorize screen. Stored with the check. */
-export const SPLIT_REASON = 'This check needs a split. Enter the accounts and amounts.';
+export { SPLIT_REASON } from './reasons.ts';
 
 /** One row as the editor typed it. */
 export interface CheckDraft {

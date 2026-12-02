@@ -41,10 +41,10 @@ const BASE: AnswerInput = {
 	organization: false,
 	accounts: ACCOUNTS,
 	plans: [
-		{ id: 1, shortName: 'Basic subscription, print' },
-		{ id: 2, shortName: 'Patron subscription, print' },
-		{ id: 3, shortName: 'Basic subscription, PDF' },
-		{ id: 4, shortName: 'International subscription, PDF' }
+		{ id: 1, shortName: 'Basic print subscription' },
+		{ id: 2, shortName: 'Patron print subscription' },
+		{ id: 3, shortName: 'Basic PDF subscription' },
+		{ id: 4, shortName: 'International PDF subscription' }
 	],
 	planPrices: [
 		price(1, 4500, 4500),
@@ -62,7 +62,7 @@ describe('answersFor: the answers offered for a payment', () => {
 	it('offers the plan split under its short name, then the three fixed answers', () => {
 		const answers = answersFor(BASE);
 		expect(answers.map((answer) => answer.title)).toEqual([
-			'Patron subscription, print',
+			'Patron print subscription',
 			'A contribution',
 			'A subscription only',
 			'A book purchase'
@@ -75,7 +75,7 @@ describe('answersFor: the answers offered for a payment', () => {
 
 	it('names a plan with no contribution part in place of "A subscription only"', () => {
 		expect(titles({ ...BASE, totalCents: 4500 })).toEqual([
-			'Basic subscription, print',
+			'Basic print subscription',
 			'A contribution',
 			'A book purchase'
 		]);
@@ -93,7 +93,7 @@ describe('answersFor: the answers offered for a payment', () => {
 		const answers = answersFor({ ...BASE, organization: true });
 		expect(answers.map((answer) => answer.title)).toEqual([
 			'A contribution from a meeting or organization',
-			'Patron subscription, print',
+			'Patron print subscription',
 			'A subscription only',
 			'A book purchase'
 		]);
@@ -188,9 +188,9 @@ describe('questionHeading', () => {
 			questionHeading({
 				...suggested,
 				suggestionCode: 'linked_plan',
-				planShortName: 'Patron subscription, print'
+				planShortName: 'Patron print subscription'
 			})
-		).toBe('This looks like a renewal: Patron subscription, print');
+		).toBe('This looks like a renewal: Patron print subscription');
 		expect(questionHeading({ ...suggested, grossCents: 3900, suggestionCode: 'price_match' })).toBe(
 			'This looks like a subscription at $39.00'
 		);

@@ -368,6 +368,28 @@ describe('bulk confirm', () => {
 	});
 });
 
+describe('the reason is built when it is shown (decision D48)', () => {
+	it('stores the code and the values, never the sentence', () => {
+		const stored = sql.all<{ suggestion_code: string; suggestion_params: string }>(
+			"SELECT suggestion_code, suggestion_params FROM payments WHERE suggestion_code = 'price_match' AND gross_cents = 9000 LIMIT 1"
+		)[0];
+		const values: unknown = JSON.parse(stored?.suggestion_params ?? '{}');
+		expect(values).toMatchObject({ amountCents: 9000, valueCents: 4500 });
+		expect(values).toHaveProperty('planIds');
+	});
+
+	it('uses the new short name of a plan at once, with no new import', async () => {
+		const before = october.find((payment) => payment.suggestionCode === 'price_match');
+		if (!before) throw new Error('The fixture has no payment matched by price in October.');
+		expect(before.suggestionReason).toContain('the Patron print subscription price');
+		sql.run(
+			"UPDATE plans SET short_name = 'Patron paper plan' WHERE name = 'Patron Subscription - Print'"
+		);
+		const after = (await listPayments(sql, 2026, 10)).find((payment) => payment.id === before.id);
+		expect(after?.suggestionReason).toContain('the Patron paper plan price');
+	});
+});
+
 describe('other actions', () => {
 	it('"Not income" excludes the payment, and it can be restored', async () => {
 		const payment = find(october, 'FAKE0000000000001');

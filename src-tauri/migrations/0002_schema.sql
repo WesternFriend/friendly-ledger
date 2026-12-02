@@ -216,8 +216,9 @@ CREATE TABLE check_batches (
 -- For a check, date_local is the date written on the check, and tax_year comes from it
 -- unless the editor sets the year herself (tax_year_overridden = 1). The deposit date is
 -- on the check batch.
--- suggestion_code, suggestion_reason and suggested_plan_id record why the app suggested a
--- split or asked for a decision. "Similar payments" share a code, a plan and a description.
+-- suggestion_code, suggestion_params and suggested_plan_id record why the app suggested a
+-- split or asked for a decision. suggestion_params holds the values of the reason as JSON
+-- (plan IDs, amounts, dates). The sentence is built from them when a screen shows it. "Similar payments" share a code, a plan and a description.
 CREATE TABLE payments (
   id INTEGER PRIMARY KEY,
   source TEXT NOT NULL CHECK (source IN ('paypal', 'check')),
@@ -244,7 +245,7 @@ CREATE TABLE payments (
   ),
   tax_year_overridden INTEGER NOT NULL DEFAULT 0 CHECK (tax_year_overridden IN (0, 1)),
   suggestion_code TEXT,
-  suggestion_reason TEXT,
+  suggestion_params TEXT,
   suggested_plan_id INTEGER REFERENCES plans (id),
   import_batch_id INTEGER REFERENCES import_batches (id),
   month_id INTEGER REFERENCES months (id),

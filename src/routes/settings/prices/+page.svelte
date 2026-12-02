@@ -85,6 +85,7 @@
 
 	<section class="card" aria-labelledby="prices-heading">
 		<h2 id="prices-heading">Plans</h2>
+		<p class="muted">Short name: write it so it fits in a sentence, for example: the ___ price.</p>
 		{#each groups as group (group.kind)}
 			{@const rows = list.prices.filter((row) => row.kind === group.kind)}
 			{#if rows.length > 0}

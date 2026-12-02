@@ -31,7 +31,7 @@ Checks are slightly more frequent than PayPal payments (the readership skews old
 
 - One user, a few sessions per month, heavy use in December and January. Assume she forgets details between sessions.
 - Plain language. No accounting jargon without a one-line explanation next to it.
-- **Suggest, never silently decide.** Every automatic classification is a suggestion with a visible reason ("$90.00 is the Patron subscription, print price") until the editor confirms it.
+- **Suggest, never silently decide.** Every automatic classification is a suggestion with a visible reason ("$90.00 is the Patron print subscription price") until the editor confirms it.
 - **Show the consequence.** When splitting a payment, show live how it affects the donor's letter.
 - **Show where each decision came from:** "Suggested", "Linked plan", "You decided", or "Imported from spreadsheet". There are no user-made rules in v1.
 - **The design canvas is a guide** for layout and flow. This spec and `glossary.md` win for behavior and wording. The screens that are built are specified in `docs/screens/`.
@@ -249,7 +249,7 @@ The required sentences are locked in the template editor. Everything else (headi
 
 1. **Linked subscription:** `Reference Txn ID` is an `I-...` ID already linked to a plan. Split by the plan's price list entry. Highest confidence.
    - The price is the plan's price list entry valid on the payment date. Older entries stay in `plan_prices`, so past prices still match.
-   - If the amount differs from that price: "Needs your decision", with the reason "The linked plan, Patron subscription, print, costs $Y on this date, but this payment is $X."
+   - If the amount differs from that price: "Needs your decision", with the reason "The Patron print subscription costs $Y on this date, but this payment is $X."
    - If the plan has no price on that date: "Needs your decision".
 2. **Price match on an unlinked subscription payment:** amount equals a plan price. Suggest that plan's split. On confirm, also link the `I-...` ID to the plan, so renewals match automatically.
    - If two plans share the price and split it the same way, suggest that split and link no plan. If they split it differently: "Needs your decision".
@@ -321,7 +321,7 @@ All money as integer cents. All tables have `created_at`, `updated_at`.
 The schema is in `src-tauri/migrations/0002_schema.sql`, and the seed data (section 10) is in `0003_seed_western_friend.sql`. If this list and the migrations disagree, the migrations are right. Account codes are text (`420.31`), dates are text (`YYYY-MM-DD`).
 
 - `donors`: id, display_name, greeting, type (`person` | `organization`), emails (separate table `donor_emails` for many), optional address fields (all nullable), letter_method (`paper` | `email`), notes, merged_into_id.
-- `payments`: id, source (`paypal` | `check`), external_id (PayPal Transaction ID, unique per source), date_local, time_local, time_zone, tax_year, gross_cents, fee_cents, currency, payer_name_raw, payer_email_raw, description_raw, reference_txn_id, invoice_id, note, check_number, check_batch_id, refund_of_payment_id (a refund points at the original payment), donor_id, status (`needs_decision` | `suggested` | `confirmed` | `excluded`), tax_year_overridden, suggestion_code, suggestion_reason, suggested_plan_id (why the app suggested a split or asked for a decision), import_batch_id, month_id. For a check, date_local is the date written on the check.
+- `payments`: id, source (`paypal` | `check`), external_id (PayPal Transaction ID, unique per source), date_local, time_local, time_zone, tax_year, gross_cents, fee_cents, currency, payer_name_raw, payer_email_raw, description_raw, reference_txn_id, invoice_id, note, check_number, check_batch_id, refund_of_payment_id (a refund points at the original payment), donor_id, status (`needs_decision` | `suggested` | `confirmed` | `excluded`), tax_year_overridden, suggestion_code, suggestion_params, suggested_plan_id (why the app suggested a split or asked for a decision; the params are the values of the reason as JSON, and the sentence is built from them when shown), import_batch_id, month_id. For a check, date_local is the date written on the check.
 - `allocations`: id, payment_id, account_code, class, amount_cents, value_description (for letters), source (`suggested` | `user` | `plan` | `imported`), sort_order. Sum of allocations must equal gross; this is checked in code, not by the database.
 - `accounts`: code, name, kind (`income` | `expense`), letter_role (`contribution` | `contribution_org` | `contribution_matching_org` | `value` | `none`), default_class, active.
 - `classes`: code, name, sort_order, active. The configurable list of classes (`magazine`, `web`, `books`).

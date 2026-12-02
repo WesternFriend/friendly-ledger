@@ -26,7 +26,7 @@ Sections, in order:
 Title: "2026 price list", for this year. A note explains price, value and contribution.
 
 - **Plans**, grouped as Subscriptions, Monthly donations and One-time products: the plan as PayPal names it, its short name, price, value, contribution and a note.
-  - The short name is a text field, and the only value that can be changed here. It is the name of the plan in Categorize (decision D46). A change is saved when she leaves the field, with the message "Saved. The plan is now shown as "Patron, print"." An empty name is refused.
+  - The short name is a text field, and the only value that can be changed here. It is the name of the plan in Categorize (decision D46). A change is saved when she leaves the field, with the message "Saved. The plan is now shown as "Patron print"." An empty name is refused. A hint above the tables says: "Write it so it fits in a sentence, for example: the ___ price."
   - A plan with a value and a contribution: "The letter states the value."
   - A plan that is all contribution: "All of it is a contribution."
   - A plan with no contribution: "No contribution, so no letter."

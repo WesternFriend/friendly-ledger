@@ -3,13 +3,7 @@
 // batch is saved, because the editor chose the account on the row. A check marked "Split"
 // is saved as "needs decision" and gets its split lines on the Categorize screen (D44).
 
-import {
-	donorKey,
-	sameNameMessage,
-	SPLIT,
-	SPLIT_REASON,
-	type CheckEntry
-} from '#lib/domain/checks.ts';
+import { donorKey, sameNameMessage, SPLIT, type CheckEntry } from '#lib/domain/checks.ts';
 import { formatDate } from '#lib/domain/import-plan.ts';
 import { nameOfMonth } from '#lib/domain/home.ts';
 import { placeholders, type Sql, type Statement } from './sql.ts';
@@ -249,10 +243,10 @@ function lineStatements(entry: CheckEntry, paymentId: number, stored?: StoredChe
 		sql: 'DELETE FROM allocations WHERE payment_id = ?',
 		params: [paymentId]
 	};
-	const status = (value: string, code: string | null, reason: string | null): Statement => ({
-		sql: `UPDATE payments SET status = ?, suggestion_code = ?, suggestion_reason = ?,
+	const status = (value: string, code: string | null): Statement => ({
+		sql: `UPDATE payments SET status = ?, suggestion_code = ?, suggestion_params = NULL,
 		        updated_at = datetime('now') WHERE id = ?`,
-		params: [value, code, reason, paymentId]
+		params: [value, code, paymentId]
 	});
 	if (entry.accountCode !== SPLIT) {
 		return [
@@ -261,11 +255,11 @@ function lineStatements(entry: CheckEntry, paymentId: number, stored?: StoredChe
 				sql: ONE_LINE,
 				params: [paymentId, entry.accountCode, entry.accountCode, entry.amountCents]
 			},
-			status('confirmed', null, null)
+			status('confirmed', null)
 		];
 	}
 	const kept = stored && !hasOneAccount(stored) && stored.amountCents === entry.amountCents;
-	return kept ? [] : [clear, status('needs_decision', 'check_split', SPLIT_REASON)];
+	return kept ? [] : [clear, status('needs_decision', 'check_split')];
 }
 
 interface Placement {

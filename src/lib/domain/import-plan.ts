@@ -4,6 +4,7 @@
 
 import { formatCents } from './money.ts';
 import { fallbackKey, type PayPalPayment, type RowOutcome } from './paypal-csv.ts';
+import { reasonText, type ReasonParams } from './reasons.ts';
 import {
 	looksLikeOrganization,
 	suggestSplit,
@@ -266,32 +267,44 @@ class DonorBook {
 	}
 }
 
-function needsDecision(code: RefundCode, reason: string): PlannedSuggestion {
-	return { status: 'needs_decision', code, reason, planId: null, lines: [] };
+function refundSuggestion(
+	status: PlannedSuggestion['status'],
+	code: RefundCode,
+	params: ReasonParams,
+	lines: SuggestedLine[] = []
+): PlannedSuggestion {
+	// The sentence names no plan, so it needs no plan names.
+	return { status, code, params, reason: reasonText(code, params, new Map()), planId: null, lines };
 }
 
 type RefundRow = Pick<PayPalPayment, 'grossCents' | 'taxYear'> & { currency?: string };
+
+/** The payment a refund takes back, as the values of its reason. */
+function originalOf(original: KnownOriginal): ReasonParams {
+	return {
+		originalCents: original.grossCents,
+		originalCurrency: original.currency,
+		originalDate: original.dateLocal
+	};
+}
 
 /** Why a refund cannot take its lines from the original, or null when it can. */
 function refundBlocker(refund: RefundRow, original: KnownOriginal): PlannedSuggestion | null {
 	const sentYear = original.sentLetterYear;
 	if (sentYear !== null && refund.taxYear > sentYear) {
-		return needsDecision(
-			'refund_letter_sent',
-			`Refund of a ${sentYear} payment. The ${sentYear} letter was already sent.`
-		);
+		return refundSuggestion('needs_decision', 'refund_letter_sent', { sentYear });
 	}
-	const what = `Refund of the ${formatAmount(original.grossCents, original.currency)} payment on ${formatDate(original.dateLocal)}.`;
 	const refundCurrency = refund.currency ?? original.currency;
 	if (refundCurrency !== 'USD' || original.currency !== 'USD') {
 		// No real example of such a refund has been seen yet (SPEC section 11, question 19).
-		return needsDecision(
-			'refund_other_currency',
-			`${what} The refund or the payment is not in US dollars, and the app does not work out such a refund yet.`
-		);
+		return refundSuggestion('needs_decision', 'refund_other_currency', originalOf(original));
 	}
 	if (!original.confirmed || original.lines.length === 0) {
-		return needsDecision('refund_original_not_confirmed', `${what} Categorize that payment first.`);
+		return refundSuggestion(
+			'needs_decision',
+			'refund_original_not_confirmed',
+			originalOf(original)
+		);
 	}
 	return null;
 }
@@ -301,19 +314,13 @@ export function suggestRefund(
 	refund: RefundRow,
 	original: KnownOriginal | null
 ): PlannedSuggestion {
-	if (original === null) {
-		return needsDecision('refund_original_missing', 'Refund of a payment that is not in the app.');
-	}
+	if (original === null) return refundSuggestion('needs_decision', 'refund_original_missing', {});
 	const blocker = refundBlocker(refund, original);
 	if (blocker) return blocker;
-	const what = `Refund of the ${formatAmount(original.grossCents, original.currency)} payment on ${formatDate(original.dateLocal)}.`;
 	const isFull = -refund.grossCents === original.grossCents;
 	const [onlyLine] = original.lines;
 	if (!isFull && (original.lines.length > 1 || !onlyLine)) {
-		return needsDecision(
-			'refund_partial_split',
-			'Partial refund of a split payment. Choose which line it reduces.'
-		);
+		return refundSuggestion('needs_decision', 'refund_partial_split', {});
 	}
 	const lines: SuggestedLine[] =
 		isFull || !onlyLine
@@ -323,13 +330,7 @@ export function suggestRefund(
 					source: 'suggested'
 				}))
 			: [{ ...onlyLine, amountCents: refund.grossCents, source: 'suggested' }];
-	return {
-		status: 'suggested',
-		code: 'refund',
-		reason: `${what} It takes back the same accounts.`,
-		planId: null,
-		lines
-	};
+	return refundSuggestion('suggested', 'refund', originalOf(original), lines);
 }
 
 interface Sorted {

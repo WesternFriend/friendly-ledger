@@ -55,24 +55,25 @@ INSERT INTO paypal_descriptions (description, role, confirmed) VALUES
   ('General account hold', 'not_money_in', 0),
   ('Hold on available balance', 'not_money_in', 0);
 
--- Plans, named as in PayPal, each with a short name for the screen. letter_description is what the version 2 letter says the donor
+-- Plans, named as in PayPal, each with a short name for the screen. A short name
+-- must fit in a sentence after "the": "the Patron print subscription price". letter_description is what the version 2 letter says the donor
 -- received, so the letter wording has no plan names in it.
 INSERT INTO plans (name, short_name, kind, letter_description) VALUES
-  ('Basic Subscription - Print', 'Basic subscription, print', 'subscription', 'a one-year print subscription to Western Friend'),
-  ('Basic Subscription - PDF', 'Basic subscription, PDF', 'subscription', 'a one-year PDF subscription to Western Friend'),
-  ('Basic Subscription - Both Print & PDF', 'Basic subscription, print and PDF', 'subscription', 'a one-year print and PDF subscription to Western Friend'),
-  ('Patron Subscription - Print', 'Patron subscription, print', 'subscription', 'a one-year Patron print subscription to Western Friend'),
-  ('Patron Subscription - PDF', 'Patron subscription, PDF', 'subscription', 'a one-year Patron PDF subscription to Western Friend'),
-  ('Patron Subscription - Both Print & PDF', 'Patron subscription, print and PDF', 'subscription', 'a one-year Patron print and PDF subscription to Western Friend'),
-  ('Low-income Subscription - Print', 'Low-income subscription, print', 'subscription', 'a one-year print subscription to Western Friend'),
-  ('Low-income Subscription - PDF', 'Low-income subscription, PDF', 'subscription', 'a one-year PDF subscription to Western Friend'),
-  ('Low-income Sub. - Both Print & PDF', 'Low-income subscription, print and PDF', 'subscription', 'a one-year print and PDF subscription to Western Friend'),
-  ('International Subscription - Print', 'International subscription, print', 'subscription', 'a one-year print subscription to Western Friend'),
-  ('International Subscription - PDF', 'International subscription, PDF', 'subscription', 'a one-year PDF subscription to Western Friend'),
-  ('International Sub. - Both Print & PDF', 'International subscription, print and PDF', 'subscription', 'a one-year print and PDF subscription to Western Friend'),
-  ('Monthly donation ($15)', 'Monthly contribution, $15', 'recurring_donation', NULL),
+  ('Basic Subscription - Print', 'Basic print subscription', 'subscription', 'a one-year print subscription to Western Friend'),
+  ('Basic Subscription - PDF', 'Basic PDF subscription', 'subscription', 'a one-year PDF subscription to Western Friend'),
+  ('Basic Subscription - Both Print & PDF', 'Basic print and PDF subscription', 'subscription', 'a one-year print and PDF subscription to Western Friend'),
+  ('Patron Subscription - Print', 'Patron print subscription', 'subscription', 'a one-year Patron print subscription to Western Friend'),
+  ('Patron Subscription - PDF', 'Patron PDF subscription', 'subscription', 'a one-year Patron PDF subscription to Western Friend'),
+  ('Patron Subscription - Both Print & PDF', 'Patron print and PDF subscription', 'subscription', 'a one-year Patron print and PDF subscription to Western Friend'),
+  ('Low-income Subscription - Print', 'Low-income print subscription', 'subscription', 'a one-year print subscription to Western Friend'),
+  ('Low-income Subscription - PDF', 'Low-income PDF subscription', 'subscription', 'a one-year PDF subscription to Western Friend'),
+  ('Low-income Sub. - Both Print & PDF', 'Low-income print and PDF subscription', 'subscription', 'a one-year print and PDF subscription to Western Friend'),
+  ('International Subscription - Print', 'International print subscription', 'subscription', 'a one-year print subscription to Western Friend'),
+  ('International Subscription - PDF', 'International PDF subscription', 'subscription', 'a one-year PDF subscription to Western Friend'),
+  ('International Sub. - Both Print & PDF', 'International print and PDF subscription', 'subscription', 'a one-year print and PDF subscription to Western Friend'),
+  ('Monthly donation ($15)', 'Monthly $15 contribution', 'recurring_donation', NULL),
   -- Prices are an open question (SPEC section 11, item 7), so this plan has no price rows yet.
-  ('One year of magazine', 'One year of the magazine', 'one_time', NULL);
+  ('One year of magazine', 'One year of magazine', 'one_time', NULL);
 
 -- 2026 price list. Patron is 50% subscription value (400) and 50% contribution (420).
 -- A monthly donation is 100% contribution.

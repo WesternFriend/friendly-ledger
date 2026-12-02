@@ -127,7 +127,7 @@ Expected suggestion:
 | 400 Subscriptions              | magazine | $45.00 | value        |
 | 420 Contributions- Individuals | magazine | $45.00 | contribution |
 
-Reason shown: "$90.00 is the Patron subscription, print price, which splits 50% subscription and 50% contribution." Reasons always use the plan's short name, as the Price list shows it. PayPal's name of the plan is only in "Details". A reason gives the clue and does not repeat the question in the heading.
+Reason shown: "$90.00 is the Patron print subscription price, which splits 50% subscription and 50% contribution." Reasons always use the plan's short name, as the Price list shows it, with "the" before it. PayPal's name of the plan is only in "Details". A reason gives the clue and does not repeat the question in the heading.
 Status: Suggested.
 
 When the editor confirms: status becomes Confirmed, and `I-TEST00000002` is linked to Patron Subscription - Print. "Undo" of that confirm puts the payment back to Suggested and removes the link it created. A link that existed before the confirm stays.
@@ -140,21 +140,21 @@ Expected: the same split, suggested from the linked plan. Reason: "The PayPal su
 ### B3. Price that two products share
 
 Input: subscription payment of $39.00, not linked. Both Basic Subscription - PDF and International Subscription - PDF cost $39.00.
-Expected: 400 Subscriptions $39.00, no contribution. Reason: "$39.00 is the price of Basic subscription, PDF and International subscription, PDF." The result is the same for either product, so the app does not ask which one. It may ask the editor to link the subscription to a plan, but the split does not wait for it.
+Expected: 400 Subscriptions $39.00, no contribution. Reason: "$39.00 is the price of the Basic PDF subscription and the International PDF subscription." The result is the same for either product, so the app does not ask which one. It may ask the editor to link the subscription to a plan, but the split does not wait for it.
 
-If two plans share a price but split it differently, the app cannot choose: status **Needs your decision**, with the reason "$39.00 is the price of A and B, which split differently."
+If two plans share a price but split it differently, the app cannot choose: status **Needs your decision**, with the reason "$39.00 is the price of the A and the B, which split differently."
 
 ### B4. Basic subscription
 
 Input: subscription payment of $45.00.
-Expected: 400 Subscriptions $45.00. No contribution. Reason: "$45.00 is the Basic subscription, print price." This payment never causes a letter.
+Expected: 400 Subscriptions $45.00. No contribution. Reason: "$45.00 is the Basic print subscription price." This payment never causes a letter.
 
 ### B5. Monthly donation plan
 
 Input: subscription payment of $15.00, `I-TEST00000003`, linked to the plan "Monthly donation ($15)" with kind `recurring_donation`.
 Expected: 420 Contributions- Individuals $15.00.
 
-Before it is linked, $15.00 equals the price of the plan "Monthly donation ($15)", so it is suggested as 420 $15.00 with the reason "$15.00 is the Monthly contribution, $15 price." Confirming links the subscription to that plan.
+Before it is linked, $15.00 equals the price of the plan "Monthly donation ($15)", so it is suggested as 420 $15.00 with the reason "$15.00 is the Monthly $15 contribution price." Confirming links the subscription to that plan.
 
 ### B5a. Recurring payment that matches no price
 
@@ -166,9 +166,9 @@ Why: a subscriber still paying a previous year's price would otherwise be sugges
 ### B5b. Linked subscription at a different amount
 
 `I-TEST00000002` is linked to Patron Subscription - Print ($90.00 on the payment date). A payment of $85.00 arrives.
-Expected: status **Needs your decision**. Reason: "The linked plan, Patron subscription, print, costs $90.00 on this date, but this payment is $85.00."
+Expected: status **Needs your decision**. Reason: "The Patron print subscription costs $90.00 on this date, but this payment is $85.00."
 
-If the linked plan has no price list entry on the payment date: **Needs your decision**, with the reason "The linked plan, Patron subscription, print, has no price on this date."
+If the linked plan has no price list entry on the payment date: **Needs your decision**, with the reason "The Patron print subscription has no price on this date."
 
 A payment dated in 2027, after a 2027 price of $96.00 was entered with the 2026 entry ended: $96.00 is suggested from the 2027 entry, and a late 2026-dated payment of $90.00 still matches the 2026 entry.
 
@@ -180,7 +180,7 @@ Expected: 420 Contributions- Individuals $100.00, status Suggested, reason "One-
 ### B7. A donation at a subscription price
 
 Input: one-time payment (no `I-` reference) of $90.00 from a person.
-Expected: status **Needs your decision**, no automatic split. Reason: "$90.00 is the Patron subscription, print price, but it came as a one-time payment, not a renewal." Includes the "Open in PayPal" link.
+Expected: status **Needs your decision**, no automatic split. Reason: "$90.00 is the Patron print subscription price, but it came as a one-time payment, not a renewal." Includes the "Open in PayPal" link.
 
 Why: people sometimes give round amounts like $45 or $90, and a wrong guess changes a tax letter.
 
@@ -201,12 +201,12 @@ When the editor answers "Yes, an organization", the donor is marked and its paym
 
 The donor "Fake Valley Friends Meeting" is marked as an organization.
 
-| Payment                                             | Expected lines                          | Reason ends with                                                   |
-| --------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------ |
-| $90.00, linked to Patron Subscription - Print       | 400 $45.00 + 420.2 $45.00               | "The donor is an organization, so the contribution goes to 420.2." |
-| $15.00, matches the Monthly donation ($15) price    | 420.2 $15.00                            | The same sentence                                                  |
-| $45.00, matches the Basic subscription, print price | 400 $45.00                              | Nothing added: there is no contribution line                       |
-| One-time $90.00 (a subscription price)              | None. **Needs your decision**, as in B7 | Nothing added                                                      |
+| Payment                                            | Expected lines                          | Reason ends with                                                   |
+| -------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------ |
+| $90.00, linked to Patron Subscription - Print      | 400 $45.00 + 420.2 $45.00               | "The donor is an organization, so the contribution goes to 420.2." |
+| $15.00, matches the Monthly donation ($15) price   | 420.2 $15.00                            | The same sentence                                                  |
+| $45.00, matches the Basic print subscription price | 400 $45.00                              | Nothing added: there is no contribution line                       |
+| One-time $90.00 (a subscription price)             | None. **Needs your decision**, as in B7 | Nothing added                                                      |
 
 A recurring payment from a name that looks like an organization, before the editor has answered: **Needs your decision** with "The payer's name looks like an organization.", whatever plan it is linked to. After the answer it gets its plan's split.
 

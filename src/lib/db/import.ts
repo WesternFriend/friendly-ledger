@@ -192,7 +192,7 @@ function paymentStatements(
 			        id, source, external_id, date_local, time_local, time_zone, tax_year, gross_cents,
 			        fee_cents, currency, payer_name_raw, payer_email_raw,
 			        description_raw, reference_txn_id, invoice_id, donor_id, status, suggestion_code,
-			        suggestion_reason, suggested_plan_id, import_batch_id, month_id)
+			        suggestion_params, suggested_plan_id, import_batch_id, month_id)
 			      VALUES (?, 'paypal', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
 			        (SELECT id FROM months WHERE year = ? AND month = ?))`,
 			params: [
@@ -213,7 +213,7 @@ function paymentStatements(
 				donorId,
 				suggestion.status,
 				suggestion.code,
-				suggestion.reason,
+				JSON.stringify(suggestion.params),
 				suggestion.planId,
 				batchId,
 				Number(payment.dateLocal.slice(0, 4)),
