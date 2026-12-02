@@ -4,8 +4,10 @@ import { describe, expect, it } from 'vitest';
 import {
 	checkSplit,
 	queueOrder,
+	sourceLabel,
 	splitChoices,
 	splitTotalCents,
+	statusLabel,
 	usdGrossCents,
 	looksLikeOrganization,
 	suggestSplit,
@@ -633,5 +635,21 @@ describe('queueOrder: the order of the Categorize queue', () => {
 			item(6, 'excluded', null)
 		]);
 		expect(ordered.map((entry) => entry.id)).toEqual([4, 1, 5, 3, 2, 6]);
+	});
+});
+
+describe('labels of the Table view', () => {
+	it('names where the lines came from', () => {
+		expect(sourceLabel([])).toBe('');
+		expect(sourceLabel(['suggested', 'suggested'])).toBe('Suggested');
+		expect(sourceLabel(['plan', 'plan'])).toBe('Linked plan');
+		expect(sourceLabel(['imported'])).toBe('Imported from spreadsheet');
+		expect(sourceLabel(['plan', 'user'])).toBe('You decided');
+		expect(sourceLabel(['plan', 'suggested'])).toBe('Suggested');
+	});
+
+	it('names the status as the filter menu does', () => {
+		expect(statusLabel('needs_decision')).toBe('Needs decision');
+		expect(statusLabel('excluded')).toBe('Not income');
 	});
 });

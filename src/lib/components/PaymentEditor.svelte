@@ -8,6 +8,7 @@
 	import {
 		checkSplit,
 		looksLikeOrganization,
+		sourceLabel as sourceText,
 		splitChoices,
 		splitTotalCents
 	} from '#lib/domain/suggestions.ts';
@@ -110,13 +111,9 @@
 	);
 	const isTodo = $derived(payment.status === 'suggested' || payment.status === 'needs_decision');
 
-	const sourceLabel = $derived.by(() => {
-		if (lines.length === 0) return '';
-		if (edited || lines.some((line) => line.source === 'user')) return 'You decided';
-		if (lines.every((line) => line.source === 'plan')) return 'Linked plan';
-		if (lines.every((line) => line.source === 'imported')) return 'Imported from spreadsheet';
-		return 'Suggested';
-	});
+	const sourceLabel = $derived(
+		lines.length > 0 && edited ? 'You decided' : sourceText(lines.map((line) => line.source))
+	);
 
 	const LETTER_ROLES: Record<string, string> = {
 		contribution: 'Contribution',

@@ -547,3 +547,27 @@ export function queueOrder<
 		)
 		.map((entry) => entry.payment);
 }
+
+/**
+ * Where a payment's lines came from, in the words of the Categorize screen. Any line the
+ * editor typed makes the whole split hers.
+ */
+export function sourceLabel(sources: readonly string[]): string {
+	if (sources.length === 0) return '';
+	if (sources.includes('user')) return 'You decided';
+	if (sources.every((source) => source === 'plan')) return 'Linked plan';
+	if (sources.every((source) => source === 'imported')) return 'Imported from spreadsheet';
+	return 'Suggested';
+}
+
+const STATUS_LABELS: Record<string, string> = {
+	suggested: 'Suggested',
+	needs_decision: 'Needs decision',
+	confirmed: 'Confirmed',
+	excluded: 'Not income'
+};
+
+/** A payment's status in words, as the filter menu names it. */
+export function statusLabel(status: string): string {
+	return STATUS_LABELS[status] ?? status;
+}

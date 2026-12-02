@@ -1,6 +1,6 @@
 # Screen: Categorize payments
 
-Status: approved by the product owner on 2 December 2026, with the changes from the review folded in. Built for the prototype: one at a time and bulk confirm. Not built yet: the Table view.
+Status: approved by the product owner on 2 December 2026, with the changes from the review folded in. Built for the prototype: one at a time, bulk confirm and the Table view.
 
 Sources: the design canvas (layout and flow), `SPEC.md` sections 3, 5.1, 5.2 and 5.5, `examples.md` section B, and `glossary.md`. Where the canvas and the spec disagree, the spec wins. The differences are listed at the end.
 
@@ -127,7 +127,9 @@ After Confirm: the message "Saved." with "Undo", and the next payment is shown. 
 
 ## Table view
 
-One row per payment: date, payer, amount, the split in short ("400 $45.00 + 420 $45.00"), the source label and the status in words. Selecting a row opens it in the one-at-a-time view. Rows that share a suggestion reason can be ticked and confirmed together, with the same list as above.
+One row per payment: date, payer, amount, the split in short ("400 $45.00 + 420 $45.00"), the source label and the status in words. A "View" menu switches between "One at a time" and "Table". The table follows the month and the filter, in the order of the queue. The line above it reads "November 2026 · 12 payments".
+
+The payer's name is a button that opens the payment in the one-at-a-time view. Rows that share a suggestion reason can be ticked and confirmed together: after the first tick, only suggested payments with the same reason can be ticked. "Review the 3 ticked" opens the same list as bulk confirm, and one "Undo" takes the step back. Payments that need a decision cannot be ticked.
 
 ## States
 

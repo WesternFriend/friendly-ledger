@@ -26,7 +26,8 @@
 	import { refreshTodo } from '#lib/todo.svelte.ts';
 	import { formatDate, monthName } from '#lib/domain/import-plan.ts';
 	import { formatCents } from '#lib/domain/money.ts';
-	import { queueOrder, similarKey } from '#lib/domain/suggestions.ts';
+	import { formatAmount } from '#lib/domain/import-plan.ts';
+	import { queueOrder, similarKey, sourceLabel, statusLabel } from '#lib/domain/suggestions.ts';
 
 	// docs/screens/categorize.md: one payment at a time, and bulk confirm for similar payments.
 	type Filter = 'todo' | 'needs_decision' | 'confirmed' | 'excluded' | 'all';
@@ -44,6 +45,9 @@
 	let choices = $state<Choices | null>(null);
 	let monthKey = $state('');
 	let filter = $state<Filter>('todo');
+	let view = $state<'one' | 'table'>('one');
+	/** Payments ticked in the Table view. They always share one suggestion reason. */
+	let ticked = $state<number[]>([]);
 	let payments = $state<PaymentView[]>([]);
 	let currentId = $state<number | null>(null);
 	let busy = $state(false);
@@ -87,6 +91,9 @@
 		const target = months.find((entry) => key(entry) === monthKey);
 		payments = target ? await listPayments(appSql, target.year, target.month) : [];
 		void refreshTodo();
+		ticked = ticked.filter((id) =>
+			payments.some((payment) => payment.id === id && payment.status === 'suggested')
+		);
 		const next = queueOrder(payments.filter((payment) => matches(payment, filter)));
 		const keep = next.find((payment) => payment.id === currentId);
 		currentId = (keep ?? next[Math.min(stayAt, next.length - 1)])?.id ?? null;
@@ -108,7 +115,7 @@
 			busy = false;
 		}
 		await tick();
-		document.querySelector<HTMLElement>('#payment-heading')?.focus();
+		document.querySelector<HTMLElement>('#payment-heading, #table-heading')?.focus();
 	}
 
 	onMount(async () => {
@@ -125,9 +132,41 @@
 		}
 	});
 
+	const positionText = $derived.by(() => {
+		if (view === 'table') return ` · ${plural(queue.length, 'payment', 'payments')}`;
+		return position >= 0 ? ` · ${position + 1} of ${queue.length}` : '';
+	});
+
+	const tickedKey = $derived.by(() => {
+		const first = payments.find((payment) => ticked.includes(payment.id));
+		return first ? similarKey(first) : null;
+	});
+
+	/** Why a row of the table cannot be ticked, or null when it can. */
+	function untickable(payment: PaymentView): string | null {
+		if (readOnly !== null) return 'the month is closed';
+		if (payment.status !== 'suggested') return 'only suggested payments can be confirmed together';
+		if (tickedKey !== null && similarKey(payment) !== tickedKey)
+			return 'it has another reason than the ticked payments';
+		return null;
+	}
+
+	function openRow(payment: PaymentView) {
+		currentId = payment.id;
+		view = 'one';
+		saved = null;
+		similar = [];
+	}
+
+	function reviewTicked() {
+		similar = payments.filter((payment) => ticked.includes(payment.id));
+		openBulk();
+	}
+
 	async function changeView() {
 		saved = null;
 		similar = [];
+		ticked = [];
 		currentId = null;
 		await run(() => Promise.resolve(), 0);
 	}
@@ -185,6 +224,7 @@
 			);
 			saved = { text: `${plural(undo.length, 'payment', 'payments')} confirmed.`, undo };
 			similar = [];
+			ticked = [];
 		});
 	}
 
@@ -230,7 +270,7 @@
 	<a class="button" href={resolve('/import')}>Import</a>
 {:else}
 	<p class="muted">
-		{monthLabel}{position >= 0 ? ` · ${position + 1} of ${queue.length}` : ''}
+		{monthLabel}{positionText}
 	</p>
 
 	<div class="actions bar">
@@ -243,6 +283,13 @@
 						{entry.year} · {entry.todo} to do{entry.closed ? ' · closed' : ''}
 					</option>
 				{/each}
+			</select>
+		</label>
+		<label>
+			View
+			<select bind:value={view} disabled={busy}>
+				<option value="one">One at a time</option>
+				<option value="table">Table</option>
 			</select>
 		</label>
 		<label>
@@ -285,7 +332,73 @@
 		{/if}
 	</div>
 
-	{#if current && choices}
+	{#if view === 'table' && queue.length > 0}
+		<section class="card" aria-labelledby="table-heading">
+			<h2 id="table-heading" tabindex="-1">{monthLabel}</h2>
+			<p class="muted">
+				Choose a payer to open the payment. Tick suggested payments that share a reason to confirm
+				them together.
+			</p>
+			<table class="list">
+				<thead>
+					<tr>
+						<th scope="col">Tick</th>
+						<th scope="col">Date</th>
+						<th scope="col">Payer</th>
+						<th scope="col" class="amount">Amount</th>
+						<th scope="col">Split</th>
+						<th scope="col">Source</th>
+						<th scope="col">Status</th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each queue as payment (payment.id)}
+						{@const blocked = untickable(payment)}
+						{@const who = payment.payerName ?? payment.payerEmail ?? 'No name'}
+						<tr>
+							<td>
+								<input
+									type="checkbox"
+									value={payment.id}
+									bind:group={ticked}
+									disabled={busy || blocked !== null}
+									aria-label="Tick the payment from {who} on {formatDate(
+										payment.dateLocal
+									)}{blocked === null ? '' : `. Not available: ${blocked}`}"
+								/>
+							</td>
+							<td>{formatDate(payment.dateLocal)}</td>
+							<td>
+								<button
+									type="button"
+									class="link"
+									onclick={() => {
+										openRow(payment);
+									}}
+								>
+									{who}
+								</button>
+							</td>
+							<td class="amount">{formatAmount(payment.grossCents, payment.currency)}</td>
+							<td>{splitText(payment)}</td>
+							<td>{sourceLabel(payment.lines.map((line) => line.source))}</td>
+							<td>{statusLabel(payment.status)}</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+			<div class="actions">
+				<button
+					type="button"
+					class="button"
+					disabled={busy || ticked.length === 0}
+					onclick={reviewTicked}
+				>
+					Review the {ticked.length} ticked
+				</button>
+			</div>
+		</section>
+	{:else if current && choices}
 		{#key `${current.id}|${current.status}|${current.donor?.id ?? 0}|${current.suggestionCode ?? ''}`}
 			<PaymentEditor
 				payment={current}
@@ -385,7 +498,14 @@
 	{/if}
 </dialog>
 
-<dialog bind:this={bulkDialog} aria-labelledby="bulk-heading">
+<dialog
+	bind:this={bulkDialog}
+	aria-labelledby="bulk-heading"
+	onclose={() => {
+		// In the Table view the list comes from the ticked rows, so nothing is left to offer.
+		if (view === 'table') similar = [];
+	}}
+>
 	<h2 id="bulk-heading">Confirm similar payments</h2>
 	<p class="muted">Each payment gets the split shown. Untick any you want to look at one by one.</p>
 	<table class="list">
