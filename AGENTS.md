@@ -25,7 +25,7 @@ Key rules:
 - Money is stored as integer cents. No `parseFloat` or `.toFixed()`: use `toCents()` and `formatCents()` from `src/lib/domain/money.ts`.
 - Only `src/lib/db/` imports the SQL plugin. `src/lib/domain/` stays pure: no Svelte, no Tauri, no database.
 - No network calls (`fetch`, `WebSocket` and so on) and no `console` in app code. See `docs/privacy.md`.
-- `npm run lint` enforces the three rules above (`eslint.config.js`). Run lint, check and tests before finishing a change. Fix the code, do not switch a rule off.
+- `npm run lint` enforces the three rules above (`eslint.config.js`). Run lint, check and tests before finishing a change. Fix the code, do not switch a rule off. `mise exec -- hk check --all` runs all of them, with the spelling, prose and secret checks (`hk.pkl`).
 - Tax year is assigned in the payment's own time zone (America/Los_Angeles for PayPal).
 - Migrations are append-only. Never edit a released migration. They become frozen at the first release tag; before that, edit them and run `npm run db:reset` (it deletes only the debug build's `friendly-ledger-dev.db`).
 - Never change the Tauri `identifier` once set.
