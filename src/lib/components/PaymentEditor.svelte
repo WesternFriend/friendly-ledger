@@ -267,10 +267,10 @@
 		}
 	}
 
-	function closeMore(event: FocusEvent) {
-		const wrapper = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
-		const next = event.relatedTarget instanceof Node ? event.relatedTarget : null;
-		if (!wrapper?.contains(next)) moreOpen = false;
+	// A click or a focus anywhere outside the "More" menu closes it.
+	function closeMore(event: Event) {
+		const inside = event.target instanceof Element && event.target.closest('.more') !== null;
+		if (!inside) moreOpen = false;
 	}
 
 	function open(url: string) {
@@ -298,7 +298,7 @@
 	);
 </script>
 
-<svelte:window {onkeydown} />
+<svelte:window {onkeydown} onpointerdown={closeMore} onfocusin={closeMore} />
 
 <article class="card" aria-labelledby="payment-heading">
 	<header>
@@ -571,7 +571,7 @@
 			{isTodo ? 'Skip' : 'Next'}
 		</button>
 		<span class="muted small">⌘↩ confirms</span>
-		<div class="more" onfocusout={closeMore}>
+		<div class="more">
 			<button
 				type="button"
 				class="button quiet"

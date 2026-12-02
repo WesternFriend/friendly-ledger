@@ -178,6 +178,16 @@
 	});
 	const filterLabel = $derived(filters.find((option) => option.value === filter)?.label ?? '');
 
+	// A click or a focus outside the "Filter" panel closes it, and so does Escape.
+	function closeFilter(event: Event) {
+		const inside = event.target instanceof Element && event.target.closest('.filter') !== null;
+		if (!inside) filterOpen = false;
+	}
+
+	function closeFilterOnEscape(event: KeyboardEvent) {
+		if (event.key === 'Escape') filterOpen = false;
+	}
+
 	function goMonth(step: number) {
 		const target = months[monthIndex + step];
 		if (!target) return;
@@ -310,6 +320,12 @@
 			.join(' + ');
 	}
 </script>
+
+<svelte:window
+	onpointerdown={closeFilter}
+	onfocusin={closeFilter}
+	onkeydown={closeFilterOnEscape}
+/>
 
 {#if !loaded}
 	<h1>Categorize payments</h1>
