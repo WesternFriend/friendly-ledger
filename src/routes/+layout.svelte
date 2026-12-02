@@ -6,6 +6,7 @@
 	import '@fontsource/source-serif-4/400-italic.css';
 	import '@fontsource/source-serif-4/600.css';
 	import '#lib/styles/tokens.css';
+	import '#lib/styles/ui.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import { loadAppearance } from '#lib/appearance.svelte.ts';
 	import { onMount } from 'svelte';

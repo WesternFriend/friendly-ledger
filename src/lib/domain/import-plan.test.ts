@@ -165,6 +165,28 @@ describe('duplicates (examples A5, A7)', () => {
 	});
 });
 
+describe('summary for the preview', () => {
+	it('groups the fixture file as the preview shows it', () => {
+		const { summary, payments } = planImport(fixtureRows('paypal-statement.csv'), context());
+		const decisions = summary.needsDecision.reduce((sum, entry) => sum + entry.count, 0);
+		expect(
+			summary.contributionOnly +
+				summary.subscriptionOnly +
+				summary.subscriptionAndContribution +
+				summary.refunds +
+				decisions
+		).toBe(payments.length);
+		expect(summary.subscriptionAndContribution).toBeGreaterThan(0);
+		expect(summary.subscriptionOnly).toBeGreaterThan(0);
+		expect(summary.contributionOnly).toBeGreaterThan(0);
+		expect(summary.needsDecision[0]?.count).toBeGreaterThanOrEqual(
+			summary.needsDecision.at(-1)?.count ?? 0
+		);
+		expect(summary.needsDecision.map((entry) => entry.label)).toContain('No PayPal transaction ID');
+		expect(summary.newSubscriptions).toBeGreaterThan(5);
+	});
+});
+
 describe('A12a: rows in a closed month', () => {
 	const october = [incomeRow({ dateLocal: '2026-10-05' }), incomeRow({ dateLocal: '2026-10-31' })];
 	const november = incomeRow({ dateLocal: '2026-11-01' });

@@ -82,6 +82,74 @@ export interface PlannedPayment {
 	suggestion: PlannedSuggestion;
 }
 
+export interface PlanSummary {
+	contributionOnly: number;
+	subscriptionOnly: number;
+	subscriptionAndContribution: number;
+	/** Refunds with a suggestion. Refunds that need a decision are counted there. */
+	refunds: number;
+	/** Why payments need a decision, most common first. */
+	needsDecision: { code: PlannedSuggestion['code']; label: string; count: number }[];
+	/** Subscription IDs in the file that are not linked to a plan yet. */
+	newSubscriptions: number;
+	possibleMatches: number;
+}
+
+/** A short name for each reason a payment needs a decision, for the preview's list. */
+const DECISION_LABELS: Record<string, string> = {
+	linked_plan_amount_differs: 'Amount differs from the plan price',
+	linked_plan_no_price: 'The plan has no price on that date',
+	price_match_plans_differ: 'Two plans share the price and split it differently',
+	recurring_no_price_match: 'Recurring payment that matches no plan price',
+	one_time_at_subscription_price: 'One-time payment at a subscription price',
+	organization: 'The payer is or looks like an organization',
+	unknown_description: 'PayPal type not recognized',
+	no_transaction_id: 'No PayPal transaction ID',
+	other_currency: 'Not in US dollars',
+	not_money_in: 'Not money in',
+	refund_original_missing: 'Refund of a payment that is not in the app',
+	refund_original_not_confirmed: 'Refund of a payment that is not categorized yet',
+	refund_partial_split: 'Partial refund of a split payment'
+};
+
+function summarize(
+	payments: readonly PlannedPayment[],
+	newDonors: readonly NewDonor[],
+	context: ImportContext
+): PlanSummary {
+	const valueAccounts = new Set(context.rules.planPrices.map((price) => price.valueAccount));
+	const summary: PlanSummary = {
+		contributionOnly: 0,
+		subscriptionOnly: 0,
+		subscriptionAndContribution: 0,
+		refunds: 0,
+		needsDecision: [],
+		newSubscriptions: 0,
+		possibleMatches: newDonors.filter((donor) => donor.possibleMatchRef !== null).length
+	};
+	const reasons = new Map<PlannedSuggestion['code'], number>();
+	const unlinked = new Set<string>();
+	for (const { payment, suggestion } of payments) {
+		const id = payment.subscriptionId;
+		if (id !== null && !context.subscriptionPlans.has(id)) unlinked.add(id);
+		if (suggestion.status === 'needs_decision') {
+			reasons.set(suggestion.code, (reasons.get(suggestion.code) ?? 0) + 1);
+			continue;
+		}
+		const hasValue = suggestion.lines.some((line) => valueAccounts.has(line.accountCode));
+		const hasOther = suggestion.lines.some((line) => !valueAccounts.has(line.accountCode));
+		if (suggestion.code === 'refund') summary.refunds += 1;
+		else if (hasValue && hasOther) summary.subscriptionAndContribution += 1;
+		else if (hasValue) summary.subscriptionOnly += 1;
+		else summary.contributionOnly += 1;
+	}
+	summary.newSubscriptions = unlinked.size;
+	summary.needsDecision = [...reasons]
+		.map(([code, count]) => ({ code, label: DECISION_LABELS[code] ?? code, count }))
+		.sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+	return summary;
+}
+
 export interface ImportPlan {
 	payments: PlannedPayment[];
 	newDonors: NewDonor[];
@@ -93,6 +161,8 @@ export interface ImportPlan {
 	unknownTypes: { description: string; count: number }[];
 	unknownNegative: { rowNumber: number; description: string; grossCents: number }[];
 	unreadable: { rowNumber: number; reason: string }[];
+	/** What the app suggests for the new payments, in the groups the preview shows. */
+	summary: PlanSummary;
 	/** First and last date among the readable rows, or null for an empty file. */
 	dateRange: { from: string; to: string } | null;
 	/** Rows with data, of any kind. */
@@ -317,9 +387,11 @@ export function planImport(rows: readonly RowOutcome[], context: ImportContext):
 	});
 
 	const used = new Set(payments.map((planned) => planned.donorRef));
+	const newDonors = donors.created.filter((donor) => used.has(donor.key));
 	return {
 		payments,
-		newDonors: donors.created.filter((donor) => used.has(donor.key)),
+		newDonors,
+		summary: summarize(payments, newDonors, context),
 		duplicates,
 		closedMonths: countBy(closed)
 			.map(({ description, count }) => ({ month: description, count }))

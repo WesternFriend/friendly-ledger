@@ -8,6 +8,7 @@
 	--font-letter: 'Source Serif 4', Georgia, serif;
 	--radius: 8px;
 	--radius-card: 10px;
+	--backdrop: rgb(0 0 0 / 50%); /* behind a dialog */
 
 	/* Paper: letters and PDF previews are always light, in both themes. */
 	--paper-bg: #ffffff;
