@@ -25,6 +25,18 @@ pub fn run() {
             sql: include_str!("../migrations/0001_init.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 2,
+            description: "schema",
+            sql: include_str!("../migrations/0002_schema.sql"),
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 3,
+            description: "seed_western_friend",
+            sql: include_str!("../migrations/0003_seed_western_friend.sql"),
+            kind: MigrationKind::Up,
+        },
     ];
 
     tauri::Builder::default()
