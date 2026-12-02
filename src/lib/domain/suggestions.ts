@@ -356,3 +356,17 @@ export function checkSplit(
 			: `The lines add up to ${formatCents(totalCents)}, not ${formatCents(grossCents)}`;
 	return { totalCents, remainingCents, canConfirm, message };
 }
+
+/**
+ * Payments with the same key have "the same suggestion reason" and can be confirmed together
+ * (SPEC section 5.1). The key uses stored values, never the reason text: the code, the plan,
+ * and the amount when no single plan applies.
+ */
+export function similarKey(payment: {
+	suggestionCode: string | null;
+	suggestedPlanId: number | null;
+	grossCents: number;
+}): string {
+	const { suggestionCode, suggestedPlanId, grossCents } = payment;
+	return [suggestionCode ?? '', suggestedPlanId ?? `amount:${grossCents}`].join('|');
+}

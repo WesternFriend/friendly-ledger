@@ -1,0 +1,295 @@
+// Runs the Categorize functions against a real SQLite database holding the imported fixture.
+// Expected values come from docs/examples.md section B and docs/screens/categorize.md.
+
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { similarKey } from '#lib/domain/suggestions.ts';
+import {
+	answerDonorType,
+	answerPossibleMatch,
+	confirmPayments,
+	listMonths,
+	listPayments,
+	loadChoices,
+	markNotIncome,
+	markNotRight,
+	restorePayment,
+	undoConfirm,
+	type PaymentView
+} from './categorize.ts';
+import { prepareImport, saveImport } from './import.ts';
+import { createTestSql, type TestSql } from './test-sql.ts';
+
+const FIXTURE = path.resolve(import.meta.dirname, '../../../tests/fixtures/paypal-statement.csv');
+
+let sql: TestSql;
+let october: PaymentView[];
+
+beforeEach(async () => {
+	sql = createTestSql();
+	const prepared = await prepareImport(sql, readFileSync(FIXTURE, 'utf8'));
+	if (!prepared.ok) throw new Error('The fixture was not read.');
+	await saveImport(sql, 'paypal-statement.csv', prepared.plan);
+	october = await listPayments(sql, 2026, 10);
+});
+
+function find(payments: readonly PaymentView[], transactionId: string): PaymentView {
+	const payment = payments.find((entry) => entry.transactionId === transactionId);
+	if (!payment) throw new Error(`No payment ${transactionId}`);
+	return payment;
+}
+
+async function reload(transactionId: string): Promise<PaymentView> {
+	return find(await listPayments(sql, 2026, 10), transactionId);
+}
+
+function count(table: string): number {
+	return sql.all<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table}`)[0]?.n ?? 0;
+}
+
+describe('reading', () => {
+	it('lists the months that have payments, with what is left to do', async () => {
+		const months = await listMonths(sql);
+		expect(months.map((month) => `${month.year}-${month.month}`)).toEqual([
+			'2026-10',
+			'2026-11',
+			'2026-12',
+			'2027-1'
+		]);
+		expect(months[0]).toMatchObject({ closed: false, total: 12, todo: 12 });
+	});
+
+	it('B1: shows a Patron payment with its suggested lines, donor and unlinked subscription', () => {
+		expect(find(october, 'FAKE0000000000001')).toMatchObject({
+			dateLocal: '2026-10-01',
+			grossCents: 9000,
+			feeCents: -228,
+			status: 'suggested',
+			suggestionCode: 'price_match',
+			subscriptionId: 'I-FAKESUB00001',
+			linkedPlanId: null,
+			donor: { displayName: 'Margaret Example', isNew: true, typeConfirmed: false },
+			lines: [
+				{ accountCode: '400', classCode: 'magazine', amountCents: 4500, source: 'suggested' },
+				{ accountCode: '420', classCode: 'magazine', amountCents: 4500, source: 'suggested' }
+			]
+		});
+	});
+
+	it('loads the accounts, classes and plans the editor can choose', async () => {
+		const choices = await loadChoices(sql);
+		expect(choices.accounts.map((account) => account.code)).toContain('420.2');
+		expect(choices.accounts.map((account) => account.code)).not.toContain('620.9');
+		expect(choices.classes.map((entry) => entry.code)).toEqual(['magazine', 'web', 'books']);
+		expect(choices.plans).toHaveLength(14);
+		expect(choices.contributionAccount).toBe('420');
+	});
+});
+
+describe('confirm and undo', () => {
+	it('B1: confirming links the subscription, and undo removes the link it created', async () => {
+		const payment = find(october, 'FAKE0000000000001');
+		const undo = await confirmPayments(sql, [
+			{ paymentId: payment.id, lines: payment.lines, linkPlanId: payment.suggestedPlanId }
+		]);
+		expect(await reload('FAKE0000000000001')).toMatchObject({
+			status: 'confirmed',
+			linkedPlanId: payment.suggestedPlanId,
+			linkedPlanName: 'Patron Subscription - Print'
+		});
+		expect(undo).toMatchObject([{ status: 'suggested', createdLink: 'I-FAKESUB00001' }]);
+
+		await undoConfirm(sql, undo);
+		expect(await reload('FAKE0000000000001')).toMatchObject({
+			status: 'suggested',
+			linkedPlanId: null,
+			lines: payment.lines
+		});
+		expect(count('subscriptions')).toBe(0);
+	});
+
+	it('undo keeps a link that existed before the confirmation', async () => {
+		const payment = find(october, 'FAKE0000000000001');
+		sql.run("INSERT INTO subscriptions (subscription_id, plan_id) VALUES ('I-FAKESUB00001', 4)");
+		const undo = await confirmPayments(sql, [
+			{ paymentId: payment.id, lines: payment.lines, linkPlanId: 4 }
+		]);
+		expect(undo[0]?.createdLink).toBeNull();
+		await undoConfirm(sql, undo);
+		expect(count('subscriptions')).toBe(1);
+	});
+
+	it('B10: refuses lines that do not add up, and changes nothing', async () => {
+		const payment = find(october, 'FAKE0000000000001');
+		await expect(
+			confirmPayments(sql, [
+				{ paymentId: payment.id, lines: payment.lines.slice(0, 1), linkPlanId: null }
+			])
+		).rejects.toThrow('The lines add up to $45.00, not $90.00');
+		expect((await reload('FAKE0000000000001')).status).toBe('suggested');
+	});
+
+	it('saves the editor’s own lines with the source "user"', async () => {
+		const payment = find(october, 'FAKE0000000000001');
+		await confirmPayments(sql, [
+			{
+				paymentId: payment.id,
+				lines: [{ accountCode: '465', classCode: 'books', amountCents: 9000, source: 'user' }],
+				linkPlanId: null
+			}
+		]);
+		expect((await reload('FAKE0000000000001')).lines).toEqual([
+			{ accountCode: '465', classCode: 'books', amountCents: 9000, source: 'user' }
+		]);
+		expect(count('subscriptions')).toBe(0);
+	});
+
+	it('refuses any change in a closed month', async () => {
+		const payment = find(october, 'FAKE0000000000001');
+		sql.run("UPDATE months SET status = 'closed' WHERE year = 2026 AND month = 10");
+		const confirmation = { paymentId: payment.id, lines: payment.lines, linkPlanId: null };
+		await expect(confirmPayments(sql, [confirmation])).rejects.toThrow('closed');
+		await expect(markNotIncome(sql, payment.id)).rejects.toThrow('closed');
+		await expect(markNotRight(sql, payment.id)).rejects.toThrow('closed');
+	});
+});
+
+describe('bulk confirm', () => {
+	it('groups similar payments by code and plan, never by the reason text', async () => {
+		const all = [
+			...october,
+			...(await listPayments(sql, 2026, 11)),
+			...(await listPayments(sql, 2026, 12))
+		];
+		const monthly = all.filter((payment) => payment.subscriptionId === 'I-FAKESUB00003');
+		expect(monthly).toHaveLength(3);
+		expect(new Set(monthly.map((payment) => similarKey(payment))).size).toBe(1);
+
+		// Two shared prices have no single plan, so the amount keeps them apart.
+		expect(
+			similarKey({ suggestionCode: 'price_match', suggestedPlanId: null, grossCents: 3900 })
+		).not.toBe(
+			similarKey({ suggestionCode: 'price_match', suggestedPlanId: null, grossCents: 2000 })
+		);
+		expect(
+			similarKey({ suggestionCode: 'price_match', suggestedPlanId: 4, grossCents: 9000 })
+		).toBe(similarKey({ suggestionCode: 'price_match', suggestedPlanId: 4, grossCents: 9600 }));
+	});
+
+	it('confirms several payments in one step, links once, and undoes them together', async () => {
+		const all = [
+			...october,
+			...(await listPayments(sql, 2026, 11)),
+			...(await listPayments(sql, 2026, 12))
+		];
+		const monthly = all.filter((payment) => payment.subscriptionId === 'I-FAKESUB00003');
+		const undo = await confirmPayments(
+			sql,
+			monthly.map((payment) => ({
+				paymentId: payment.id,
+				lines: payment.lines,
+				linkPlanId: payment.suggestedPlanId
+			}))
+		);
+		expect(count('subscriptions')).toBe(1);
+		expect(undo.map((entry) => entry.createdLink)).toEqual(['I-FAKESUB00003', null, null]);
+
+		await undoConfirm(sql, undo);
+		expect(count('subscriptions')).toBe(0);
+		expect(sql.all("SELECT COUNT(*) AS n FROM payments WHERE status = 'confirmed'")).toEqual([
+			{ n: 0 }
+		]);
+	});
+});
+
+describe('other actions', () => {
+	it('"Not right" clears the lines and asks for a decision', async () => {
+		const payment = find(october, 'FAKE0000000000001');
+		await markNotRight(sql, payment.id);
+		expect(await reload('FAKE0000000000001')).toMatchObject({
+			status: 'needs_decision',
+			lines: []
+		});
+	});
+
+	it('"Not income" excludes the payment, and it can be restored', async () => {
+		const payment = find(october, 'FAKE0000000000001');
+		await markNotIncome(sql, payment.id);
+		expect((await reload('FAKE0000000000001')).status).toBe('excluded');
+		await restorePayment(sql, payment.id);
+		expect((await reload('FAKE0000000000001')).status).toBe('needs_decision');
+	});
+});
+
+describe('donor answers', () => {
+	function organizationPayment(): PaymentView {
+		const payment = october.find((entry) => entry.suggestionCode === 'organization');
+		if (!payment?.donor) throw new Error('The fixture has no organization payment in October.');
+		return payment;
+	}
+
+	it('B8: "Yes, an organization" is kept on the donor and the payment still needs a decision', async () => {
+		const payment = organizationPayment();
+		await answerDonorType(sql, payment.donor?.id ?? 0, 'organization');
+		const after = await reload(payment.transactionId ?? '');
+		expect(after.donor).toMatchObject({ type: 'organization', typeConfirmed: true });
+		expect(after).toMatchObject({
+			status: 'needs_decision',
+			suggestionReason: 'The payer is an organization. Check which account fits.'
+		});
+	});
+
+	it('"No, a person" turns the payment into an ordinary suggestion', async () => {
+		const payment = organizationPayment();
+		await answerDonorType(sql, payment.donor?.id ?? 0, 'person');
+		const after = await reload(payment.transactionId ?? '');
+		expect(after.donor).toMatchObject({ type: 'person', typeConfirmed: true });
+		expect(after).toMatchObject({ status: 'suggested', suggestionCode: 'one_time' });
+		expect(after.lines).toEqual([
+			{
+				accountCode: '420',
+				classCode: 'magazine',
+				amountCents: payment.grossCents,
+				source: 'suggested'
+			}
+		]);
+	});
+
+	it('A12: "Same person" moves the email and payments to the existing donor', async () => {
+		const [match] = sql.all<{ id: number; possible_match_donor_id: number }>(
+			'SELECT id, possible_match_donor_id FROM donors WHERE possible_match_donor_id IS NOT NULL'
+		);
+		if (!match) throw new Error('The fixture has no possible match.');
+		const donors = count('donors');
+		const payments = sql.all<{ n: number }>(
+			'SELECT COUNT(*) AS n FROM payments WHERE donor_id IN (?, ?)',
+			[match.id, match.possible_match_donor_id]
+		)[0]?.n;
+
+		await answerPossibleMatch(sql, match.id, true);
+		expect(count('donors')).toBe(donors - 1);
+		expect(
+			sql.all('SELECT COUNT(*) AS n FROM payments WHERE donor_id = ?', [
+				match.possible_match_donor_id
+			])
+		).toEqual([{ n: payments }]);
+		expect(
+			sql.all('SELECT COUNT(*) AS n FROM donor_emails WHERE donor_id = ?', [
+				match.possible_match_donor_id
+			])
+		).toEqual([{ n: 2 }]);
+	});
+
+	it('A12: "New donor" keeps both donors and stops asking', async () => {
+		const [match] = sql.all<{ id: number }>(
+			'SELECT id FROM donors WHERE possible_match_donor_id IS NOT NULL'
+		);
+		const donors = count('donors');
+		await answerPossibleMatch(sql, match?.id ?? 0, false);
+		expect(count('donors')).toBe(donors);
+		expect(
+			sql.all('SELECT COUNT(*) AS n FROM donors WHERE possible_match_donor_id IS NOT NULL')
+		).toEqual([{ n: 0 }]);
+	});
+});
