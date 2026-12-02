@@ -81,7 +81,8 @@ export interface MonthSummary {
 export interface Choices {
 	accounts: { code: string; name: string; letterRole: string; defaultClass: string | null }[];
 	classes: { code: string; name: string }[];
-	plans: { id: number; name: string; letterDescription: string | null }[];
+	/** `name` is PayPal's name of the plan. `shortName` is the name in headings and answers. */
+	plans: { id: number; name: string; shortName: string; letterDescription: string | null }[];
 	/** The letter paragraph for a payment that is part subscription, part contribution. */
 	subscriptionSentence: string;
 	planPrices: readonly PlanPrice[];
@@ -132,9 +133,12 @@ export async function loadChoices(sql: Sql): Promise<Choices> {
 		sql.select<{ code: string; name: string }>(
 			'SELECT code, name FROM classes WHERE active = 1 ORDER BY sort_order'
 		),
-		sql.select<{ id: number; name: string; letter_description: string | null }>(
-			'SELECT id, name, letter_description FROM plans WHERE active = 1 ORDER BY id'
-		),
+		sql.select<{
+			id: number;
+			name: string;
+			short_name: string;
+			letter_description: string | null;
+		}>('SELECT id, name, short_name, letter_description FROM plans WHERE active = 1 ORDER BY id'),
 		loadRules(sql),
 		sql.select<{ value: string }>(
 			"SELECT value FROM settings WHERE key = 'letter_v2_subscription_sentence'"
@@ -151,6 +155,7 @@ export async function loadChoices(sql: Sql): Promise<Choices> {
 		plans: plans.map((row) => ({
 			id: row.id,
 			name: row.name,
+			shortName: row.short_name,
 			letterDescription: row.letter_description
 		})),
 		subscriptionSentence: templates[0]?.value ?? '',
@@ -514,12 +519,6 @@ export async function undoConfirm(sql: Sql, undo: readonly ConfirmUndo[]): Promi
 	}
 	statements.push(...(await refundStatements(sql, originals)));
 	await sql.transaction(statements);
-}
-
-/** "Not right": clears the lines and asks the editor to decide. */
-export async function markNotRight(sql: Sql, paymentId: number): Promise<void> {
-	await assertOpen(sql, [paymentId]);
-	await sql.transaction([...replaceLines(paymentId, []), setStatus(paymentId, 'needs_decision')]);
 }
 
 /** "Not income": the payment leaves the queue. restorePayment brings it back. */

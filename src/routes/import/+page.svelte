@@ -383,22 +383,22 @@
 		{#each plan.unknownTypes as entry (entry.description)}
 			<p class="notice warn">
 				New PayPal type: "{entry.description}" ({plural(entry.count, 'payment', 'payments')}).
-				{entry.count === 1 ? 'It goes' : 'They go'} to Needs decision.
+				{entry.count === 1 ? 'It goes' : 'They go'} to Needs your decision.
 			</p>
 		{/each}
 		{#if otherCurrency(plan) > 0}
 			<p class="notice warn">
 				{otherCurrency(plan) === 1
-					? '1 payment is not in US dollars. It goes to Needs decision.'
-					: `${otherCurrency(plan)} payments are not in US dollars. They go to Needs decision.`}
+					? '1 payment is not in US dollars. It goes to Needs your decision.'
+					: `${otherCurrency(plan)} payments are not in US dollars. They go to Needs your decision.`}
 				{OTHER_CURRENCY_REASON}
 			</p>
 		{/if}
 		{#if noId(plan) > 0}
 			<p class="notice warn">
 				{noId(plan) === 1
-					? '1 payment has no PayPal transaction ID. It goes to Needs decision.'
-					: `${noId(plan)} payments have no PayPal transaction ID. They go to Needs decision.`}
+					? '1 payment has no PayPal transaction ID. It goes to Needs your decision.'
+					: `${noId(plan)} payments have no PayPal transaction ID. They go to Needs your decision.`}
 			</p>
 		{/if}
 		{#each plan.unknownNegative as row (row.rowNumber)}
@@ -435,7 +435,7 @@
 					</tr>
 					<tr>
 						<th scope="row">
-							Needs decision
+							Needs your decision
 							{#if plan.summary.needsDecision.length > 0}
 								<ul class="reasons">
 									{#each plan.summary.needsDecision as reason (reason.code)}

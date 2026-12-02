@@ -65,7 +65,7 @@ Row messages, shown under the row:
 - "Save batch" when the batch matches. "Save anyway" when it does not: the batch is saved and Home lists it under "Needs your attention".
 - Save stays disabled until the deposit date, the bank statement amount and at least one check are entered, and no row has a message.
 - A check with one account is stored as a confirmed payment with one split line.
-- A check marked "Split…" is stored as Needs decision with the reason "This check needs a split. Enter the accounts and amounts." The editor gives it its split lines on the Categorize screen (decision D44).
+- A check marked "Split…" is stored as Needs your decision with the reason "This check needs a split. Enter the accounts and amounts." The editor gives it its split lines on the Categorize screen (decision D44).
 - The tax year comes from the date on the check. The month comes from the deposit date (decision D41).
 - Saving a batch again changes its checks in place. A split check keeps its lines when its amount did not change. When the amount changed, it needs a decision again.
 - Under the buttons: "A check with one account counts as categorized when you save. Choose "Split…" for a check that is part subscription and part contribution: it then waits in Categorize payments."

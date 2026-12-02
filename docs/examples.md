@@ -56,7 +56,7 @@ Expected: "This file doesn't look like a PayPal statement." The column mapping s
 
 ### A7. Row with no Transaction ID
 
-A row with money in `Gross` but an empty `Transaction ID`: the payment is imported with status **Needs decision** and the reason "No PayPal transaction ID." It is never suggested or confirmed automatically.
+A row with money in `Gross` but an empty `Transaction ID`: the payment is imported with status **Needs your decision** and the reason "No PayPal transaction ID." It is never suggested or confirmed automatically.
 
 Importing the same file again: the row has the same date, time, gross and email as the stored one, so it is skipped as already imported. It does not exist twice.
 
@@ -66,7 +66,7 @@ A file with one `General Withdrawal` row (gross -$1,500.00) and one `Subscriptio
 
 ### A9. Description value the app does not know
 
-- `Mystery Credit`, gross $30.00: stored with status **Needs decision** and the reason "PayPal type not recognized." The preview names `Mystery Credit` as a new value.
+- `Mystery Credit`, gross $30.00: stored with status **Needs your decision** and the reason "PayPal type not recognized." The preview names `Mystery Credit` as a new value.
 - `Mystery Debit`, gross -$10.00: not stored. The preview lists it under "Not imported, please check".
 
 ### A10. Reference Txn ID
@@ -142,7 +142,7 @@ Expected: the same split, suggested from the linked plan. Reason: "Linked subscr
 Input: subscription payment of $39.00, not linked. Both Basic Subscription - PDF and International Subscription - PDF cost $39.00.
 Expected: 400 Subscriptions $39.00, no contribution. Reason: "Matched by price: $39.00 is the price of Basic Subscription - PDF and International Subscription - PDF." The result is the same for either product, so the app does not ask which one. It may ask the editor to link the subscription to a plan, but the split does not wait for it.
 
-If two plans share a price but split it differently, the app cannot choose: status **Needs decision**, with the reason "$39.00 is the price of A and B, and they split differently. Choose the plan."
+If two plans share a price but split it differently, the app cannot choose: status **Needs your decision**, with the reason "$39.00 is the price of A and B, and they split differently. Choose the plan."
 
 ### B4. Basic subscription
 
@@ -159,16 +159,16 @@ Before it is linked, $15.00 equals the price of the plan "Monthly donation ($15)
 ### B5a. Recurring payment that matches no price
 
 Input: subscription payment of $50.00, `I-TEST00000008`, not linked. No plan costs $50.00.
-Expected: status **Needs decision**, no automatic split. Reason: "Recurring payment of $50.00 matches no plan price." First choice offered: 420 Contributions- Individuals $50.00 (a recurring contribution). Confirming it asks which plan to link, or to create one.
+Expected: status **Needs your decision**, no automatic split. Reason: "Recurring payment of $50.00 matches no plan price." First choice offered: 420 Contributions- Individuals $50.00 (a recurring contribution). Confirming it asks which plan to link, or to create one.
 
 Why: a subscriber still paying a previous year's price would otherwise be suggested as a contribution, which puts a wrong amount on a letter.
 
 ### B5b. Linked subscription at a different amount
 
 `I-TEST00000002` is linked to Patron Subscription - Print ($90.00 on the payment date). A payment of $85.00 arrives.
-Expected: status **Needs decision**. Reason: "Amount $85.00 differs from the plan price $90.00 on this date."
+Expected: status **Needs your decision**. Reason: "Amount $85.00 differs from the plan price $90.00 on this date."
 
-If the linked plan has no price list entry on the payment date: **Needs decision**, with the reason "The linked plan Patron Subscription - Print has no price on this date."
+If the linked plan has no price list entry on the payment date: **Needs your decision**, with the reason "The linked plan Patron Subscription - Print has no price on this date."
 
 A payment dated in 2027, after a 2027 price of $96.00 was entered with the 2026 entry ended: $96.00 is suggested from the 2027 entry, and a late 2026-dated payment of $90.00 still matches the 2026 entry.
 
@@ -180,7 +180,7 @@ Expected: 420 Contributions- Individuals $100.00, status Suggested, reason "One-
 ### B7. A donation at a subscription price
 
 Input: one-time payment (no `I-` reference) of $90.00 from a person.
-Expected: status **Needs decision**, no automatic split. Reason: "$90.00 is also the Patron Subscription - Print price. Check whether this is a contribution or a subscription." Includes the "Open in PayPal" link.
+Expected: status **Needs your decision**, no automatic split. Reason: "$90.00 is also the Patron Subscription - Print price. Check whether this is a contribution or a subscription." Includes the "Open in PayPal" link.
 
 Why: people sometimes give round amounts like $45 or $90, and a wrong guess changes a tax letter.
 
@@ -193,7 +193,7 @@ Organizations are decided per line, not per payment. A contribution line from a 
 Input: one-time payment of $500.00 from "Fake Valley Friends Meeting" (donor type `organization`, confirmed by the editor).
 Expected: status **Suggested**, 420.2 Contributions- Quaker Meetings $500.00. Reason: "One-time payment, no subscription. The donor is an organization, so the contribution goes to 420.2."
 
-The first time, before the donor is marked: "Meeting" and "Friends" are organization keywords, so the donor shows "Looks like an organization" and the payment goes to **Needs decision** with the reason "The payer looks like an organization. Check which account fits." The first choice offered is 420.2 $500.00. Keywords match whole words in any capitals: "Sample Family Foundation" matches, "Pat Fundy" and "Chris Trustman" do not.
+The first time, before the donor is marked: "Meeting" and "Friends" are organization keywords, so the donor shows "Looks like an organization" and the payment goes to **Needs your decision** with the reason "The payer looks like an organization. Check which account fits." The first choice offered is 420.2 $500.00. Keywords match whole words in any capitals: "Sample Family Foundation" matches, "Pat Fundy" and "Chris Trustman" do not.
 
 When the editor answers "Yes, an organization", the donor is marked and its payments that are not confirmed yet get the suggestion above. When she answers "No, a person", they are suggested as for any person, and the keywords are not asked again for this donor.
 
@@ -201,14 +201,14 @@ When the editor answers "Yes, an organization", the donor is marked and its paym
 
 The donor "Fake Valley Friends Meeting" is marked as an organization.
 
-| Payment                                              | Expected lines                     | Reason ends with                                                   |
-| ---------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------ |
-| $90.00, linked to Patron Subscription - Print        | 400 $45.00 + 420.2 $45.00          | "The donor is an organization, so the contribution goes to 420.2." |
-| $15.00, matches the Monthly donation ($15) price     | 420.2 $15.00                       | The same sentence                                                  |
-| $45.00, matches the Basic Subscription - Print price | 400 $45.00                         | Nothing added: there is no contribution line                       |
-| One-time $90.00 (a subscription price)               | None. **Needs decision**, as in B7 | Nothing added                                                      |
+| Payment                                              | Expected lines                          | Reason ends with                                                   |
+| ---------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------ |
+| $90.00, linked to Patron Subscription - Print        | 400 $45.00 + 420.2 $45.00               | "The donor is an organization, so the contribution goes to 420.2." |
+| $15.00, matches the Monthly donation ($15) price     | 420.2 $15.00                            | The same sentence                                                  |
+| $45.00, matches the Basic Subscription - Print price | 400 $45.00                              | Nothing added: there is no contribution line                       |
+| One-time $90.00 (a subscription price)               | None. **Needs your decision**, as in B7 | Nothing added                                                      |
 
-A recurring payment from a name that looks like an organization, before the editor has answered: **Needs decision** with "The payer looks like an organization. Check which account fits.", whatever plan it is linked to. After the answer it gets its plan's split.
+A recurring payment from a name that looks like an organization, before the editor has answered: **Needs your decision** with "The payer looks like an organization. Check which account fits.", whatever plan it is linked to. After the answer it gets its plan's split.
 
 ### B9. Book sale
 
@@ -253,16 +253,16 @@ Expected: the refund is stored in May and linked to the original. The donor's co
 ### C4. Refund of an earlier year's payment
 
 Original: $100.00 contribution in December 2025, and the 2025 letter was sent. Refund in January 2026.
-Expected: status **Needs decision**. Reason: "Refund of a 2025 payment. The 2025 letter was already sent." The 2025 letter is not changed.
+Expected: status **Needs your decision**. Reason: "Refund of a 2025 payment. The 2025 letter was already sent." The 2025 letter is not changed.
 
 The rule looks at the letter, not at the year alone: when the 2025 letter was not sent yet, the refund is suggested as in C1.
 
 ### C5. Refund in another currency
 
 Original: a payment of 50.00 EUR on Nov 4, 2026. Refund of -50.00 EUR.
-Expected: status **Needs decision**, no lines. Reason: "Refund of the 50.00 EUR payment on Nov 4, 2026. The refund or the payment is not in US dollars, and the app does not work out such a refund yet." (Outside the MVP: `SPEC.md` section 11, question 19.)
+Expected: status **Needs your decision**, no lines. Reason: "Refund of the 50.00 EUR payment on Nov 4, 2026. The refund or the payment is not in US dollars, and the app does not work out such a refund yet." (Outside the MVP: `SPEC.md` section 11, question 19.)
 
-Partial refunds of a split payment (for example a Patron payment) go to **Needs decision**. The editor decides which line the refund reduces. (Rule to confirm with the editor; refunds are rare.)
+Partial refunds of a split payment (for example a Patron payment) go to **Needs your decision**. The editor decides which line the refund reduces. (Rule to confirm with the editor; refunds are rare.)
 
 ---
 
@@ -286,11 +286,11 @@ Expected: tax year 2026, from the date on the check. The editor can change the y
 ### D4. Patron subscription paid by check
 
 A check of $90.00 from Pat Example, entered in a deposit batch with the account choice "Split…".
-Expected when the batch is saved: the check is stored with status **Needs decision** and no lines. Reason: "This check needs a split. Enter the accounts and amounts." It is listed on the Categorize screen.
+Expected when the batch is saved: the check is stored with status **Needs your decision** and no lines. Reason: "This check needs a split. Enter the accounts and amounts." It is listed on the Categorize screen.
 
 The editor confirms it there with two lines: 400 Subscriptions $45.00 and 420 Contributions- Individuals $45.00. Pat's contribution total goes up by $45.00, not by $90.00.
 
-Saving the deposit batch again with the same amount keeps the two lines. Changing the amount of the check sends it back to **Needs decision** with no lines.
+Saving the deposit batch again with the same amount keeps the two lines. Changing the amount of the check sends it back to **Needs your decision** with no lines.
 
 A check with one account (for example 420 for all of it) is stored as **Confirmed** with one line when the batch is saved.
 

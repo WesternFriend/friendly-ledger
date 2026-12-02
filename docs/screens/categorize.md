@@ -1,6 +1,6 @@
 # Screen: Categorize payments
 
-Status: approved by the product owner on 2 December 2026. On 3 December 2026 she asked for a new layout of the one-at-a-time view, after clicking through the screen: it was too dense, and the question was hard to find. The sections "Layout" and "One at a time" below describe the new layout, which follows the canvas artboard "Categorize v2". **It is proposed and not built yet.** The reasons, the rules, bulk confirm and the Table view are unchanged.
+Status: approved by the product owner on 2 December 2026. On 3 December 2026 she asked for a new layout of the one-at-a-time view, after clicking through the screen: it was too dense, and the question was hard to find. She approved the layout below the same day, and it is built. It follows the canvas artboard "Categorize v2". The reasons, the rules, bulk confirm and the Table view are unchanged.
 
 Sources: the design canvas (layout and flow), `SPEC.md` sections 3, 5.1, 5.2 and 5.5, `examples.md` section B, and `glossary.md`. Where the canvas and the spec disagree, the spec wins. The differences are listed at the end.
 
@@ -79,8 +79,6 @@ A collapsed section at the bottom of the card, under the actions. It holds what 
 - For a subscription payment: "Subscription" with the `I-` ID, then "Linked to Patron Subscription - Print" or "Not linked to a plan yet", and "Open subscription ↗".
 - For a refund: "Refund of the $100.00 payment on Mar 3, 2026".
 - "Source" with the source label: **Suggested**, **Linked plan**, **You decided** or **Imported from spreadsheet**.
-- "Casey's 2026 contribution total with this payment: $295.00." The total counts the donor's other confirmed payments of the tax year, plus the chosen answer.
-- For an answer with both a subscription value and a contribution: "The letter will say:" and the sentence for this payment. The words for what the donor received come from the plan.
 
 A check shows its check number in the header and has no PayPal lines here.
 
@@ -108,7 +106,7 @@ A heading, then the reason as one plain sentence under it. The heading is a ques
 | Payment                                 | Heading                                                          |
 | --------------------------------------- | ---------------------------------------------------------------- |
 | Needs your decision                     | "What was this $90.00 for?"                                      |
-| Suggested, one plan                     | "This looks like a Patron Subscription - Print renewal"          |
+| Suggested, one plan                     | "This looks like a renewal: Patron subscription, print"          |
 | Suggested, a price that two plans share | "This looks like a subscription at $39.00"                       |
 | Suggested, one-time payment             | "This looks like a contribution"                                 |
 | Suggested refund                        | "This looks like a refund of the $100.00 payment on Mar 3, 2026" |
@@ -116,7 +114,9 @@ A heading, then the reason as one plain sentence under it. The heading is a ques
 | Confirmed                               | "You categorized this $90.00"                                    |
 | Not income                              | "This $90.00 is marked as not income"                            |
 
-The heading names a plan exactly as Settings does, and has no full stop.
+The heading has no full stop. Two more statements: "This looks like a contribution from a meeting or organization" for a donor marked as an organization, and "The app has a suggestion for this $90.00" for any other suggestion.
+
+**Plan names.** A plan has two names. The short name ("Patron subscription, print") is in plain words and is used in headings, on cards and in the "Plan" menu. The editor can change it on the Price list. PayPal's name of the plan ("Patron Subscription - Print") stays in the reasons and in "Details", where she matches it against PayPal (decision D46).
 
 The reason, in plain words. The exact texts:
 
@@ -153,25 +153,29 @@ Radio cards under the reason, one below the other. One can be chosen at a time. 
 
 The cards replace the quick-choice buttons and the separate "Effect on the letter" panel.
 
-| Card                                            | Shown when                                                                                | On the letter                                    | Accounts                            |
-| ----------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------ | ----------------------------------- |
-| "Patron Subscription - Print"                   | The amount equals a plan price. One card for each split.                                  | "$45.00 on Casey's letter"                       | 400 $45.00 · 420 $45.00             |
-| "A recurring contribution"                      | A recurring payment that matches no plan price. Listed first.                             | "$50.00 on Casey's letter"                       | 420 $50.00                          |
-| "A contribution"                                | Always                                                                                    | "$90.00 on Casey's letter"                       | 420 $90.00                          |
-| "A contribution from a meeting or organization" | The donor is, or looks like, an organization. Listed first, in place of "A contribution". | "Letters for organizations are not decided yet." | 420.2 $90.00                        |
-| "A subscription only"                           | Always                                                                                    | "Not on a letter"                                | 400 $90.00                          |
-| "A book purchase"                               | Always                                                                                    | "Not on a letter"                                | 465 $90.00                          |
-| "The same accounts, taken back"                 | A refund whose payment is in the app. Listed first.                                       | "-$100.00 on Casey's letter"                     | The payment's lines, negative       |
-| "Something else…"                               | Always, last                                                                              | Empty until she enters lines                     | "Split it across accounts yourself" |
+| Card                                            | Shown when                                                                                  | On the letter                                    | Accounts                            |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------ | ----------------------------------- |
+| "Patron subscription, print"                    | The amount equals a plan price. One card for each split, under the plan's short name.       | "$45.00 on Casey's letter"                       | 400 $45.00 · 420 $45.00             |
+| "A recurring contribution"                      | A recurring payment that matches no plan price. Listed first, in place of "A contribution". | "$50.00 on Casey's letter"                       | 420 $50.00                          |
+| "A contribution"                                | Unless one of the two cards that replace it is shown                                        | "$90.00 on Casey's letter"                       | 420 $90.00                          |
+| "A contribution from a meeting or organization" | The donor is, or looks like, an organization. Listed first, in place of "A contribution".   | "Letters for organizations are not decided yet." | 420.2 $90.00                        |
+| "A subscription only"                           | Always                                                                                      | "Not on a letter"                                | 400 $90.00                          |
+| "A book purchase"                               | Always                                                                                      | "Not on a letter"                                | 465 $90.00                          |
+| "The same accounts, taken back"                 | A refund whose payment is in the app. Listed first.                                         | "-$100.00 on Casey's letter"                     | The payment's lines, negative       |
+| "Something else…"                               | Always, last                                                                                | Empty until she enters lines                     | "Split it across accounts yourself" |
 
 Rules:
 
+- A card is shown only when it applies, and never when a card above it has the same lines. A payment gets at most five cards, then "Something else…".
+- A plan with no contribution part (a Basic subscription at $45.00) gets a card under its short name, in place of "A subscription only". When two such plans share the price, the card stays "A subscription only".
 - The suggested answer is chosen already. Confirm then takes one key.
 - A payment that needs a decision has no answer chosen, and "Confirm" is disabled until she chooses one.
 - The chosen card has a thicker border and a tinted background, as well as the filled radio button.
 - For a donor marked as an organization, the plan cards use 420.2 for the contribution part.
 - The words use the donor's first name and no "her" or "his": the app does not know the donor's pronouns. With no donor: "on the letter".
 - A payment whose lines fit none of the cards (a split she entered earlier, for example) opens with "Something else…" chosen and its lines shown.
+
+Under the cards, one small line for the chosen answer: "Casey's 2026 total with this payment: $45.00." The total counts the contributions of the donor's other confirmed payments of the tax year, plus this answer. It is not shown for an organization or a payment with no donor.
 
 ### Something else
 
@@ -197,11 +201,10 @@ Shown for a subscription ID that is not linked: a "Plan" menu, filled in when th
 - **Skip** (secondary): moves on and leaves the payment as it is.
 - **More** (a small menu):
   - "Previous".
-  - "Not right", for a suggestion: clears the suggested lines and moves the payment to "Needs your decision".
   - "Not income", not for a check: marks the payment as excluded. It leaves the queue and can be restored from the filter.
 - Hint beside the buttons: "⌘↩ confirms".
 
-After Confirm: the next payment is shown, with the message "Saved." and "Undo" above the card. Undo puts the payment back as it was, and removes the subscription link if this confirm created it. When other payments in the month have the same suggestion reason, the message adds: "14 more Patron Subscription - Print renewals in October look the same." with "Review and confirm all 14".
+After Confirm: the next payment is shown, with the message "Saved." and "Undo" above the card. Undo puts the payment back as it was, and removes the subscription link if this confirm created it. When other payments in the month have the same suggestion reason, the message adds: "14 more payments in October look the same." with "Review and confirm all 14". The message stays on the next payment until she acts again.
 
 ### Bulk confirm
 
@@ -215,13 +218,13 @@ The payer's name is a button that opens the payment in the one-at-a-time view. R
 
 ## States
 
-| State                           | What the screen shows                                                                                                                                                                                                                          |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Nothing imported yet            | "No payments yet. Import a PayPal file to start." with a button to Import                                                                                                                                                                      |
-| Everything in the month is done | "October is done: all 84 payments are categorized." Then the next step for the month as the main button, for example "Next: record October's checks". With no step left for the month: a link to the next month that has work, and one to Home |
-| The month is closed             | Payments are read-only: "November is closed. Reopen it from Home to change a payment."                                                                                                                                                         |
-| The payment is in a sent letter | Read-only: "This payment is in a letter that was sent."                                                                                                                                                                                        |
-| A save fails                    | "This could not be saved. Nothing was changed." with the reason. The form keeps what was typed                                                                                                                                                 |
+| State                           | What the screen shows                                                                                                                                                                                                                                                   |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nothing imported yet            | "No payments yet. Import a PayPal file to start." with a button to Import                                                                                                                                                                                               |
+| Everything in the month is done | "October is done: all 84 payments are categorized." Then the next step for the month as the main button, in the words of Home: "Next step: record the October checks". With no step left for the month: a button to the next month that has work. Always a link to Home |
+| The month is closed             | Payments are read-only: "November is closed. Reopen it from Home to change a payment."                                                                                                                                                                                  |
+| The payment is in a sent letter | Read-only: "This payment is in a letter that was sent."                                                                                                                                                                                                                 |
+| A save fails                    | "This could not be saved. Nothing was changed." with the reason. The form keeps what was typed                                                                                                                                                                          |
 
 A confirmed payment in an open month can be opened and changed. Saving keeps it confirmed, with the source label "You decided".
 
@@ -240,11 +243,11 @@ A confirmed payment in an open month can be opened and changed. Saving keeps it 
 The canvas artboard is "Categorize v2".
 
 - The reasons keep the exact wording of `examples.md` section B ("Matched by price…"). The canvas has longer sample sentences.
-- Headings and cards name a plan as Settings does ("Patron Subscription - Print"). The canvas shortens it ("A Patron subscription, print"), which the app cannot do safely for a plan name the editor typed.
+- The canvas heading reads "This looks like a Patron subscription renewal" and its card "A Patron subscription, print". The app puts the plan's short name in as it is, so it says "This looks like a renewal: Patron subscription, print" and "Patron subscription, print". Adding "a" or moving words would go wrong for a name the editor typed.
 - The canvas button "Next payment ›" after a confirm is part of the mockup only. The app moves to the next payment by itself.
-- "Details" holds more than on the canvas: the email, the subscription, the source label, the year's contribution total and the letter sentence.
-- Added, not on the canvas: the possible-match and organization questions, "Not right", refunds, checks, the read-only states.
-- "Over $75 with a subscription…": the app adds the letter sentence for any amount (decision D24), so the text does not mention $75.
+- "Details" holds more than on the canvas: the email, the subscription and the source label.
+- Under the chosen answer the app adds one line that the canvas does not have: the donor's total for the year.
+- Added, not on the canvas: the possible-match and organization questions, refunds, checks, the read-only states.
 - The canvas uses a real-looking name in its sample. The app's fixtures use the fake rows in `tests/fixtures/`.
 
 ## Decided in the review
@@ -253,3 +256,4 @@ The canvas artboard is "Categorize v2".
 2. "Possible match" does not block Confirm. The donor shows as "New donor" on Home under "Possible duplicate donors".
 3. A refund is confirmed like any payment. It is suggested with the original's accounts as negative lines.
 4. The Table view comes after the one-at-a-time view and bulk confirm.
+5. 3 December 2026: "Not right" is removed, because choosing another answer does the same. The letter sentence is not on this screen: it belongs to the letter preview (decision D47).

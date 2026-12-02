@@ -36,7 +36,7 @@ Consequence: the CSV has subscription IDs (`I-...`), not plan IDs. The editor li
 Status: Active.
 
 **D7. 2026-12-02. Suggest, never decide silently.**
-Why: a wrong automatic choice puts a wrong amount on a tax letter. Every suggestion shows its reason, and the editor confirms. Ambiguous cases (a one-time payment at a subscription price, a payment from a name that looks like an organization, before the editor has answered) go to "Needs decision".
+Why: a wrong automatic choice puts a wrong amount on a tax letter. Every suggestion shows its reason, and the editor confirms. Ambiguous cases (a one-time payment at a subscription price, a payment from a name that looks like an organization, before the editor has answered) go to "Needs your decision".
 Status: Active.
 
 **D8. 2026-12-02. Patron subscriptions are 50% subscription value and 50% contribution.**
@@ -109,8 +109,8 @@ Status: Active.
 Why: the disclosure is required above $75 and harmless below it. One rule is simpler and stays correct if prices change (Patron PDF is $78).
 Status: Active, pending accountant review (D13).
 
-**D25. 2026-12-02. A recurring payment that matches no plan price goes to "Needs decision".**
-Why: a subscriber still paying an old price would otherwise be suggested as a contribution, which puts a wrong amount on a letter (D7). It happens once per subscriber, because confirming links the subscription. A linked subscription whose amount differs from the price on the payment date also goes to "Needs decision".
+**D25. 2026-12-02. A recurring payment that matches no plan price goes to "Needs your decision".**
+Why: a subscriber still paying an old price would otherwise be suggested as a contribution, which puts a wrong amount on a letter (D7). It happens once per subscriber, because confirming links the subscription. A linked subscription whose amount differs from the price on the payment date also goes to "Needs your decision".
 Status: Active.
 
 **D26. 2026-12-02. No stored rules in v1. "Apply to similar" is a bulk confirm.**
@@ -150,7 +150,7 @@ Why: the import plan, the suggestion rules and the queue order are pure function
 Status: Active.
 
 **D35. 2026-12-02. The editor's answer "a person" or "an organization" is kept on the donor, and the keywords are not asked again.**
-Why: a person whose name holds a keyword ("Jo Church") would otherwise go to Needs decision on every payment. `SPEC.md` 5.5 says the editor confirms once.
+Why: a person whose name holds a keyword ("Jo Church") would otherwise go to Needs your decision on every payment. `SPEC.md` 5.5 says the editor confirms once.
 Status: Active.
 
 **D36. 2026-12-02. A payment in another currency is categorized in US dollars.**
@@ -158,7 +158,7 @@ Why: the books and the letters are in US dollars. The split lines added up to th
 Status: **Replaced** by D40.
 
 **D37. 2026-12-02. Organizations are decided per line, not per payment.**
-Why: a meeting that pays a Patron subscription buys a subscription (400) and makes a contribution (420.2). Sending the whole payment to "Needs decision" hid that. A donor marked as an organization gets 420.2 in place of 420 on every contribution line, and the reason says so. A name that only looks like an organization still waits for the editor's answer, once.
+Why: a meeting that pays a Patron subscription buys a subscription (400) and makes a contribution (420.2). Sending the whole payment to "Needs your decision" hid that. A donor marked as an organization gets 420.2 in place of 420 on every contribution line, and the reason says so. A name that only looks like an organization still waits for the editor's answer, once.
 Status: Active. Replaces the organization part of the earlier rule in `SPEC.md` 5.1 step 3.
 
 **D38. 2026-12-02. "Change" on the donor line moves one payment, not the email.**
@@ -166,7 +166,7 @@ Why: the screen spec names the action but not what it does. Moving one payment i
 Status: Active for the prototype. To confirm with the product owner: should "Change" also offer to move the email, and should a donor left with no payments be removed? Merging two donors belongs to the Donors screen.
 
 **D40. 2026-12-02. Payments in other currencies are not supported.**
-Why: the editor says everything is in US dollars, so conversion code would never run and would still have to be kept working. A payment in another currency goes to Needs decision with the reason "Payments in other currencies are not supported yet." and cannot be confirmed, so a rare surprise cannot produce wrong numbers. Replaces D36.
+Why: the editor says everything is in US dollars, so conversion code would never run and would still have to be kept working. A payment in another currency goes to Needs your decision with the reason "Payments in other currencies are not supported yet." and cannot be confirmed, so a rare surprise cannot produce wrong numbers. Replaces D36.
 Status: Active.
 
 **D41. 2026-12-03. A check belongs to the month of its deposit, and to the tax year of the date written on it.**
@@ -181,10 +181,18 @@ Status: Active for the prototype. To confirm with the editor.
 Why: the account starts empty and the editor chooses it on every row, so nothing is applied silently. The Categorize screen is built around PayPal details. Showing checks there needs design work that the prototype does not need.
 Status: **Replaced** by D44.
 
-**D44. 2026-12-03. A check with one account is confirmed when its batch is saved. A check marked "Split…" is saved as Needs decision and gets its split lines on the Categorize screen, which lists checks too.**
+**D44. 2026-12-03. A check with one account is confirmed when its batch is saved. A check marked "Split…" is saved as Needs your decision and gets its split lines on the Categorize screen, which lists checks too.**
 Why: a Patron subscription paid by check needs 400 $45.00 and 420 $45.00, and checks are the larger group. With one account for the whole check, the letter would overstate the contribution. The split editor already exists on the Categorize screen, so the check is sent there. The account still starts empty on every row, so nothing is applied silently. Replaces D43.
 Status: Active.
 
 **D45. 2026-12-03. When the name on a check matches more than one donor, the editor chooses. The app never picks one.**
 Why: a check has no email, so the name is all there is. Picking the older donor could put one person's check on another person's letter. The row shows each donor with a hint and offers "New donor" (example D5).
+Status: Active.
+
+**D46. 2026-12-03. A plan has a short name for the screen, beside PayPal's name.**
+Why: PayPal's name ("Patron Subscription - Print") reads awkwardly in a heading. The short name ("Patron subscription, print") is seeded for each plan and the editor can change it on the Price list. Headings, answer cards and the "Plan" menu use it. Reasons and "Details" keep PayPal's name, because that is what she matches against PayPal.
+Status: Active.
+
+**D47. 2026-12-03. The one-at-a-time Categorize view is a question with answers.**
+Why: in the click-through the first layout was too dense, and the question was hard to find. Now a heading asks the question, radio cards give the answers in plain words with their effect on the letter, and the split editor appears only under "Something else…". Rarely used facts are under "Details". "Not right" is removed, because choosing another answer does the same. The letter sentence is left to the letter preview. The label on screen is "Needs your decision"; the code name stays `needs_decision`.
 Status: Active.

@@ -59,7 +59,7 @@ The role of each Description value is data, in the `paypal_descriptions` table: 
 - `income`: stored as a payment and given a suggestion.
 - `refund`: stored as its own payment in its own month, linked to the original.
 - `not_money_in`: counted in the preview, never stored.
-- Unknown value, positive amount: stored as Needs decision, "PayPal type not recognized." (example A9).
+- Unknown value, positive amount: stored as Needs your decision, "PayPal type not recognized." (example A9).
 - Unknown value, negative amount: not stored, listed as "Not imported, please check".
 
 Only "Subscription Payment" has been seen in the editor's file. PayPal does not document a statement's Description values, so the other seeded values are guesses with `confirmed = 0`. Do not treat them as facts, and do not hard-code a Description value in code.
@@ -71,8 +71,8 @@ Only "Subscription Payment" has been seen in the editor's file. PayPal does not 
 
 ## Special rows
 
-- **No Transaction ID:** imported as Needs decision with "No PayPal transaction ID." On a second import, the same date, time, gross and email count as the same row (example A7).
-- **Other currency:** the payment goes to Needs decision with the reason "Payments in other currencies are not supported yet." and cannot be confirmed. Its conversion rows are not money in and are not stored.
+- **No Transaction ID:** imported as Needs your decision with "No PayPal transaction ID." On a second import, the same date, time, gross and email count as the same row (example A7).
+- **Other currency:** the payment goes to Needs your decision with the reason "Payments in other currencies are not supported yet." and cannot be confirmed. Its conversion rows are not money in and are not stored.
 - **Closed month:** rows dated in a closed month are not imported (example A12a).
 - **Duplicates:** the Transaction ID decides. Importing the same file twice adds nothing (example A5).
 

@@ -1,12 +1,35 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { loadPriceList, type PriceList, type PriceRow } from '#lib/db/reference.ts';
+	import {
+		loadPriceList,
+		savePlanShortName,
+		type PriceList,
+		type PriceRow
+	} from '#lib/db/reference.ts';
 	import { appSql } from '#lib/db/sql.ts';
 	import { formatCents } from '#lib/domain/money.ts';
 
 	let list = $state.raw<PriceList | null>(null);
 	let failed = $state(false);
+	/** What the last change of a short name did, for the message under the table. */
+	let saved = $state<{ ok: boolean; text: string } | null>(null);
+
+	async function saveShortName(row: PriceRow, field: HTMLInputElement) {
+		const name = field.value.trim();
+		if (name === row.shortName) return;
+		try {
+			await savePlanShortName(appSql, row.planId, name);
+			list = await loadPriceList(appSql, list?.year ?? new Date().getFullYear());
+			saved = { ok: true, text: `Saved. The plan is now shown as "${name}".` };
+		} catch {
+			field.value = row.shortName;
+			saved = {
+				ok: false,
+				text: 'The short name could not be saved. It cannot be empty. Nothing was changed.'
+			};
+		}
+	}
 
 	const groups = [
 		{ kind: 'subscription', title: 'Subscriptions' },
@@ -55,7 +78,10 @@
 		is worth. When someone pays more than the value, the rest is a contribution they can deduct. A Patron
 		subscription works this way: it is a Basic subscription plus a contribution.
 	</p>
-	<p class="muted">You can read the prices here. Changing them in the app comes later.</p>
+	<p class="muted">
+		You can change the short name of a plan: it is the name the app shows in Categorize. The prices
+		can only be read here. Changing them in the app comes later.
+	</p>
 
 	<section class="card" aria-labelledby="prices-heading">
 		<h2 id="prices-heading">Plans</h2>
@@ -67,6 +93,7 @@
 					<thead>
 						<tr>
 							<th scope="col">Plan, as PayPal names it</th>
+							<th scope="col">Short name</th>
 							<th scope="col" class="amount">Price</th>
 							<th scope="col" class="amount">Value</th>
 							<th scope="col" class="amount">Contribution</th>
@@ -77,6 +104,17 @@
 						{#each rows as row (row.planName)}
 							<tr>
 								<td>{row.planName}</td>
+								<td>
+									<input
+										type="text"
+										class="short"
+										aria-label="Short name of {row.planName}"
+										value={row.shortName}
+										onchange={(event) => {
+											void saveShortName(row, event.currentTarget);
+										}}
+									/>
+								</td>
 								{#if row.priceCents === null}
 									<td colspan="4" class="muted">No price for {list.year} yet.</td>
 								{:else}
@@ -91,6 +129,9 @@
 				</table>
 			{/if}
 		{/each}
+		<div role="status">
+			{#if saved}<p class={['notice', saved.ok ? 'ok' : 'error']}>{saved.text}</p>{/if}
+		</div>
 	</section>
 
 	<section class="card" aria-labelledby="group-heading">
@@ -130,6 +171,11 @@
 {/if}
 
 <style>
+	.short {
+		width: 100%;
+		min-width: 220px;
+	}
+
 	.crumb {
 		margin: 0 0 6px;
 		font-size: 13px;

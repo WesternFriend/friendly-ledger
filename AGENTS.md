@@ -33,4 +33,4 @@ Key rules:
 - Dark mode is the default theme. Use the color tokens from `SCAFFOLD.md` step 9, never hard-coded colors. Letters and PDFs are always light.
 - UI copy is plain language with short, direct sentences. Avoid accounting jargon without a short explanation.
 - When something in `SPEC.md` is listed as an open question, keep it configurable instead of guessing.
-- MVP boundary: a case the main flow does not need goes to "Needs decision" with a plain reason, and the editor handles it by hand. No automation, special logic or new examples for it (other currencies, unusual refunds, group orders, unusual PayPal types). The refund code is frozen. Ask the human before starting work that is not in the build order. See "MVP boundary" in `SPEC.md`.
+- MVP boundary: a case the main flow does not need goes to "Needs your decision" with a plain reason, and the editor handles it by hand. No automation, special logic or new examples for it (other currencies, unusual refunds, group orders, unusual PayPal types). The refund code is frozen. Ask the human before starting work that is not in the build order. See "MVP boundary" in `SPEC.md`.

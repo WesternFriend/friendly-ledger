@@ -98,7 +98,7 @@ export interface Suggestion {
 	lines: SuggestedLine[];
 }
 
-function isValidOn(price: PlanPrice, date: string): boolean {
+export function isValidOn(price: PlanPrice, date: string): boolean {
 	return price.validFrom <= date && (price.validTo === null || date <= price.validTo);
 }
 
@@ -363,7 +363,7 @@ function suggestByRules(payment: PaymentToSuggest, rules: SuggestionRules): Sugg
 	return suggestByPrice(payment, rules);
 }
 
-/** Why a payment in another currency waits in "Needs decision" and cannot be confirmed. */
+/** Why a payment in another currency waits in "Needs your decision" and cannot be confirmed. */
 export const OTHER_CURRENCY_REASON = 'Payments in other currencies are not supported yet.';
 
 function needsDecision(code: SuggestionCode, reason: string): Suggestion {
@@ -424,6 +424,7 @@ export function similarKey(payment: {
 }
 
 export interface SplitChoice {
+	planId: number;
 	planName: string;
 	valueAccount: string;
 	valueCents: number;
@@ -451,6 +452,7 @@ export function splitChoices(
 		const key = `${valueAccount}|${valueCents}|${contributionAccount}`;
 		if (choices.has(key)) continue;
 		choices.set(key, {
+			planId: price.planId,
 			planName: price.planName,
 			valueAccount,
 			valueCents,
@@ -507,7 +509,7 @@ export function sourceLabel(sources: readonly string[]): string {
 
 const STATUS_LABELS: Record<string, string> = {
 	suggested: 'Suggested',
-	needs_decision: 'Needs decision',
+	needs_decision: 'Needs your decision',
 	confirmed: 'Confirmed',
 	excluded: 'Not income'
 };

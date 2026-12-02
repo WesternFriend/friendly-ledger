@@ -567,6 +567,7 @@ describe('splitChoices: the quick choices for an amount that equals a plan price
 	it('offers the Patron split for $90.00', () => {
 		expect(splitChoices(PRICES_2026, '2026-10-02', 9000)).toEqual([
 			{
+				planId: expect.any(Number) as number,
 				planName: 'Patron Subscription - Print',
 				valueAccount: '400',
 				valueCents: 4500,
@@ -621,7 +622,7 @@ describe('labels of the Table view', () => {
 	});
 
 	it('names the status as the filter menu does', () => {
-		expect(statusLabel('needs_decision')).toBe('Needs decision');
+		expect(statusLabel('needs_decision')).toBe('Needs your decision');
 		expect(statusLabel('excluded')).toBe('Not income');
 	});
 });

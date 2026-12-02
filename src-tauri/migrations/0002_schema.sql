@@ -117,6 +117,8 @@ CREATE TABLE plans (
   id INTEGER PRIMARY KEY,
   paypal_plan_id TEXT UNIQUE,
   name TEXT NOT NULL UNIQUE,
+  -- The name on screen, in plain words. `name` is PayPal's name, kept for matching.
+  short_name TEXT NOT NULL CHECK (trim(short_name) <> ''),
   kind TEXT NOT NULL CHECK (kind IN ('subscription', 'recurring_donation', 'one_time')),
   letter_description TEXT,
   active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),

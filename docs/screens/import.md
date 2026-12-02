@@ -48,11 +48,11 @@ Notices, shown only when they apply:
 
 | When                                                          | Text                                                                                                                                            |
 | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| A Description value is not in the app's list, positive amount | "New PayPal type: "Mystery Credit" (1 payment). These go to Needs decision. You can say what the type means in Settings."                       |
+| A Description value is not in the app's list, positive amount | "New PayPal type: "Mystery Credit" (1 payment). These go to Needs your decision. You can say what the type means in Settings."                  |
 | A Description value is not in the app's list, negative amount | "Not imported, please check: "Mystery Debit" (1 row, -$10.00)."                                                                                 |
 | Rows dated in a closed month                                  | "3 payments are in October, which is closed. Reopen October to import them." These rows are not imported and not counted as new (example A12a). |
-| A row is not in USD                                           | "1 payment is not in US dollars. It goes to Needs decision. Payments in other currencies are not supported yet."                                |
-| A row has no Transaction ID                                   | "1 payment has no PayPal transaction ID. It goes to Needs decision."                                                                            |
+| A row is not in USD                                           | "1 payment is not in US dollars. It goes to Needs your decision. Payments in other currencies are not supported yet."                           |
+| A row has no Transaction ID                                   | "1 payment has no PayPal transaction ID. It goes to Needs your decision."                                                                       |
 | A Transaction ID that Excel turned into a number              | "1 row was not imported: This ID looks changed by Excel. Import the original file from PayPal."                                                 |
 | A row cannot be read (bad date or amount)                     | "2 rows could not be read", with the row numbers and the reason. Import stays possible for the other rows.                                      |
 | The seeded Description values are still unconfirmed           | No notice. This is a setting, not a problem with the file.                                                                                      |
@@ -65,7 +65,7 @@ Notices, shown only when they apply:
 | Subscription only             | A subscription with no contribution part (Basic, Low-income, International)                      |
 | Subscription and contribution | Patron subscriptions, split from the price list                                                  |
 | Refunds                       | Linked to the original payment when it is found                                                  |
-| Needs decision                | No safe suggestion. The most common reasons are listed with counts                               |
+| Needs your decision           | No safe suggestion. The most common reasons are listed with counts                               |
 | New subscriptions             | Subscription IDs not linked to a plan yet. "You look each one up in PayPal once."                |
 | New donors                    | Payers the app has not seen before, and "Possible match" cases                                   |
 

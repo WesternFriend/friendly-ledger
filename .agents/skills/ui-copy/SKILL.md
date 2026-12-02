@@ -17,7 +17,7 @@ The reader is an editor of a small magazine, not an accountant and not a develop
 | payment               | transaction, entry                 |
 | split line            | allocation (that is the code name) |
 | categorize            | review, code, classify             |
-| needs decision        | flagged, exception, error          |
+| needs your decision   | flagged, exception, error          |
 | donor, payer          | customer, user                     |
 | plan, subscription ID | product, profile                   |
 

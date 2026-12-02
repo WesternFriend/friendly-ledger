@@ -1,7 +1,7 @@
 // The Settings and Price list queries against the seeded database (docs/SPEC.md section 10).
 
 import { beforeEach, describe, expect, it } from 'vitest';
-import { loadPriceList, loadSettingsView } from './reference.ts';
+import { loadPriceList, loadSettingsView, savePlanShortName } from './reference.ts';
 import { createTestSql, type TestSql } from './test-sql.ts';
 
 let sql: TestSql;
@@ -54,14 +54,16 @@ describe('loadPriceList', () => {
 	it('shows the 2026 prices of SPEC 3.3 and the group rates of 3.4', async () => {
 		const list = await loadPriceList(sql, 2026);
 		expect(list.prices).toHaveLength(14);
-		expect(list.prices.find((row) => row.planName === 'Patron Subscription - Print')).toEqual({
-			planName: 'Patron Subscription - Print',
-			kind: 'subscription',
-			priceCents: 9000,
-			valueCents: 4500,
-			valueAccount: '400',
-			contributionAccount: '420'
-		});
+		expect(list.prices.find((row) => row.planName === 'Patron Subscription - Print')).toMatchObject(
+			{
+				planName: 'Patron Subscription - Print',
+				kind: 'subscription',
+				priceCents: 9000,
+				valueCents: 4500,
+				valueAccount: '400',
+				contributionAccount: '420'
+			}
+		);
 		expect(
 			list.prices.find((row) => row.planName === 'One year of magazine')?.priceCents
 		).toBeNull();
@@ -76,5 +78,29 @@ describe('loadPriceList', () => {
 		const list = await loadPriceList(sql, 2025);
 		expect(list.prices.every((row) => row.priceCents === null)).toBe(true);
 		expect(list.groupRates).toEqual([]);
+	});
+});
+
+describe('savePlanShortName', () => {
+	it('seeds a short name for every plan, in plain words', async () => {
+		const list = await loadPriceList(sql, 2026);
+		const patron = list.prices.find((row) => row.planName === 'Patron Subscription - Print');
+		expect(patron?.shortName).toBe('Patron subscription, print');
+		expect(list.prices.every((row) => row.shortName.trim() !== '')).toBe(true);
+	});
+
+	it('changes the name on screen and keeps the PayPal name', async () => {
+		const before = await loadPriceList(sql, 2026);
+		const plan = before.prices.find((row) => row.planName === 'Patron Subscription - Print');
+		await savePlanShortName(sql, plan?.planId ?? 0, '  Patron, print  ');
+		const after = await loadPriceList(sql, 2026);
+		expect(after.prices.find((row) => row.planId === plan?.planId)).toMatchObject({
+			planName: 'Patron Subscription - Print',
+			shortName: 'Patron, print'
+		});
+	});
+
+	it('refuses an empty name', async () => {
+		await expect(savePlanShortName(sql, 1, '  ')).rejects.toThrow('cannot be empty');
 	});
 });

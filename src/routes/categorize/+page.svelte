@@ -12,7 +12,6 @@
 		listPayments,
 		loadChoices,
 		markNotIncome,
-		markNotRight,
 		restorePayment,
 		undoConfirm,
 		type Choices,
@@ -22,19 +21,22 @@
 		type PaymentLine,
 		type PaymentView
 	} from '#lib/db/categorize.ts';
+	import { loadHome } from '#lib/db/home.ts';
 	import { appSql } from '#lib/db/sql.ts';
 	import { refreshTodo } from '#lib/todo.svelte.ts';
 	import { formatDate, monthName } from '#lib/domain/import-plan.ts';
 	import { formatCents } from '#lib/domain/money.ts';
 	import { formatAmount } from '#lib/domain/import-plan.ts';
+	import { nextStep } from '#lib/domain/home.ts';
 	import { queueOrder, similarKey, sourceLabel, statusLabel } from '#lib/domain/suggestions.ts';
 
-	// docs/screens/categorize.md: one payment at a time, and bulk confirm for similar payments.
+	// docs/screens/categorize.md: one payment at a time, as a question with answers, and bulk
+	// confirm for similar payments.
 	type Filter = 'todo' | 'needs_decision' | 'confirmed' | 'excluded' | 'all';
 
 	const filters: { value: Filter; label: string }[] = [
 		{ value: 'todo', label: 'To do' },
-		{ value: 'needs_decision', label: 'Needs decision' },
+		{ value: 'needs_decision', label: 'Needs your decision' },
 		{ value: 'confirmed', label: 'Confirmed' },
 		{ value: 'excluded', label: 'Not income' },
 		{ value: 'all', label: 'All' }
@@ -62,10 +64,24 @@
 	let donorPick = $state('');
 	/** The payment the donor dialog is about. Not `current`, which can change. */
 	let donorTarget = $state<PaymentView | null>(null);
+	let filterOpen = $state(false);
+	/** The step after categorizing, for a month with nothing left to do. */
+	let afterMonth = $state<{ key: 'import' | 'categorize' | 'checks'; label: string } | null>(null);
+
+	const stepRoutes = { import: '/import', categorize: '/categorize', checks: '/checks' } as const;
 
 	const key = (month: MonthSummary) => `${month.year}-${String(month.month).padStart(2, '0')}`;
 	const month = $derived(months.find((entry) => key(entry) === monthKey) ?? null);
 	const monthLabel = $derived(month ? `${monthName(monthKey)} ${month.year}` : '');
+	const monthIndex = $derived(months.findIndex((entry) => key(entry) === monthKey));
+	/** The share of the month's payments that are done, from 0 to 100. */
+	const progress = $derived(
+		month && month.total > 0 ? Math.round(((month.total - month.todo) * 100) / month.total) : 0
+	);
+	/** The next open month with payments to do, for a month that is finished. */
+	const monthWithWork = $derived(
+		months.find((entry) => !entry.closed && entry.todo > 0 && key(entry) !== monthKey) ?? null
+	);
 
 	function matches(payment: PaymentView, wanted: Filter): boolean {
 		if (wanted === 'all') return true;
@@ -87,11 +103,25 @@
 		return count === 1 ? `1 ${one}` : `${count} ${many}`;
 	}
 
+	function today(): string {
+		const now = new Date();
+		const pad = (value: number) => String(value).padStart(2, '0');
+		return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+	}
+
+	/** What Home names as the next step of a month, when Home shows that month's year. */
+	async function stepAfter(target: MonthSummary) {
+		const home = await loadHome(appSql, today());
+		const facts = home.months.find((entry) => entry.month === target.month);
+		return home.year === target.year && facts ? nextStep(facts) : null;
+	}
+
 	/** Loads the month again and stays at the same place in the queue. */
 	async function reload(stayAt = Math.max(position, 0)) {
 		months = await listMonths(appSql);
 		const target = months.find((entry) => key(entry) === monthKey);
 		payments = target ? await listPayments(appSql, target.year, target.month) : [];
+		afterMonth = target?.todo === 0 ? await stepAfter(target) : null;
 		void refreshTodo();
 		ticked = ticked.filter((id) =>
 			payments.some((payment) => payment.id === id && payment.status === 'suggested')
@@ -134,10 +164,26 @@
 		}
 	});
 
-	const positionText = $derived.by(() => {
-		if (view === 'table') return ` · ${plural(queue.length, 'payment', 'payments')}`;
-		return position >= 0 ? ` · ${position + 1} of ${queue.length}` : '';
+	/** The count beside the month: "12 to do", or what the filter shows. */
+	const countText = $derived.by(() => {
+		const count = queue.length;
+		const texts: Record<Filter, string> = {
+			todo: `${month?.todo ?? 0} to do`,
+			needs_decision: `${count} ${count === 1 ? 'needs' : 'need'} your decision`,
+			confirmed: `${count} confirmed`,
+			excluded: `${count} not income`,
+			all: plural(count, 'payment', 'payments')
+		};
+		return texts[filter];
 	});
+	const filterLabel = $derived(filters.find((option) => option.value === filter)?.label ?? '');
+
+	function goMonth(step: number) {
+		const target = months[monthIndex + step];
+		if (!target) return;
+		monthKey = key(target);
+		void changeView();
+	}
 
 	const tickedKey = $derived.by(() => {
 		const first = payments.find((payment) => ticked.includes(payment.id));
@@ -265,195 +311,229 @@
 	}
 </script>
 
-<h1>Categorize payments</h1>
-
 {#if !loaded}
+	<h1>Categorize payments</h1>
 	<p class="muted">Loading…</p>
 {:else if months.length === 0}
+	<h1>Categorize payments</h1>
 	<div role="alert">
 		{#if error}<p class="notice error">{error}</p>{/if}
 	</div>
 	<p>No payments yet. Import a PayPal file to start.</p>
 	<a class="button" href={resolve('/import')}>Import</a>
 {:else}
-	<p class="muted">
-		{monthLabel}{positionText}
-	</p>
-
-	<div class="actions bar">
-		<label>
-			Month
-			<select bind:value={monthKey} onchange={changeView} disabled={busy}>
-				{#each months as entry (key(entry))}
-					<option value={key(entry)}>
-						{monthName(key(entry))}
-						{entry.year} · {entry.todo} to do{entry.closed ? ' · closed' : ''}
-					</option>
-				{/each}
-			</select>
-		</label>
-		<label>
-			View
-			<select bind:value={view} disabled={busy}>
-				<option value="one">One at a time</option>
-				<option value="table">Table</option>
-			</select>
-		</label>
-		<label>
-			Show
-			<select bind:value={filter} onchange={changeView} disabled={busy}>
-				{#each filters as option (option.value)}
-					<option value={option.value}>{option.label}</option>
-				{/each}
-			</select>
-		</label>
-	</div>
-
-	<div role="alert">
-		{#if error}<p class="notice error">{error}</p>{/if}
-	</div>
-	<div role="status">
-		{#if saved}
-			<p class="notice ok">
-				{saved.text}
-				<button type="button" class="button quiet" disabled={busy} onclick={undoSaved}>Undo</button>
-			</p>
-		{/if}
-		{#if similar.length > 0}
-			<p class="notice">
-				{plural(similar.length, 'other similar payment', 'other similar payments')} this month can use
-				the same split.
-				<button type="button" class="button quiet" disabled={busy} onclick={openBulk}>
-					Review the {similar.length}
-				</button>
+	<div class={['column', { wide: view === 'table' }]}>
+		<div class="top">
+			<button
+				type="button"
+				class="button secondary arrow"
+				aria-label="Previous month"
+				disabled={busy || monthIndex <= 0}
+				onclick={() => {
+					goMonth(-1);
+				}}
+			>
+				‹
+			</button>
+			<h1>{monthLabel} <span class="count">· {countText}</span></h1>
+			<button
+				type="button"
+				class="button secondary arrow"
+				aria-label="Next month"
+				disabled={busy || monthIndex >= months.length - 1}
+				onclick={() => {
+					goMonth(1);
+				}}
+			>
+				›
+			</button>
+			<div class="filter">
 				<button
 					type="button"
 					class="button quiet"
+					aria-expanded={filterOpen}
+					aria-controls="filter-panel"
 					onclick={() => {
-						similar = [];
+						filterOpen = !filterOpen;
 					}}
 				>
-					Not now
+					{filter === 'todo' ? 'Filter' : `Filter: ${filterLabel}`}
 				</button>
-			</p>
+				{#if filterOpen}
+					<div id="filter-panel" class="panel">
+						<label>
+							View
+							<select bind:value={view} disabled={busy}>
+								<option value="one">One at a time</option>
+								<option value="table">Table</option>
+							</select>
+						</label>
+						<label>
+							Show
+							<select bind:value={filter} onchange={changeView} disabled={busy}>
+								{#each filters as option (option.value)}
+									<option value={option.value}>{option.label}</option>
+								{/each}
+							</select>
+						</label>
+					</div>
+				{/if}
+			</div>
+		</div>
+		<div class="progress" aria-hidden="true"><div style:width="{progress}%"></div></div>
+
+		<div role="alert">
+			{#if error}<p class="notice error">{error}</p>{/if}
+		</div>
+		<div role="status">
+			{#if saved}
+				<p class="notice ok saved">
+					<span>
+						<strong>{saved.text}</strong>
+						{#if similar.length > 0}
+							{plural(similar.length, 'more payment', 'more payments')} in {monthName(monthKey)}
+							{similar.length === 1 ? 'looks' : 'look'} the same.
+						{/if}
+					</span>
+					{#if similar.length > 0}
+						<button type="button" class="link" disabled={busy} onclick={openBulk}>
+							Review and confirm {similar.length === 1 ? 'it' : `all ${similar.length}`}
+						</button>
+					{/if}
+					<button type="button" class="link" disabled={busy} onclick={undoSaved}>Undo</button>
+				</p>
+			{/if}
+		</div>
+
+		{#if view === 'table' && queue.length > 0}
+			<section class="card" aria-labelledby="table-heading">
+				<h2 id="table-heading" tabindex="-1">{monthLabel}</h2>
+				<p class="muted">
+					Choose a payer to open the payment. Tick suggested payments that share a reason to confirm
+					them together.
+				</p>
+				<table class="list">
+					<thead>
+						<tr>
+							<th scope="col">Tick</th>
+							<th scope="col">Date</th>
+							<th scope="col">Payer</th>
+							<th scope="col" class="amount">Amount</th>
+							<th scope="col">Split</th>
+							<th scope="col">Source</th>
+							<th scope="col">Status</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each queue as payment (payment.id)}
+							{@const blocked = untickable(payment)}
+							{@const who = payment.payerName ?? payment.payerEmail ?? 'No name'}
+							<tr>
+								<td>
+									<input
+										type="checkbox"
+										value={payment.id}
+										bind:group={ticked}
+										disabled={busy || blocked !== null}
+										aria-label="Tick the payment from {who} on {formatDate(
+											payment.dateLocal
+										)}{blocked === null ? '' : `. Not available: ${blocked}`}"
+									/>
+								</td>
+								<td>{formatDate(payment.dateLocal)}</td>
+								<td>
+									<button
+										type="button"
+										class="link"
+										onclick={() => {
+											openRow(payment);
+										}}
+									>
+										{who}
+									</button>
+								</td>
+								<td class="amount">{formatAmount(payment.grossCents, payment.currency)}</td>
+								<td>{splitText(payment)}</td>
+								<td>{sourceLabel(payment.lines.map((line) => line.source))}</td>
+								<td>{statusLabel(payment.status)}</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+				<div class="actions">
+					<button
+						type="button"
+						class="button"
+						disabled={busy || ticked.length === 0}
+						onclick={reviewTicked}
+					>
+						Review the {ticked.length} ticked
+					</button>
+				</div>
+			</section>
+		{:else if current && choices}
+			{#key `${current.id}|${current.status}|${current.donor?.id ?? 0}|${current.suggestionCode ?? ''}`}
+				<PaymentEditor
+					payment={current}
+					{choices}
+					{readOnly}
+					{busy}
+					hasPrevious={position > 0}
+					onconfirm={(lines: PaymentLine[], linkPlanId: number | null) => {
+						confirm(current, lines, linkPlanId);
+					}}
+					onskip={() => {
+						move(1);
+					}}
+					onprevious={() => {
+						move(-1);
+					}}
+					onnotincome={() => {
+						change((id) => markNotIncome(appSql, id), current.id);
+					}}
+					onrestore={() => {
+						change((id) => restorePayment(appSql, id), current.id);
+					}}
+					ondonortype={(type: 'person' | 'organization') => {
+						change((id) => answerDonorType(appSql, id, type), current.donor?.id ?? 0);
+					}}
+					onmatch={(samePerson: boolean) => {
+						change((id) => answerPossibleMatch(appSql, id, samePerson), current.donor?.id ?? 0);
+					}}
+					onchangedonor={() => {
+						void openDonor(current);
+					}}
+				/>
+			{/key}
+		{:else if filter === 'todo' && month}
+			<section class="card done">
+				<h2 id="payment-heading" tabindex="-1">
+					{monthName(monthKey)} is done: all {month.total} payments are categorized.
+				</h2>
+				<div class="actions">
+					{#if afterMonth && afterMonth.key !== 'categorize'}
+						<a class="button" href={resolve(stepRoutes[afterMonth.key])}>{afterMonth.label}</a>
+					{:else if monthWithWork}
+						{@const target = monthWithWork}
+						<button
+							type="button"
+							class="button"
+							onclick={() => {
+								monthKey = key(target);
+								void changeView();
+							}}
+						>
+							Next step: categorize {plural(target.todo, 'payment', 'payments')} of
+							{monthName(key(target))}
+						</button>
+					{/if}
+					<a class="button secondary" href={resolve('/')}>Home</a>
+				</div>
+			</section>
+		{:else}
+			<p class="muted">No payments to show here.</p>
 		{/if}
 	</div>
-
-	{#if view === 'table' && queue.length > 0}
-		<section class="card" aria-labelledby="table-heading">
-			<h2 id="table-heading" tabindex="-1">{monthLabel}</h2>
-			<p class="muted">
-				Choose a payer to open the payment. Tick suggested payments that share a reason to confirm
-				them together.
-			</p>
-			<table class="list">
-				<thead>
-					<tr>
-						<th scope="col">Tick</th>
-						<th scope="col">Date</th>
-						<th scope="col">Payer</th>
-						<th scope="col" class="amount">Amount</th>
-						<th scope="col">Split</th>
-						<th scope="col">Source</th>
-						<th scope="col">Status</th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each queue as payment (payment.id)}
-						{@const blocked = untickable(payment)}
-						{@const who = payment.payerName ?? payment.payerEmail ?? 'No name'}
-						<tr>
-							<td>
-								<input
-									type="checkbox"
-									value={payment.id}
-									bind:group={ticked}
-									disabled={busy || blocked !== null}
-									aria-label="Tick the payment from {who} on {formatDate(
-										payment.dateLocal
-									)}{blocked === null ? '' : `. Not available: ${blocked}`}"
-								/>
-							</td>
-							<td>{formatDate(payment.dateLocal)}</td>
-							<td>
-								<button
-									type="button"
-									class="link"
-									onclick={() => {
-										openRow(payment);
-									}}
-								>
-									{who}
-								</button>
-							</td>
-							<td class="amount">{formatAmount(payment.grossCents, payment.currency)}</td>
-							<td>{splitText(payment)}</td>
-							<td>{sourceLabel(payment.lines.map((line) => line.source))}</td>
-							<td>{statusLabel(payment.status)}</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-			<div class="actions">
-				<button
-					type="button"
-					class="button"
-					disabled={busy || ticked.length === 0}
-					onclick={reviewTicked}
-				>
-					Review the {ticked.length} ticked
-				</button>
-			</div>
-		</section>
-	{:else if current && choices}
-		{#key `${current.id}|${current.status}|${current.donor?.id ?? 0}|${current.suggestionCode ?? ''}`}
-			<PaymentEditor
-				payment={current}
-				{choices}
-				{readOnly}
-				{busy}
-				hasPrevious={position > 0}
-				onconfirm={(lines: PaymentLine[], linkPlanId: number | null) => {
-					confirm(current, lines, linkPlanId);
-				}}
-				onskip={() => {
-					move(1);
-				}}
-				onprevious={() => {
-					move(-1);
-				}}
-				onnotright={() => {
-					change((id) => markNotRight(appSql, id), current.id);
-				}}
-				onnotincome={() => {
-					change((id) => markNotIncome(appSql, id), current.id);
-				}}
-				onrestore={() => {
-					change((id) => restorePayment(appSql, id), current.id);
-				}}
-				ondonortype={(type: 'person' | 'organization') => {
-					change((id) => answerDonorType(appSql, id, type), current.donor?.id ?? 0);
-				}}
-				onmatch={(samePerson: boolean) => {
-					change((id) => answerPossibleMatch(appSql, id, samePerson), current.donor?.id ?? 0);
-				}}
-				onchangedonor={() => {
-					void openDonor(current);
-				}}
-			/>
-		{/key}
-	{:else if filter === 'todo' && month}
-		<section class="card">
-			<h2>
-				All {month.total}
-				{monthName(monthKey)} payments are categorized.
-			</h2>
-			<p class="muted">Choose another month above, or show "Confirmed" to change a payment.</p>
-			<a class="button secondary" href={resolve('/')}>Home</a>
-		</section>
-	{:else}
-		<p class="muted">No payments to show here.</p>
-	{/if}
 {/if}
 
 <dialog bind:this={donorDialog} aria-labelledby="donor-heading">
@@ -566,19 +646,97 @@
 </dialog>
 
 <style>
-	.bar {
-		margin: 12px 0 16px;
+	.column {
+		max-width: 760px;
+		margin-inline: auto;
 	}
 
-	label {
+	.column.wide {
+		max-width: none;
+	}
+
+	.top {
+		display: flex;
+		gap: 12px;
+		align-items: center;
+	}
+
+	h1 {
+		margin: 0;
+		font-size: 20px;
+	}
+
+	.count {
+		font-weight: 400;
+		color: var(--text-muted);
+	}
+
+	.arrow {
+		width: 32px;
+		height: 32px;
+		padding: 0;
+		font-size: 16px;
+	}
+
+	.filter {
+		position: relative;
+		margin-left: auto;
+	}
+
+	.panel {
+		position: absolute;
+		right: 0;
+		top: calc(100% + 4px);
+		z-index: 1;
+		display: grid;
+		gap: 10px;
+		padding: 12px 14px;
+		background: var(--surface);
+		border: 1px solid var(--border-strong);
+		border-radius: var(--radius);
+	}
+
+	.panel label {
+		display: flex;
+		gap: 8px;
+		align-items: center;
+		justify-content: space-between;
+		font-weight: 500;
+		white-space: nowrap;
+	}
+
+	.progress {
+		height: 4px;
+		margin: 12px 0 14px;
+		background: var(--surface-2);
+		border-radius: 2px;
+	}
+
+	.progress div {
+		height: 4px;
+		background: var(--accent);
+		border-radius: 2px;
+	}
+
+	.saved {
+		display: flex;
+		gap: 14px;
+		align-items: center;
+	}
+
+	.saved span {
+		flex: 1;
+	}
+
+	.done h2 {
+		margin-top: 0;
+	}
+
+	dialog label {
 		display: flex;
 		gap: 8px;
 		align-items: center;
 		font-weight: 500;
-	}
-
-	.notice .button {
-		margin-left: 8px;
 	}
 
 	dialog {

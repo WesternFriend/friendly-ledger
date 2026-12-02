@@ -79,7 +79,10 @@ export async function loadSettingsView(sql: Sql): Promise<SettingsView> {
 }
 
 export interface PriceRow {
+	planId: number;
 	planName: string;
+	/** The plan's name on screen, in plain words. */
+	shortName: string;
 	kind: string;
 	/** null: the plan has no price in this year. */
 	priceCents: number | null;
@@ -107,7 +110,8 @@ export async function loadPriceList(sql: Sql, year: number): Promise<PriceList> 
 	const day = `${year}-12-31`;
 	const [prices, rates] = await Promise.all([
 		sql.select<PriceRow>(
-			`SELECT plans.name AS planName, plans.kind, plan_prices.price_cents AS priceCents,
+			`SELECT plans.id AS planId, plans.name AS planName, plans.short_name AS shortName,
+			        plans.kind, plan_prices.price_cents AS priceCents,
 			        plan_prices.value_cents AS valueCents, plan_prices.value_account AS valueAccount,
 			        plan_prices.contribution_account AS contributionAccount
 			 FROM plans LEFT JOIN plan_prices ON plan_prices.plan_id = plans.id
@@ -126,4 +130,20 @@ export async function loadPriceList(sql: Sql, year: number): Promise<PriceList> 
 		)
 	]);
 	return { year, prices, groupRates: rates };
+}
+
+/** Saves the name a plan has on screen. PayPal's name of the plan is never changed here. */
+export async function savePlanShortName(
+	sql: Sql,
+	planId: number,
+	shortName: string
+): Promise<void> {
+	const name = shortName.trim();
+	if (name === '') throw new Error('The short name cannot be empty.');
+	await sql.transaction([
+		{
+			sql: "UPDATE plans SET short_name = ?, updated_at = datetime('now') WHERE id = ?",
+			params: [name, planId]
+		}
+	]);
 }

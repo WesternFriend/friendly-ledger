@@ -17,7 +17,6 @@ import {
 	listPayments,
 	loadChoices,
 	markNotIncome,
-	markNotRight,
 	restorePayment,
 	undoConfirm,
 	type PaymentView
@@ -175,7 +174,6 @@ describe('confirm and undo', () => {
 		const confirmation = { paymentId: payment.id, lines: payment.lines, linkPlanId: null };
 		await expect(confirmPayments(sql, [confirmation])).rejects.toThrow('closed');
 		await expect(markNotIncome(sql, payment.id)).rejects.toThrow('closed');
-		await expect(markNotRight(sql, payment.id)).rejects.toThrow('closed');
 	});
 });
 
@@ -371,15 +369,6 @@ describe('bulk confirm', () => {
 });
 
 describe('other actions', () => {
-	it('"Not right" clears the lines and asks for a decision', async () => {
-		const payment = find(october, 'FAKE0000000000001');
-		await markNotRight(sql, payment.id);
-		expect(await reload('FAKE0000000000001')).toMatchObject({
-			status: 'needs_decision',
-			lines: []
-		});
-	});
-
 	it('"Not income" excludes the payment, and it can be restored', async () => {
 		const payment = find(october, 'FAKE0000000000001');
 		await markNotIncome(sql, payment.id);
