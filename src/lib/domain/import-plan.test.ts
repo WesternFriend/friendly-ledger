@@ -315,7 +315,12 @@ describe('suggestions in the plan', () => {
 		const plan = planImport(fixtureRows('paypal-statement.csv'), context());
 		const euro = plan.payments.find(({ payment }) => payment.currency === 'EUR');
 		expect(euro?.convertedUsdCents).toBe(5410);
-		expect(euro?.suggestion.reason).toBe('This payment is in EUR. PayPal converted it to $54.10.');
+		expect(euro?.suggestion).toMatchObject({
+			status: 'suggested',
+			reason:
+				'This payment is in EUR. PayPal converted it to $54.10 after its fee. Before the fee that is $55.76 ($54.10 × 50.00 ÷ 48.51). One-time payment, no subscription.'
+		});
+		expect(euro?.suggestion.lines.map((line) => line.amountCents)).toEqual([5576]);
 	});
 
 	it('A7: the fixture row with no Transaction ID needs a decision', () => {

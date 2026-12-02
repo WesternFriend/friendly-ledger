@@ -2,7 +2,12 @@
 // docs/SPEC.md sections 5.1, 5.2 and 5.5). Every change is one transaction.
 
 import { suggestRefund, type KnownOriginal } from '#lib/domain/import-plan.ts';
-import { checkSplit, suggestSplit, type PlanPrice } from '#lib/domain/suggestions.ts';
+import {
+	checkSplit,
+	splitTotalCents,
+	suggestSplit,
+	type PlanPrice
+} from '#lib/domain/suggestions.ts';
 import { loadDescriptionRoles, loadRules } from './rules.ts';
 import { placeholders, type Sql, type Statement } from './sql.ts';
 
@@ -337,8 +342,14 @@ async function refundStatements(
 	});
 }
 
-function assertAddsUp(grossCents: number, lines: readonly PaymentLine[]): void {
-	const check = checkSplit(grossCents, lines);
+function assertAddsUp(payment: PaymentView, lines: readonly PaymentLine[]): void {
+	const total = splitTotalCents(payment);
+	if (total === null) {
+		throw new Error(
+			`This payment is in ${payment.currency}, and the app has no US dollar amount for it yet.`
+		);
+	}
+	const check = checkSplit(total, lines);
 	if (!check.canConfirm) throw new Error(check.message ?? 'Add at least one line.');
 }
 
@@ -371,7 +382,7 @@ export async function confirmPayments(
 	for (const { paymentId, lines, linkPlanId } of confirmations) {
 		const payment = byId.get(paymentId);
 		if (!payment) throw new Error('This payment is not in the app any more.');
-		assertAddsUp(payment.grossCents, lines);
+		assertAddsUp(payment, lines);
 
 		const subscription = payment.subscriptionId;
 		const createsLink =
@@ -484,6 +495,7 @@ async function resuggestStatements(
 			{
 				dateLocal: payment.dateLocal,
 				grossCents: payment.grossCents,
+				feeCents: payment.feeCents,
 				currency: payment.currency,
 				convertedUsdCents: payment.convertedUsdCents,
 				transactionId: payment.transactionId,

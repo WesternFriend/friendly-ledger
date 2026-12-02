@@ -72,13 +72,15 @@ describe('saveImport', () => {
 		expect(count('payments', "status = 'suggested'")).toBe(
 			prepared.payments.filter((planned) => planned.suggestion.status === 'suggested').length
 		);
-		// Every suggested payment has lines that add up to its gross amount. No other payment has lines.
+		// Every suggested payment in US dollars has lines that add up to its gross amount.
+		// No payment that needs a decision has lines.
 		expect(
 			sql.all(
 				`SELECT payments.id FROM payments
 				 LEFT JOIN allocations ON allocations.payment_id = payments.id
 				 GROUP BY payments.id
-				 HAVING (payments.status = 'suggested' AND COALESCE(SUM(allocations.amount_cents), 0) <> payments.gross_cents)
+				 HAVING (payments.status = 'suggested' AND payments.currency = 'USD'
+				         AND COALESCE(SUM(allocations.amount_cents), 0) <> payments.gross_cents)
 				     OR (payments.status <> 'suggested' AND COUNT(allocations.id) > 0)`
 			)
 		).toEqual([]);
@@ -106,8 +108,21 @@ describe('saveImport', () => {
 			}
 		]);
 		expect(
-			sql.all("SELECT currency, converted_usd_cents, status FROM payments WHERE currency = 'EUR'")
-		).toEqual([{ currency: 'EUR', converted_usd_cents: 5410, status: 'needs_decision' }]);
+			sql.all(
+				`SELECT currency, gross_cents, converted_usd_cents, status,
+				        (SELECT SUM(amount_cents) FROM allocations WHERE payment_id = payments.id) AS lines
+				 FROM payments WHERE currency = 'EUR'`
+			)
+		).toEqual([
+			// A12b: stored in EUR, with its lines in US dollars.
+			{
+				currency: 'EUR',
+				gross_cents: 5000,
+				converted_usd_cents: 5410,
+				status: 'suggested',
+				lines: 5576
+			}
+		]);
 	});
 
 	it('links each refund to the payment it takes back', async () => {

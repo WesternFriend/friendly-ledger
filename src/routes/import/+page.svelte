@@ -124,8 +124,11 @@
 		return from && to ? `${formatDate(from)} to ${formatDate(to)}` : '';
 	}
 
-	function otherCurrency(plan: ImportPlan): number {
-		return plan.payments.filter(({ payment }) => payment.currency !== 'USD').length;
+	function otherCurrency(plan: ImportPlan, converted: boolean): number {
+		return plan.payments.filter(
+			(planned) =>
+				planned.payment.currency !== 'USD' && (planned.convertedUsdCents !== null) === converted
+		).length;
 	}
 
 	function noId(plan: ImportPlan): number {
@@ -250,11 +253,18 @@
 				go to Needs decision.
 			</p>
 		{/each}
-		{#if otherCurrency(plan) > 0}
+		{#if otherCurrency(plan, true) > 0}
+			<p class="notice">
+				{otherCurrency(plan, true) === 1
+					? "1 payment is not in US dollars. Its lines are in US dollars, from PayPal's conversion."
+					: `${otherCurrency(plan, true)} payments are not in US dollars. Their lines are in US dollars, from PayPal's conversion.`}
+			</p>
+		{/if}
+		{#if otherCurrency(plan, false) > 0}
 			<p class="notice warn">
-				{otherCurrency(plan) === 1
-					? '1 payment is not in US dollars. It goes to Needs decision.'
-					: `${otherCurrency(plan)} payments are not in US dollars. They go to Needs decision.`}
+				{otherCurrency(plan, false) === 1
+					? '1 payment is not in US dollars and has no conversion row. It goes to Needs decision.'
+					: `${otherCurrency(plan, false)} payments are not in US dollars and have no conversion row. They go to Needs decision.`}
 			</p>
 		{/if}
 		{#if noId(plan) > 0}

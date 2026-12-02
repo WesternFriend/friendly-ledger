@@ -36,9 +36,12 @@ export interface SuggestionRules {
 export interface PaymentToSuggest {
 	/** YYYY-MM-DD in the payment's own time zone. */
 	dateLocal: string;
+	/** In the payment's own currency. */
 	grossCents: number;
+	/** PayPal's fee in the payment's own currency. Negative or zero. */
+	feeCents: number;
 	currency: string;
-	/** What PayPal converted a payment in another currency to, when the file shows it. */
+	/** The US dollars PayPal paid out for a payment in another currency, when the file shows it. */
 	convertedUsdCents: number | null;
 	/** null when the file had no Transaction ID for the row (examples A7). */
 	transactionId: string | null;
@@ -119,11 +122,65 @@ function line(
 	};
 }
 
+/**
+ * Where a contribution line goes. A donor marked as an organization gets the organization
+ * account (420.2) in place of the ordinary contribution account (420). Subscription value
+ * lines and other accounts are never changed.
+ */
+function contributionAccountFor(
+	payment: PaymentToSuggest,
+	rules: SuggestionRules,
+	account: string = rules.contributionAccount
+): string {
+	const swap = payment.donorType === 'organization' && account === rules.contributionAccount;
+	return swap ? rules.organizationAccount : account;
+}
+
+/** Adds the sentence that says why a contribution line uses the organization account. */
+function withOrganizationNote(
+	suggestion: Suggestion,
+	payment: PaymentToSuggest,
+	rules: SuggestionRules
+): Suggestion {
+	const account = rules.organizationAccount;
+	const used =
+		payment.donorType === 'organization' &&
+		account !== rules.contributionAccount &&
+		suggestion.lines.some((entry) => entry.accountCode === account);
+	if (!used) return suggestion;
+	return {
+		...suggestion,
+		reason: `${suggestion.reason} The donor is an organization, so the contribution goes to ${account}.`
+	};
+}
+
+/** True while the editor has not said what this donor is and the name has a keyword. */
+function looksLikeUnansweredOrganization(
+	payment: PaymentToSuggest,
+	rules: SuggestionRules
+): boolean {
+	return (
+		payment.donorType === null &&
+		looksLikeOrganization(payment.payerName, rules.organizationKeywords)
+	);
+}
+
+function askAboutOrganization(payment: PaymentToSuggest, rules: SuggestionRules): Suggestion {
+	return {
+		status: 'needs_decision',
+		code: 'organization',
+		reason: 'The payer looks like an organization. Check which account fits.',
+		planId: null,
+		lines: [line(rules, rules.organizationAccount, payment.grossCents, 'suggested')]
+	};
+}
+
 /** The split lines a price list entry gives: the value part first, then the contribution part. */
 function linesFromPrice(
 	rules: SuggestionRules,
 	price: PlanPrice,
-	source: SuggestedLine['source']
+	source: SuggestedLine['source'],
+	payment: PaymentToSuggest
 ): SuggestedLine[] {
 	const lines: SuggestedLine[] = [];
 	const contributionCents = price.priceCents - price.valueCents;
@@ -131,7 +188,8 @@ function linesFromPrice(
 		lines.push(line(rules, price.valueAccount, price.valueCents, source));
 	}
 	if (contributionCents > 0 && price.contributionAccount !== null) {
-		lines.push(line(rules, price.contributionAccount, contributionCents, source));
+		const account = contributionAccountFor(payment, rules, price.contributionAccount);
+		lines.push(line(rules, account, contributionCents, source));
 	}
 	return lines;
 }
@@ -220,7 +278,7 @@ function suggestLinked(
 		code: 'linked_plan',
 		reason: `Linked subscription: ${price.planName}.`,
 		planId,
-		lines: linesFromPrice(rules, price, 'plan')
+		lines: linesFromPrice(rules, price, 'plan', payment)
 	};
 }
 
@@ -237,7 +295,7 @@ function suggestByPrice(payment: PaymentToSuggest, rules: SuggestionRules): Sugg
 			code: 'recurring_no_price_match',
 			reason: `Recurring payment of ${amount} matches no plan price.`,
 			planId: null,
-			lines: [line(rules, rules.contributionAccount, payment.grossCents, 'suggested')]
+			lines: [line(rules, contributionAccountFor(payment, rules), payment.grossCents, 'suggested')]
 		};
 	}
 	if (!matches.every((price) => sameSplit(price, first))) {
@@ -255,7 +313,7 @@ function suggestByPrice(payment: PaymentToSuggest, rules: SuggestionRules): Sugg
 		reason: `Matched by price: ${amount} is ${priceOf(matches)}${splitClause(first)}.`,
 		// Two plans at one price give the same split, so the app does not ask which (examples B3).
 		planId: matches.length === 1 ? first.planId : null,
-		lines: linesFromPrice(rules, first, 'suggested')
+		lines: linesFromPrice(rules, first, 'suggested', payment)
 	};
 }
 
@@ -274,62 +332,111 @@ function suggestOneTime(payment: PaymentToSuggest, rules: SuggestionRules): Sugg
 			lines: []
 		};
 	}
-	const isOrganization = payment.donorType === 'organization';
-	// The keywords are only asked while the editor has not said what this donor is.
-	const looksLikeOne =
-		payment.donorType === null &&
-		looksLikeOrganization(payment.payerName, rules.organizationKeywords);
-	if (isOrganization || looksLikeOne) {
-		return {
-			status: 'needs_decision',
-			code: 'organization',
-			reason: isOrganization
-				? 'The payer is an organization. Check which account fits.'
-				: 'The payer looks like an organization. Check which account fits.',
-			planId: null,
-			lines: [line(rules, rules.organizationAccount, payment.grossCents, 'suggested')]
-		};
-	}
+	if (looksLikeUnansweredOrganization(payment, rules)) return askAboutOrganization(payment, rules);
 	return {
 		status: 'suggested',
 		code: 'one_time',
 		reason: 'One-time payment, no subscription.',
 		planId: null,
-		lines: [line(rules, rules.contributionAccount, payment.grossCents, 'suggested')]
+		lines: [line(rules, contributionAccountFor(payment, rules), payment.grossCents, 'suggested')]
 	};
 }
 
-/** Payments the price rules must not touch: the editor has to look at these first. */
-function blockedReason(payment: PaymentToSuggest): Pick<Suggestion, 'code' | 'reason'> | null {
-	if (payment.transactionId === null) {
-		return { code: 'no_transaction_id', reason: 'No PayPal transaction ID.' };
-	}
-	if (payment.currency !== 'USD') {
-		const reason =
-			payment.convertedUsdCents === null
-				? `This payment is in ${payment.currency}, not US dollars.`
-				: `This payment is in ${payment.currency}. PayPal converted it to ${formatCents(payment.convertedUsdCents)}.`;
-		return { code: 'other_currency', reason };
-	}
+/** Rounds a division of whole numbers to the nearest whole number, halves away from zero. */
+function divideRounded(numerator: number, denominator: number): number {
+	const sign = Math.sign(numerator) * Math.sign(denominator);
+	const [top, bottom] = [Math.abs(numerator), Math.abs(denominator)];
+	return sign * Math.floor((2 * top + bottom) / (2 * bottom));
+}
+
+/**
+ * The gross amount in US dollars of a payment in another currency (examples A12b):
+ * the dollars PayPal paid out x (foreign gross / foreign net), rounded to cents. null when the
+ * file has no conversion row, or the amounts cannot give an answer.
+ */
+export function usdGrossCents(payment: {
+	grossCents: number;
+	feeCents: number;
+	convertedUsdCents: number | null;
+}): number | null {
+	const netCents = payment.grossCents + payment.feeCents;
+	if (payment.convertedUsdCents === null || netCents <= 0 || payment.grossCents <= 0) return null;
+	const product = payment.convertedUsdCents * payment.grossCents;
+	return Number.isSafeInteger(product) ? divideRounded(product, netCents) : null;
+}
+
+/**
+ * What a payment's split lines must add up to: always US dollars. null means the payment
+ * cannot be confirmed yet, because it is in another currency and has no conversion row.
+ */
+export function splitTotalCents(payment: {
+	currency: string;
+	grossCents: number;
+	feeCents: number;
+	convertedUsdCents: number | null;
+}): number | null {
+	return payment.currency === 'USD' ? payment.grossCents : usdGrossCents(payment);
+}
+
+/** "50.00" for an amount in a currency that is not US dollars. */
+function plainAmount(cents: number): string {
+	return formatCents(cents).replace('$', '');
+}
+
+/** The rules for a payment in US dollars, in the order of SPEC section 5.1. */
+function suggestByRules(payment: PaymentToSuggest, rules: SuggestionRules): Suggestion {
 	if (payment.grossCents <= 0) {
-		return { code: 'not_money_in', reason: 'This amount is not money in.' };
+		return needsDecision('not_money_in', 'This amount is not money in.');
 	}
 	if (payment.role === 'unknown') {
-		return { code: 'unknown_description', reason: 'PayPal type not recognized.' };
+		return needsDecision('unknown_description', 'PayPal type not recognized.');
 	}
-	return null;
+	if (payment.subscriptionId === null) return suggestOneTime(payment, rules);
+	// A recurring payment from a name that looks like an organization waits for the answer too.
+	if (looksLikeUnansweredOrganization(payment, rules)) return askAboutOrganization(payment, rules);
+	if (payment.linkedPlanId !== null) return suggestLinked(payment, payment.linkedPlanId, rules);
+	return suggestByPrice(payment, rules);
+}
+
+function needsDecision(code: SuggestionCode, reason: string): Suggestion {
+	return { status: 'needs_decision', code, reason, planId: null, lines: [] };
+}
+
+/**
+ * A payment in another currency is suggested in US dollars: the rules run on its gross amount
+ * in dollars, and the reason shows the calculation first.
+ */
+function suggestOtherCurrency(payment: PaymentToSuggest, rules: SuggestionRules): Suggestion {
+	const usd = usdGrossCents(payment);
+	if (usd === null || payment.convertedUsdCents === null) {
+		return needsDecision(
+			'other_currency',
+			`This payment is in ${payment.currency}, not US dollars. It cannot be confirmed until a file with PayPal's conversion row is imported.`
+		);
+	}
+	const received = formatCents(payment.convertedUsdCents);
+	const net = plainAmount(payment.grossCents + payment.feeCents);
+	const note = `This payment is in ${payment.currency}. PayPal converted it to ${received} after its fee. Before the fee that is ${formatCents(usd)} (${received} × ${plainAmount(payment.grossCents)} ÷ ${net}).`;
+	const inDollars = {
+		...payment,
+		grossCents: usd,
+		feeCents: payment.convertedUsdCents - usd,
+		currency: 'USD'
+	};
+	const suggestion = withOrganizationNote(suggestByRules(inDollars, rules), payment, rules);
+	return { ...suggestion, reason: `${note} ${suggestion.reason}` };
 }
 
 /**
  * Suggests a split for one PayPal payment of money in. Refunds are not handled here
- * (examples section C): a zero or negative amount only gets "needs decision". The order of the rules is SPEC section 5.1.
+ * (examples section C): a zero or negative amount only gets "needs decision".
  */
 export function suggestSplit(payment: PaymentToSuggest, rules: SuggestionRules): Suggestion {
-	const blocked = blockedReason(payment);
-	if (blocked) return { status: 'needs_decision', ...blocked, planId: null, lines: [] };
-	if (payment.subscriptionId === null) return suggestOneTime(payment, rules);
-	if (payment.linkedPlanId !== null) return suggestLinked(payment, payment.linkedPlanId, rules);
-	return suggestByPrice(payment, rules);
+	if (payment.transactionId === null) {
+		return needsDecision('no_transaction_id', 'No PayPal transaction ID.');
+	}
+	if (payment.currency !== 'USD') return suggestOtherCurrency(payment, rules);
+	return withOrganizationNote(suggestByRules(payment, rules), payment, rules);
 }
 
 export interface SplitCheck {

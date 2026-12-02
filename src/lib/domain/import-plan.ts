@@ -372,6 +372,7 @@ export function planImport(rows: readonly RowOutcome[], context: ImportContext):
 			{
 				dateLocal: payment.dateLocal,
 				grossCents: payment.grossCents,
+				feeCents: payment.feeCents,
 				currency: payment.currency,
 				convertedUsdCents: amount,
 				transactionId: payment.transactionId,

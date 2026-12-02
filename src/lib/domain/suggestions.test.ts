@@ -5,6 +5,8 @@ import {
 	checkSplit,
 	queueOrder,
 	splitChoices,
+	splitTotalCents,
+	usdGrossCents,
 	looksLikeOrganization,
 	suggestSplit,
 	type PaymentToSuggest,
@@ -78,6 +80,7 @@ function payment(overrides: Partial<PaymentToSuggest>): PaymentToSuggest {
 	return {
 		dateLocal: '2026-10-02',
 		grossCents: 9000,
+		feeCents: -228,
 		currency: 'USD',
 		convertedUsdCents: null,
 		transactionId: 'FAKE0000000000003',
@@ -312,7 +315,7 @@ describe('one-time payment (SPEC 5.1 step 3)', () => {
 		expect(suggestSplit(payment({ grossCents: 9000 }), rules).status).toBe('suggested');
 	});
 
-	it('B8: a payment from a donor marked as an organization needs a decision', () => {
+	it('B8: a payment from a donor marked as an organization goes to the organization account', () => {
 		const result = suggestSplit(
 			payment({
 				grossCents: 50000,
@@ -322,12 +325,86 @@ describe('one-time payment (SPEC 5.1 step 3)', () => {
 			RULES
 		);
 		expect(result).toEqual({
-			status: 'needs_decision',
-			code: 'organization',
-			reason: 'The payer is an organization. Check which account fits.',
+			status: 'suggested',
+			code: 'one_time',
+			reason:
+				'One-time payment, no subscription. The donor is an organization, so the contribution goes to 420.2.',
 			planId: null,
 			lines: [{ accountCode: '420.2', classCode: null, amountCents: 50000, source: 'suggested' }]
 		});
+	});
+
+	it('B8a: an organization that pays a Patron subscription keeps 400 and gets 420.2', () => {
+		const result = suggestSplit(
+			payment({
+				subscriptionId: 'I-TEST00000010',
+				linkedPlanId: PLAN.patronPrint,
+				payerName: 'Fake Valley Friends Meeting',
+				donorType: 'organization'
+			}),
+			RULES
+		);
+		expect(result).toEqual({
+			status: 'suggested',
+			code: 'linked_plan',
+			reason:
+				'Linked subscription: Patron Subscription - Print. The donor is an organization, so the contribution goes to 420.2.',
+			planId: PLAN.patronPrint,
+			lines: [
+				{ accountCode: '400', classCode: 'magazine', amountCents: 4500, source: 'plan' },
+				{ accountCode: '420.2', classCode: null, amountCents: 4500, source: 'plan' }
+			]
+		});
+	});
+
+	it('B8a: an organization on a monthly donation plan gets 420.2', () => {
+		const result = suggestSplit(
+			payment({
+				subscriptionId: 'I-TEST00000011',
+				grossCents: 1500,
+				payerName: 'Sample Family Foundation',
+				donorType: 'organization'
+			}),
+			RULES
+		);
+		expect(result.status).toBe('suggested');
+		expect(result.reason).toBe(
+			'Matched by price: $15.00 is the Monthly donation ($15) price. The donor is an organization, so the contribution goes to 420.2.'
+		);
+		expect(result.lines).toEqual([
+			{ accountCode: '420.2', classCode: null, amountCents: 1500, source: 'suggested' }
+		]);
+	});
+
+	it('B8a: an organization that pays a Basic subscription changes nothing', () => {
+		const result = suggestSplit(
+			payment({ subscriptionId: 'I-TEST00000012', grossCents: 4500, donorType: 'organization' }),
+			RULES
+		);
+		expect(result.reason).toBe('Matched by price: $45.00 is the Basic Subscription - Print price.');
+		expect(result.lines.map((entry) => entry.accountCode)).toEqual(['400']);
+	});
+
+	it('B8a: a recurring payment from a name that looks like an organization waits for the answer', () => {
+		const result = suggestSplit(
+			payment({
+				subscriptionId: 'I-TEST00000010',
+				linkedPlanId: PLAN.patronPrint,
+				payerName: 'Fake Valley Friends Meeting',
+				donorType: null
+			}),
+			RULES
+		);
+		expect(result).toMatchObject({
+			status: 'needs_decision',
+			code: 'organization',
+			reason: 'The payer looks like an organization. Check which account fits.'
+		});
+	});
+
+	it('B8a: an organization at a subscription price still needs a decision', () => {
+		const result = suggestSplit(payment({ grossCents: 9000, donorType: 'organization' }), RULES);
+		expect(result.code).toBe('one_time_at_subscription_price');
 	});
 
 	it('a donor the editor confirmed as a person is not asked about again', () => {
@@ -405,23 +482,54 @@ describe('other payments', () => {
 		});
 	});
 
-	it('a payment in another currency needs a decision', () => {
-		const result = suggestSplit(payment({ currency: 'EUR', grossCents: 10000 }), RULES);
-		expect(result).toMatchObject({
+	it('A12b: a payment in another currency with no conversion row cannot be suggested', () => {
+		const euro = payment({ currency: 'EUR', grossCents: 5000, feeCents: -149 });
+		expect(suggestSplit(euro, RULES)).toEqual({
 			status: 'needs_decision',
 			code: 'other_currency',
-			reason: 'This payment is in EUR, not US dollars.',
+			reason:
+				"This payment is in EUR, not US dollars. It cannot be confirmed until a file with PayPal's conversion row is imported.",
+			planId: null,
 			lines: []
 		});
+		expect(splitTotalCents(euro)).toBeNull();
 	});
 
-	it('A12b: shows what PayPal converted another currency to', () => {
-		const result = suggestSplit(
-			payment({ currency: 'EUR', grossCents: 5000, convertedUsdCents: 5410 }),
-			RULES
-		);
-		expect(result.status).toBe('needs_decision');
-		expect(result.reason).toBe('This payment is in EUR. PayPal converted it to $54.10.');
+	it('A12b: suggests the lines in US dollars and shows the calculation', () => {
+		const euro = payment({
+			currency: 'EUR',
+			grossCents: 5000,
+			feeCents: -149,
+			convertedUsdCents: 5410
+		});
+		expect(suggestSplit(euro, RULES)).toEqual({
+			status: 'suggested',
+			code: 'one_time',
+			reason:
+				'This payment is in EUR. PayPal converted it to $54.10 after its fee. Before the fee that is $55.76 ($54.10 × 50.00 ÷ 48.51). One-time payment, no subscription.',
+			planId: null,
+			lines: [{ accountCode: '420', classCode: 'magazine', amountCents: 5576, source: 'suggested' }]
+		});
+		expect(splitTotalCents(euro)).toBe(5576);
+	});
+
+	it.each([
+		// $54.10 x 50.00 / 48.51 = 55.7617...
+		[{ grossCents: 5000, feeCents: -149, convertedUsdCents: 5410 }, 5576],
+		// No fee: the dollars paid out are the gross.
+		[{ grossCents: 5000, feeCents: 0, convertedUsdCents: 5410 }, 5410],
+		// 10.00 x 3.00 / 2.00 = 15.00, and a half cent rounds up: 0.01 x 3 / 2 = 0.015.
+		[{ grossCents: 300, feeCents: -100, convertedUsdCents: 1000 }, 1500],
+		[{ grossCents: 3, feeCents: -1, convertedUsdCents: 1 }, 2],
+		[{ grossCents: 5000, feeCents: -149, convertedUsdCents: null }, null],
+		// A fee as large as the payment leaves nothing to divide by.
+		[{ grossCents: 100, feeCents: -100, convertedUsdCents: 0 }, null]
+	])('usdGrossCents(%j) is %j', (input, expected) => {
+		expect(usdGrossCents(input)).toBe(expected);
+	});
+
+	it('a payment in US dollars splits its own gross amount', () => {
+		expect(splitTotalCents(payment({ grossCents: 9000 }))).toBe(9000);
 	});
 
 	it.each([-4000, 0])('an amount of %i cents never gets a split', (grossCents) => {

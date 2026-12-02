@@ -4,7 +4,12 @@
 	import type { Choices, PaymentLine, PaymentView } from '#lib/db/categorize.ts';
 	import { formatDate } from '#lib/domain/import-plan.ts';
 	import { formatCents, toCents } from '#lib/domain/money.ts';
-	import { checkSplit, looksLikeOrganization, splitChoices } from '#lib/domain/suggestions.ts';
+	import {
+		checkSplit,
+		looksLikeOrganization,
+		splitChoices,
+		splitTotalCents
+	} from '#lib/domain/suggestions.ts';
 
 	// One payment of the Categorize screen: details, donor, split lines and actions
 	// (docs/screens/categorize.md). The page does the saving; this component only edits.
@@ -81,17 +86,25 @@
 		}
 	}
 
+	// Lines are always in US dollars. null: another currency with no conversion row yet.
+	const total = $derived(splitTotalCents(payment));
+	const isOrganization = $derived(
+		payment.donor?.typeConfirmed === true && payment.donor.type === 'organization'
+	);
+
 	const parsed = $derived(lines.map((line) => parse(line.amount)));
 	const amountsOk = $derived(parsed.every((cents) => cents !== null));
 	const check = $derived(
 		checkSplit(
-			payment.grossCents,
+			total ?? 0,
 			parsed.map((cents) => ({ amountCents: cents ?? 0 }))
 		)
 	);
 	const canLink = $derived(payment.subscriptionId !== null && payment.linkedPlanId === null);
 	const linkPlanId = $derived(canLink && planChoice !== '' ? Number(planChoice) : null);
-	const canConfirm = $derived(readOnly === null && !busy && amountsOk && check.canConfirm);
+	const canConfirm = $derived(
+		readOnly === null && !busy && total !== null && amountsOk && check.canConfirm
+	);
 	const isTodo = $derived(payment.status === 'suggested' || payment.status === 'needs_decision');
 
 	const sourceLabel = $derived.by(() => {
@@ -136,26 +149,29 @@
 
 	function single(label: string, accountCode: string): QuickChoice[] {
 		return account(accountCode)
-			? [{ label, lines: [{ accountCode, amountCents: payment.grossCents }] }]
+			? [{ label, lines: [{ accountCode, amountCents: total ?? 0 }] }]
 			: [];
 	}
 
 	const quickChoices = $derived.by(() => {
 		const list: QuickChoice[] = [];
 		const { contributionAccount, organizationAccount } = choices;
-		if (payment.suggestionCode === 'organization') {
+		if (payment.suggestionCode === 'organization' || isOrganization) {
 			list.push(...single(`Meeting contribution (${organizationAccount})`, organizationAccount));
 		}
 		if (payment.suggestionCode === 'recurring_no_price_match') {
 			list.push(...single(`Recurring contribution (${contributionAccount})`, contributionAccount));
 		}
 		// One button per different split among the plans that cost this amount on this date.
-		for (const split of splitChoices(choices.planPrices, payment.dateLocal, payment.grossCents)) {
+		for (const split of splitChoices(choices.planPrices, payment.dateLocal, total ?? 0)) {
+			// A donor marked as an organization gets 420.2 for the contribution part.
+			const swap = isOrganization && split.contributionAccount === contributionAccount;
+			const contributionCode = swap ? organizationAccount : split.contributionAccount;
 			list.push({
-				label: `${split.planName}: ${split.valueAccount} ${formatCents(split.valueCents)} + ${split.contributionAccount} ${formatCents(split.contributionCents)}`,
+				label: `${split.planName}: ${split.valueAccount} ${formatCents(split.valueCents)} + ${contributionCode} ${formatCents(split.contributionCents)}`,
 				lines: [
 					{ accountCode: split.valueAccount, amountCents: split.valueCents },
-					{ accountCode: split.contributionAccount, amountCents: split.contributionCents }
+					{ accountCode: contributionCode, amountCents: split.contributionCents }
 				]
 			});
 		}
@@ -175,7 +191,7 @@
 	}
 
 	function addLine() {
-		const code = choices.contributionAccount;
+		const code = isOrganization ? choices.organizationAccount : choices.contributionAccount;
 		lines.push(
 			draft(
 				{
@@ -392,7 +408,9 @@
 
 	<section aria-labelledby="accounts-heading">
 		<div class="accounts-head">
-			<h3 id="accounts-heading">Accounts for this {grossLabel}</h3>
+			<h3 id="accounts-heading">
+				Accounts for this {total === null ? grossLabel : formatCents(total)}
+			</h3>
 			{#if sourceLabel}<span class="badge">{sourceLabel}</span>{/if}
 			<span class="badge status">
 				{{
@@ -407,7 +425,13 @@
 			<p class="reason">{payment.suggestionReason}</p>
 		{/if}
 
-		{#if readOnly === null && payment.status !== 'excluded'}
+		{#if total === null}
+			<p class="notice warn">
+				⚠ This payment cannot be confirmed yet. The app has no US dollar amount for it.
+			</p>
+		{/if}
+
+		{#if readOnly === null && total !== null && payment.status !== 'excluded'}
 			<div class="actions quick" role="group" aria-label="Quick choices">
 				{#each quickChoices as choice (choice.label)}
 					<button
@@ -509,7 +533,7 @@
 					<p class="notice error">
 						⚠ An amount is not a number with at most two decimals, such as 45.00.
 					</p>
-				{:else if lines.length > 0 && check.message}
+				{:else if total !== null && lines.length > 0 && check.message}
 					<p class="notice error">
 						⚠ Remaining: {formatCents(check.remainingCents)}. {check.message}. Add a line for the
 						rest, or pick another choice above.

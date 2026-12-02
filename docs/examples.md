@@ -112,9 +112,20 @@ Three rows:
 | General Currency Conversion | EUR      | -48.51 | 0     | `FAKE0000000000041` | `FAKE0000000000016` |
 | General Currency Conversion | USD      | 54.10  | 0     | `FAKE0000000000017` | `FAKE0000000000016` |
 
-Expected: one payment is stored, in EUR, with status **Needs decision** and the reason "This payment is in EUR. PayPal converted it to $54.10." The two conversion rows are counted as not money in and are not stored.
+Expected: one payment is stored, in EUR. The two conversion rows are counted as not money in and are not stored.
 
-If the file has no conversion row in US dollars for the payment, the reason is "This payment is in EUR, not US dollars."
+The split lines are in US dollars. They add up to the gross amount in dollars:
+
+- US dollars received × (foreign gross ÷ foreign net), rounded to cents.
+- Here: $54.10 × 50.00 ÷ 48.51 = $55.76. (The foreign net is 50.00 - 1.49 = 48.51.)
+
+The usual suggestion rules then run on $55.76. This one-time payment from a person is **Suggested** as 420 Contributions- Individuals $55.76, with the reason:
+
+"This payment is in EUR. PayPal converted it to $54.10 after its fee. Before the fee that is $55.76 ($54.10 × 50.00 ÷ 48.51). One-time payment, no subscription."
+
+The editor can change the lines. Confirm needs lines that add up to $55.76, not to 50.00.
+
+If the file has no conversion row in US dollars for the payment: status **Needs decision**, no lines, and the payment cannot be confirmed. Reason: "This payment is in EUR, not US dollars. It cannot be confirmed until a file with PayPal's conversion row is imported."
 
 ### A13. Undoing an import
 
@@ -202,10 +213,27 @@ Only subscription prices count. A one-time payment of $15.00 equals the Monthly 
 
 ### B8. Payment from a Quaker meeting
 
-Input: one-time payment of $500.00 from "Fake Valley Friends Meeting" (donor type `organization`).
-Expected: status **Needs decision**. Reason: "The payer is an organization. Check which account fits." Suggested choice offered first: 420.2 Contributions- Quaker Meetings, $500.00.
+Organizations are decided per line, not per payment. A contribution line from a donor marked as an organization goes to 420.2 Contributions- Quaker Meetings in place of 420. A subscription value line stays 400 for any payer.
 
-The same happens the first time, before the donor is marked: "Meeting" and "Friends" are organization keywords, so the donor shows "Looks like an organization" and the payment goes to Needs decision with the reason "The payer looks like an organization. Check which account fits." Keywords match whole words in any capitals: "Sample Family Foundation" matches, "Pat Fundy" and "Chris Trustman" do not.
+Input: one-time payment of $500.00 from "Fake Valley Friends Meeting" (donor type `organization`, confirmed by the editor).
+Expected: status **Suggested**, 420.2 Contributions- Quaker Meetings $500.00. Reason: "One-time payment, no subscription. The donor is an organization, so the contribution goes to 420.2."
+
+The first time, before the donor is marked: "Meeting" and "Friends" are organization keywords, so the donor shows "Looks like an organization" and the payment goes to **Needs decision** with the reason "The payer looks like an organization. Check which account fits." The first choice offered is 420.2 $500.00. Keywords match whole words in any capitals: "Sample Family Foundation" matches, "Pat Fundy" and "Chris Trustman" do not.
+
+When the editor answers "Yes, an organization", the donor is marked and its payments that are not confirmed yet get the suggestion above. When she answers "No, a person", they are suggested as for any person, and the keywords are not asked again for this donor.
+
+### B8a. Organization on a subscription or a recurring plan
+
+The donor "Fake Valley Friends Meeting" is marked as an organization.
+
+| Payment                                              | Expected lines                     | Reason ends with                                                   |
+| ---------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------ |
+| $90.00, linked to Patron Subscription - Print        | 400 $45.00 + 420.2 $45.00          | "The donor is an organization, so the contribution goes to 420.2." |
+| $15.00, matches the Monthly donation ($15) price     | 420.2 $15.00                       | The same sentence                                                  |
+| $45.00, matches the Basic Subscription - Print price | 400 $45.00                         | Nothing added: there is no contribution line                       |
+| One-time $90.00 (a subscription price)               | None. **Needs decision**, as in B7 | Nothing added                                                      |
+
+A recurring payment from a name that looks like an organization, before the editor has answered: **Needs decision** with "The payer looks like an organization. Check which account fits.", whatever plan it is linked to. After the answer it gets its plan's split.
 
 ### B9. Book sale
 

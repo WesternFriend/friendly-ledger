@@ -211,6 +211,37 @@ describe('refunds follow the payment they take back (examples C1)', () => {
 	}
 });
 
+describe('a payment in another currency (examples A12b)', () => {
+	async function euro(): Promise<PaymentView> {
+		const found = (await listPayments(sql, 2026, 11)).find((entry) => entry.currency === 'EUR');
+		if (!found) throw new Error('The fixture has no EUR payment in November.');
+		return found;
+	}
+
+	it('is confirmed with lines in US dollars, not in euros', async () => {
+		const payment = await euro();
+		expect(payment.lines).toEqual([
+			{ accountCode: '420', classCode: 'magazine', amountCents: 5576, source: 'suggested' }
+		]);
+		const inEuros = [{ ...payment.lines[0], amountCents: 5000 } as PaymentView['lines'][number]];
+		await expect(
+			confirmPayments(sql, [{ paymentId: payment.id, lines: inEuros, linkPlanId: null }])
+		).rejects.toThrow('The lines add up to $50.00, not $55.76');
+
+		await confirmPayments(sql, [{ paymentId: payment.id, lines: payment.lines, linkPlanId: null }]);
+		expect((await euro()).status).toBe('confirmed');
+	});
+
+	it('cannot be confirmed without a conversion row', async () => {
+		const payment = await euro();
+		sql.run('UPDATE payments SET converted_usd_cents = NULL WHERE id = ?', [payment.id]);
+		await expect(
+			confirmPayments(sql, [{ paymentId: payment.id, lines: payment.lines, linkPlanId: null }])
+		).rejects.toThrow('This payment is in EUR, and the app has no US dollar amount for it yet.');
+		expect((await euro()).status).toBe('suggested');
+	});
+});
+
 describe('bulk confirm', () => {
 	it('groups similar payments by code and plan, never by the reason text', async () => {
 		const all = [
@@ -285,14 +316,16 @@ describe('donor answers', () => {
 		return payment;
 	}
 
-	it('B8: "Yes, an organization" is kept on the donor and the payment still needs a decision', async () => {
+	it('B8: "Yes, an organization" is kept on the donor, and the contribution goes to 420.2', async () => {
 		const payment = organizationPayment();
 		await answerDonorType(sql, payment.donor?.id ?? 0, 'organization');
 		const after = await reload(payment.transactionId ?? '');
 		expect(after.donor).toMatchObject({ type: 'organization', typeConfirmed: true });
 		expect(after).toMatchObject({
-			status: 'needs_decision',
-			suggestionReason: 'The payer is an organization. Check which account fits.'
+			status: 'suggested',
+			suggestionReason:
+				'One-time payment, no subscription. The donor is an organization, so the contribution goes to 420.2.',
+			lines: [{ accountCode: '420.2', classCode: null, amountCents: payment.grossCents }]
 		});
 	});
 
