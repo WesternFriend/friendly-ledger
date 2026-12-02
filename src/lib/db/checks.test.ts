@@ -132,6 +132,15 @@ describe('saveBatch', () => {
 		});
 		expect(count('donors')).toBe(2);
 		expect(count('payments', 'donor_id = 7')).toBe(1);
+		// A name with an accent matches too: SQLite alone would not fold its capitals.
+		sql.run("INSERT INTO donors (id, display_name) VALUES (50, 'Émile Example')");
+		await saveBatch(sql, {
+			id: null,
+			depositDate: '2026-11-28',
+			expectedCents: 7500,
+			entries: [entry({ donorName: 'émile example' })]
+		});
+		expect(count('payments', 'donor_id = 50')).toBe(1);
 		expect(
 			count('payments', "donor_id = (SELECT id FROM donors WHERE display_name = 'New Person')")
 		).toBe(2);
@@ -259,18 +268,15 @@ describe('deleteBatch and loadCheckChoices', () => {
 		).toBe(0);
 	});
 
-	it('offers the income accounts and the donors by name', async () => {
+	it('offers the income accounts and each donor name once', async () => {
 		sql.run(
 			"INSERT INTO donors (display_name, type) VALUES ('Fake Friends Meeting', 'organization')"
 		);
 		sql.run("INSERT INTO donors (display_name) VALUES ('Pat Example')");
+		sql.run("INSERT INTO donors (display_name) VALUES ('pat example')");
 		const choices = await loadCheckChoices(sql);
 		expect(choices.accounts.map((account) => account.code)).toContain('420.2');
 		expect(choices.accounts.map((account) => account.code)).not.toContain('620.9');
-		expect(choices.donors).toEqual([
-			{ name: 'Fake Friends Meeting', organization: true },
-			{ name: 'Pat Example', organization: false }
-		]);
-		expect(choices).toMatchObject({ contributionAccount: '420', organizationAccount: '420.2' });
+		expect(choices.donors).toEqual(['Fake Friends Meeting', 'Pat Example']);
 	});
 });

@@ -39,10 +39,10 @@ The band shows "Checks entered", "Bank statement" and one message. It changes as
 One row for each check: check date, name on the check, check number, amount and account.
 
 - **Check date:** typed as month/day ("11/02"). A year can be added ("11/02/26"). With no year, the check takes the year of the deposit. If that date would be after the deposit, it is the year before: "12/28" in a deposit of Jan 5, 2027 is Dec 28, 2026 (decision D42).
-- **Name on the check:** the field offers the names of the donors the app knows. A name that matches a donor shows "Matched". Any other name shows "New donor", and the donor is created when the batch is saved.
+- **Name on the check:** the field offers the names of the donors the app knows. A name that matches a donor shows "Matched"; capitals do not count. Any other name shows "New donor", and the donor is created when the batch is saved. Known limit: when two donors have the same name, the check goes to the older one.
 - **Check number:** optional.
 - **Amount:** above zero.
-- **Account:** one income account for the whole check. It starts as 420 · Contributions- Individuals, or 420.2 for a donor marked as an organization, until the editor chooses another.
+- **Account:** one income account for the whole check. It starts empty, and the editor chooses it for every check. The app does not guess: a $45.00 check can be a subscription or a contribution.
 - "Remove" takes a row away. "Add a check" adds one. Enter moves to the next row and adds one after the last.
 - A row with nothing typed is ignored.
 

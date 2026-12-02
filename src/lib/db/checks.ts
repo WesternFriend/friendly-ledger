@@ -2,7 +2,7 @@
 // A check is a payment with source "check". It is confirmed when its batch is saved,
 // because the editor chose its account on the row.
 
-import type { CheckEntry } from '#lib/domain/checks.ts';
+import { donorKey, type CheckEntry } from '#lib/domain/checks.ts';
 import { nameOfMonth } from '#lib/domain/home.ts';
 import { placeholders, type Sql, type Statement } from './sql.ts';
 
@@ -20,10 +20,8 @@ export interface BatchView extends BatchSummary {
 
 export interface CheckChoices {
 	accounts: { code: string; name: string }[];
-	/** Donors by name, for the name field. */
-	donors: { name: string; organization: boolean }[];
-	contributionAccount: string;
-	organizationAccount: string;
+	/** The names of the donors, for the name field. */
+	donors: string[];
 }
 
 const SUMMARY = `
@@ -58,27 +56,27 @@ export async function loadBatch(sql: Sql, batchId: number): Promise<BatchView | 
 	return { ...summary, entries };
 }
 
+/** The donors a check can go to, oldest first, so the lowest ID wins when two share a name. */
+function loadDonorNames(sql: Sql): Promise<{ id: number; name: string }[]> {
+	return sql.select<{ id: number; name: string }>(
+		'SELECT id, display_name AS name FROM donors WHERE merged_into_id IS NULL ORDER BY id'
+	);
+}
+
 export async function loadCheckChoices(sql: Sql): Promise<CheckChoices> {
-	const [accounts, donors, settings] = await Promise.all([
+	const [accounts, donors] = await Promise.all([
 		sql.select<{ code: string; name: string }>(
 			"SELECT code, name FROM accounts WHERE active = 1 AND kind = 'income' ORDER BY code"
 		),
-		sql.select<{ name: string; organization: number }>(
-			`SELECT display_name AS name, MAX(type = 'organization') AS organization FROM donors
-			 WHERE merged_into_id IS NULL GROUP BY display_name COLLATE NOCASE
-			 ORDER BY display_name COLLATE NOCASE`
-		),
-		sql.select<{ key: string; value: string }>(
-			"SELECT key, value FROM settings WHERE key IN ('contribution_account', 'organization_account')"
-		)
+		loadDonorNames(sql)
 	]);
-	const setting = (key: string, fallback: string) =>
-		settings.find((row) => row.key === key)?.value ?? fallback;
+	const names = new Map<string, string>();
+	for (const donor of donors) {
+		if (!names.has(donorKey(donor.name))) names.set(donorKey(donor.name), donor.name);
+	}
 	return {
 		accounts,
-		donors: donors.map((row) => ({ name: row.name, organization: row.organization === 1 })),
-		contributionAccount: setting('contribution_account', '420'),
-		organizationAccount: setting('organization_account', '420.2')
+		donors: [...names.values()].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }))
 	};
 }
 
@@ -105,31 +103,26 @@ async function assertOpen(sql: Sql, depositDates: readonly string[]): Promise<vo
 	}
 }
 
-/** The donor of each name: a stored donor with exactly that name, or a new ID to create. */
+/**
+ * The donor of each name: the oldest stored donor with that name, or a new ID to create.
+ * Names are compared here with donorKey, the same way the screen shows "Matched".
+ */
 async function matchDonors(
 	sql: Sql,
 	names: readonly string[]
 ): Promise<{ ids: Map<string, number>; created: Statement[] }> {
-	const keys = [...new Set(names.map((name) => name.toLowerCase()))];
-	const stored =
-		keys.length === 0
-			? []
-			: await sql.select<{ id: number; name: string }>(
-					`SELECT MIN(id) AS id, LOWER(display_name) AS name FROM donors
-					 WHERE merged_into_id IS NULL AND LOWER(display_name) IN (${placeholders(keys.length)})
-					 GROUP BY LOWER(display_name)`,
-					keys
-				);
-	const ids = new Map(stored.map((row) => [row.name, row.id]));
+	const ids = new Map<string, number>();
+	for (const donor of await loadDonorNames(sql)) {
+		if (!ids.has(donorKey(donor.name))) ids.set(donorKey(donor.name), donor.id);
+	}
 	const created: Statement[] = [];
 	let next = await nextId(sql, 'donors');
 	for (const name of names) {
-		const key = name.toLowerCase();
-		if (ids.has(key)) continue;
-		ids.set(key, next);
+		if (ids.has(donorKey(name))) continue;
+		ids.set(donorKey(name), next);
 		created.push({
 			sql: 'INSERT INTO donors (id, display_name) VALUES (?, ?)',
-			params: [next, name]
+			params: [next, name.trim()]
 		});
 		next += 1;
 	}
@@ -228,7 +221,7 @@ export async function saveBatch(sql: Sql, batch: BatchToSave): Promise<number> {
 					entry.donorName,
 					entry.checkNumber,
 					batchId,
-					ids.get(entry.donorName.toLowerCase()) ?? null,
+					ids.get(donorKey(entry.donorName)) ?? null,
 					year,
 					month
 				]

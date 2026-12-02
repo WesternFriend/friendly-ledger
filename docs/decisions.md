@@ -178,5 +178,5 @@ Why: typing "11/02" is faster than a full date, and a check cannot be deposited 
 Status: Active for the prototype. To confirm with the editor.
 
 **D43. 2026-12-03. A check gets one account on the Record checks screen and is confirmed when its batch is saved. The Categorize screen lists PayPal payments only.**
-Why: the editor chooses the account on the row and sees it before she saves, so nothing is applied silently. The Categorize screen is built around PayPal details. Showing checks there needs design work that the prototype does not need.
+Why: the account starts empty and the editor chooses it on every row, so nothing is applied silently. The Categorize screen is built around PayPal details. Showing checks there needs design work that the prototype does not need.
 Status: Active for the prototype. Not built: a check split over two accounts. To confirm with the product owner.

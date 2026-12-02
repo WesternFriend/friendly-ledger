@@ -13,6 +13,7 @@
 	import {
 		balanceLabel,
 		batchBalance,
+		donorKey,
 		parseCheckAmount,
 		readCheckRow,
 		type CheckDraft,
@@ -23,8 +24,6 @@
 
 	interface Row extends CheckDraft {
 		key: number;
-		/** The editor chose the account herself, so a donor's type no longer changes it. */
-		accountChosen: boolean;
 	}
 
 	interface Draft {
@@ -62,17 +61,10 @@
 		}
 	});
 
-	function blankRow(accountCode: string): Row {
+	// The account starts empty: the editor chooses it for every check (decision D43).
+	function blankRow(): Row {
 		nextKey += 1;
-		return {
-			key: nextKey,
-			date: '',
-			donor: '',
-			number: '',
-			amount: '',
-			accountCode,
-			accountChosen: false
-		};
+		return { key: nextKey, date: '', donor: '', number: '', amount: '', accountCode: '' };
 	}
 
 	function toRow(entry: CheckEntry): Row {
@@ -85,8 +77,7 @@
 			donor: entry.donorName,
 			number: entry.checkNumber ?? '',
 			amount: formatCents(entry.amountCents).replace('$', ''),
-			accountCode: entry.accountCode,
-			accountChosen: true
+			accountCode: entry.accountCode
 		};
 	}
 
@@ -98,8 +89,7 @@
 	function startBatch() {
 		error = '';
 		saved = '';
-		const first = blankRow(choices?.contributionAccount ?? '');
-		draft = { id: null, depositDate: '', expected: '', rows: [first] };
+		draft = { id: null, depositDate: '', expected: '', rows: [blankRow()] };
 		void tick().then(() => document.getElementById('deposit-date')?.focus());
 	}
 
@@ -122,7 +112,7 @@
 
 	function addRow() {
 		if (!draft) return;
-		const row = blankRow(choices?.contributionAccount ?? '');
+		const row = blankRow();
 		draft.rows.push(row);
 		void focusRow(row.key);
 	}
@@ -142,18 +132,7 @@
 		else addRow();
 	}
 
-	function knownDonor(name: string) {
-		const key = name.trim().toLowerCase();
-		return choices?.donors.find((donor) => donor.name.toLowerCase() === key);
-	}
-
-	// A contribution from an organization goes to its own account (SPEC 5.5).
-	function onDonorChange(row: Row) {
-		if (row.accountChosen || !choices) return;
-		row.accountCode = knownDonor(row.donor)?.organization
-			? choices.organizationAccount
-			: choices.contributionAccount;
-	}
+	const donorKeys = $derived(new Set((choices?.donors ?? []).map((name) => donorKey(name))));
 
 	const read = $derived(
 		draft ? draft.rows.map((row) => readCheckRow(row, draft?.depositDate ?? '')) : []
@@ -311,13 +290,10 @@
 									placeholder="Start typing a name"
 									aria-label={`Check ${position}: name on the check`}
 									bind:value={row.donor}
-									onchange={() => {
-										onDonorChange(row);
-									}}
 								/>
 								{#if row.donor.trim() !== ''}
-									<span class={['tag', { known: knownDonor(row.donor) }]}>
-										{knownDonor(row.donor) ? 'Matched' : 'New donor'}
+									<span class={['tag', { known: donorKeys.has(donorKey(row.donor)) }]}>
+										{donorKeys.has(donorKey(row.donor)) ? 'Matched' : 'New donor'}
 									</span>
 								{/if}
 							</span>
@@ -341,11 +317,7 @@
 							/>
 						</td>
 						<td>
-							<select
-								aria-label={`Check ${position}: account`}
-								bind:value={row.accountCode}
-								onchange={() => (row.accountChosen = true)}
-							>
+							<select aria-label={`Check ${position}: account`} bind:value={row.accountCode}>
 								<option value="">Choose an account</option>
 								{#each choices?.accounts ?? [] as account (account.code)}
 									<option value={account.code}>{account.code} · {account.name}</option>
@@ -374,8 +346,8 @@
 			</tbody>
 		</table>
 		<datalist id="donor-names">
-			{#each choices?.donors ?? [] as donor (donor.name)}
-				<option value={donor.name}></option>
+			{#each choices?.donors ?? [] as name (name)}
+				<option value={name}></option>
 			{/each}
 		</datalist>
 		<button type="button" class="button secondary add" onclick={addRow}>Add a check</button>

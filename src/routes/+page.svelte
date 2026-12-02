@@ -108,6 +108,8 @@
 		</div>
 		{#if next}
 			<a class="button next" href={resolve(routes[next.key])}>{next.label}</a>
+		{:else if !current}
+			<a class="button next" href={resolve('/import')}>Next step: import a PayPal file</a>
 		{/if}
 	</header>
 

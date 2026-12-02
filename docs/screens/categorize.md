@@ -10,6 +10,8 @@ Route: `/categorize`. Sidebar label: "Categorize payments", with the number of p
 
 The editor gives each payment its split lines: account, class and amount. The app suggests, shows why, and shows what the choice does to the donor's letter. Nothing counts until she confirms it.
 
+The screen lists PayPal payments only. Checks get their account on the Record checks screen (decision D43).
+
 ## Layout
 
 - Title "Categorize payments", then the month and position: "November 2026 · 3 of 12".

@@ -32,7 +32,7 @@ Each month shows its state, its name and what it holds ("14 PayPal payments, 1 d
 
 Each state has a mark beside its name, so it does not depend on color.
 
-The current month has a stronger border. It is the earliest month in progress. When no month is in progress, it is the first month that is not started.
+The current month has a stronger border. It is the earliest month in progress that still needs its import or its categorizing. Closing a month is not built yet, so a month that is categorized does not hold Home back. When no month needs work, it is the month after the last month that holds anything.
 
 ## What is left
 
@@ -45,7 +45,7 @@ The checklist of the current month, in the order the editor works:
 | Categorize 12 payments                | The month holds PayPal payments and none is left to do.    |
 | Close month and export                | The month is closed. Shown as "Not available yet".         |
 
-A step that is not done links to its screen. The next step button offers the first step that is not done.
+A step that is not done links to its screen. The next step button offers the import, then the categorizing, then the checks. The checks come last because a month may have none. When no month holds anything, the button says "Next step: import a PayPal file".
 
 ## Needs your attention
 

@@ -42,6 +42,11 @@ export function parseCheckDate(input: string, depositDate: string): string | nul
 	return isRealDate(year, month, day) ? iso(year, month, day) : null;
 }
 
+/** How a typed name is compared with a donor's name: capitals and outer spaces do not count. */
+export function donorKey(name: string): string {
+	return name.trim().toLowerCase();
+}
+
 /** Reads an amount of money above zero, in cents. null when it is not one. */
 export function parseCheckAmount(input: string): number | null {
 	try {

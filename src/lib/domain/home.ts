@@ -34,16 +34,28 @@ export function nameOfMonth(month: number): string {
 	return monthName(`0000-${String(month).padStart(2, '0')}`);
 }
 
+/** The import or the categorizing is still to do. Recording checks does not hold a month back. */
+function hasWorkLeft(facts: MonthFacts): boolean {
+	return (
+		monthState(facts) === 'in_progress' && (facts.paypalPayments === 0 || facts.toCategorize > 0)
+	);
+}
+
 /**
- * The month the editor is working on: the earliest month in progress. When no month is in
- * progress, the first month that is not started. null when all twelve months are closed.
+ * The month the editor is working on: the earliest month in progress that still needs its
+ * import or its categorizing. Closing a month is not built yet, so a finished month stays
+ * "in progress" and must not hold Home back. After that: the month that follows the last
+ * month with anything in it, when it is not started. Then the last month in progress.
+ * null when no month holds anything, or when all twelve are closed.
  */
 export function currentMonth(months: readonly MonthFacts[]): MonthFacts | null {
-	return (
-		months.find((facts) => monthState(facts) === 'in_progress') ??
-		months.find((facts) => monthState(facts) === 'not_started') ??
-		null
-	);
+	const waiting = months.find((facts) => hasWorkLeft(facts));
+	if (waiting) return waiting;
+	const last = months.findLastIndex((facts) => monthState(facts) !== 'not_started');
+	if (last === -1) return null;
+	const following = months[last + 1];
+	if (following) return following;
+	return months.findLast((facts) => monthState(facts) === 'in_progress') ?? null;
 }
 
 export type StepKey = 'import' | 'checks' | 'categorize' | 'close';
@@ -77,14 +89,17 @@ export function checklist(facts: MonthFacts): Step[] {
 }
 
 /**
- * The one next step for the month: the first step that is not done. Closing a month is not
- * built yet, so it is never offered.
+ * The one next step for the month: the import, then the categorizing, then the checks. The
+ * checks come last here because a month may have none. Closing a month is not built yet, so
+ * it is never offered.
  */
 export function nextStep(
 	facts: MonthFacts
 ): { key: Exclude<StepKey, 'close'>; label: string } | null {
-	const key = checklist(facts).find((entry) => !entry.done)?.key;
-	if (key === undefined || key === 'close') return null;
+	const steps = checklist(facts);
+	const order = ['import', 'categorize', 'checks'] as const;
+	const key = order.find((entry) => steps.some((step) => step.key === entry && !step.done));
+	if (key === undefined) return null;
 	const month = nameOfMonth(facts.month);
 	const labels = {
 		import: `import the ${month} PayPal file`,
