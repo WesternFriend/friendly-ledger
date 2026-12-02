@@ -1,6 +1,6 @@
 # Screen: Import PayPal payments
 
-Status: approved by the product owner on 2 December 2026, with the changes from the review folded in.
+Status: approved by the product owner on 2 December 2026, with the changes from the review folded in. Built for the prototype, except choosing columns by hand in step 2: a file with a missing column is stopped with the column names, and the mapping menus come later.
 
 Sources: the design canvas (layout and flow), `SPEC.md` sections 4.1, 5.5 and 5.6, and `examples.md` section A. Where the canvas and the spec disagree, the spec wins. The differences are listed at the end.
 

@@ -140,3 +140,15 @@ Status: Active.
 **D32. 2026-12-02. The PayPal file is a monthly or custom statement, and the importer supports only that format.**
 Why: the editor's 18 columns match PayPal's statement exactly. A statement holds only transactions that change the balance, so pending and denied payments are not in it and no Status column is needed. Its columns are fixed, so Note and Item Title are not available; "Open in PayPal" shows a payer's note. The importer accepts the file as downloaded and as saved again by Excel, and stops a row whose ID Excel turned into a number.
 Status: Active. The statement's Description values are not documented by PayPal, so the seeded list stays unconfirmed.
+
+**D33. 2026-12-02. Changes that touch several rows are saved through one `run_transaction` command.**
+Why: the SQL plugin sends each statement to a pool of connections, so a BEGIN and a COMMIT sent separately can land on different connections. An import or a confirmation must be saved whole or not at all. The command (in `src-tauri/src/lib.rs`) runs a list of statements in one transaction with the same sqlx the plugin uses.
+Status: Active. Reads still go through the plugin.
+
+**D34. 2026-12-02. Database functions take a small `Sql` interface, and the decisions live in pure code.**
+Why: the import plan, the suggestion rules and the queue order are pure functions in `src/lib/domain/`, tested against the examples. The functions in `src/lib/db/` only read what those need and write what they decide, and the tests run them against a real SQLite database (Node's built-in one) with the real migration files and the fake fixture.
+Status: Active.
+
+**D35. 2026-12-02. The editor's answer "a person" or "an organization" is kept on the donor, and the keywords are not asked again.**
+Why: a person whose name holds a keyword ("Jo Church") would otherwise go to Needs decision on every payment. `SPEC.md` 5.5 says the editor confirms once.
+Status: Active.

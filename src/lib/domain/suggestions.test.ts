@@ -3,6 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import {
 	checkSplit,
+	queueOrder,
+	splitChoices,
 	looksLikeOrganization,
 	suggestSplit,
 	type PaymentToSuggest,
@@ -476,5 +478,52 @@ describe('checkSplit (B10)', () => {
 
 	it('no lines cannot be confirmed', () => {
 		expect(checkSplit(9000, []).canConfirm).toBe(false);
+	});
+});
+
+describe('splitChoices: the quick choices for an amount that equals a plan price', () => {
+	it('offers the Patron split for $90.00', () => {
+		expect(splitChoices(PRICES_2026, '2026-10-02', 9000)).toEqual([
+			{
+				planName: 'Patron Subscription - Print',
+				valueAccount: '400',
+				valueCents: 4500,
+				contributionAccount: '420',
+				contributionCents: 4500
+			}
+		]);
+	});
+
+	it('offers nothing for a price with one part, another amount, or another date', () => {
+		expect(splitChoices(PRICES_2026, '2026-10-02', 4500)).toEqual([]);
+		expect(splitChoices(PRICES_2026, '2026-10-02', 8500)).toEqual([]);
+		expect(splitChoices(PRICES_2026, '2025-10-02', 9000)).toEqual([]);
+	});
+
+	it('offers one choice when two plans give the same split', () => {
+		const twice = [...PRICES_2026, price(30, 'Sample Patron Copy', 9000, 4500)];
+		expect(splitChoices(twice, '2026-10-02', 9000)).toHaveLength(1);
+	});
+});
+
+describe('queueOrder: the order of the Categorize queue', () => {
+	const item = (id: number, status: string, suggestedPlanId: number | null) => ({
+		id,
+		status,
+		suggestionCode: 'price_match',
+		suggestedPlanId,
+		grossCents: 9000
+	});
+
+	it('puts needs decision first, then suggested payments grouped by reason, then the rest', () => {
+		const ordered = queueOrder([
+			item(1, 'suggested', 4),
+			item(2, 'confirmed', 4),
+			item(3, 'suggested', 13),
+			item(4, 'needs_decision', null),
+			item(5, 'suggested', 4),
+			item(6, 'excluded', null)
+		]);
+		expect(ordered.map((entry) => entry.id)).toEqual([4, 1, 5, 3, 2, 6]);
 	});
 });

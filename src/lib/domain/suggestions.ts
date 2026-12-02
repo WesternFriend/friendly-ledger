@@ -370,3 +370,73 @@ export function similarKey(payment: {
 	const { suggestionCode, suggestedPlanId, grossCents } = payment;
 	return [suggestionCode ?? '', suggestedPlanId ?? `amount:${grossCents}`].join('|');
 }
+
+export interface SplitChoice {
+	planName: string;
+	valueAccount: string;
+	valueCents: number;
+	contributionAccount: string;
+	contributionCents: number;
+}
+
+/**
+ * The different two-part splits among the plans that cost this amount on this date. The
+ * Categorize screen offers one quick choice for each.
+ */
+export function splitChoices(
+	planPrices: readonly PlanPrice[],
+	dateLocal: string,
+	grossCents: number
+): SplitChoice[] {
+	const choices = new Map<string, SplitChoice>();
+	for (const price of planPrices) {
+		const contributionCents = price.priceCents - price.valueCents;
+		const { valueAccount, contributionAccount, valueCents } = price;
+		const applies = isValidOn(price, dateLocal) && price.priceCents === grossCents;
+		const hasBothParts = valueCents > 0 && contributionCents > 0;
+		if (!applies || !hasBothParts || valueAccount === null || contributionAccount === null)
+			continue;
+		const key = `${valueAccount}|${valueCents}|${contributionAccount}`;
+		if (choices.has(key)) continue;
+		choices.set(key, {
+			planName: price.planName,
+			valueAccount,
+			valueCents,
+			contributionAccount,
+			contributionCents
+		});
+	}
+	return [...choices.values()];
+}
+
+/**
+ * The order of the Categorize queue: payments that need a decision first, then suggested ones
+ * grouped by reason, then the rest. Inside a group the given order (by date) is kept.
+ */
+export function queueOrder<
+	T extends {
+		status: string;
+		suggestionCode: string | null;
+		suggestedPlanId: number | null;
+		grossCents: number;
+	}
+>(payments: readonly T[]): T[] {
+	const rank = (payment: T): number =>
+		['needs_decision', 'suggested'].indexOf(payment.status) + 1 || 3;
+	const firstSeen = new Map<string, number>();
+	for (const [index, payment] of payments.entries()) {
+		const key = similarKey(payment);
+		if (!firstSeen.has(key)) firstSeen.set(key, index);
+	}
+	const group = (payment: T): number =>
+		payment.status === 'suggested' ? (firstSeen.get(similarKey(payment)) ?? 0) : 0;
+	return payments
+		.map((payment, index) => ({ payment, index }))
+		.sort(
+			(a, b) =>
+				rank(a.payment) - rank(b.payment) ||
+				group(a.payment) - group(b.payment) ||
+				a.index - b.index
+		)
+		.map((entry) => entry.payment);
+}

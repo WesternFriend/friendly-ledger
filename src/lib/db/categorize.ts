@@ -1,7 +1,7 @@
 // Reading and changing payments for the Categorize screen (docs/screens/categorize.md,
 // docs/SPEC.md sections 5.1, 5.2 and 5.5). Every change is one transaction.
 
-import { checkSplit, suggestSplit } from '#lib/domain/suggestions.ts';
+import { checkSplit, suggestSplit, type PlanPrice } from '#lib/domain/suggestions.ts';
 import { loadDescriptionRoles, loadRules } from './rules.ts';
 import { placeholders, type Sql, type Statement } from './sql.ts';
 
@@ -64,6 +64,7 @@ export interface Choices {
 	accounts: { code: string; name: string; letterRole: string; defaultClass: string | null }[];
 	classes: { code: string; name: string }[];
 	plans: { id: number; name: string }[];
+	planPrices: readonly PlanPrice[];
 	organizationKeywords: readonly string[];
 	contributionAccount: string;
 	organizationAccount: string;
@@ -115,6 +116,7 @@ export async function loadChoices(sql: Sql): Promise<Choices> {
 		})),
 		classes,
 		plans,
+		planPrices: rules.planPrices,
 		organizationKeywords: rules.organizationKeywords,
 		contributionAccount: rules.contributionAccount,
 		organizationAccount: rules.organizationAccount

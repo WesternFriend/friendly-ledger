@@ -1,1 +1,388 @@
+<script lang="ts">
+	import { onMount, tick } from 'svelte';
+	import { resolve } from '$app/paths';
+	import PaymentEditor from '#lib/components/PaymentEditor.svelte';
+	import {
+		answerDonorType,
+		answerPossibleMatch,
+		confirmPayments,
+		listMonths,
+		listPayments,
+		loadChoices,
+		markNotIncome,
+		markNotRight,
+		restorePayment,
+		undoConfirm,
+		type Choices,
+		type ConfirmUndo,
+		type MonthSummary,
+		type PaymentLine,
+		type PaymentView
+	} from '#lib/db/categorize.ts';
+	import { appSql } from '#lib/db/sql.ts';
+	import { formatDate, monthName } from '#lib/domain/import-plan.ts';
+	import { formatCents } from '#lib/domain/money.ts';
+	import { queueOrder, similarKey } from '#lib/domain/suggestions.ts';
+
+	// docs/screens/categorize.md: one payment at a time, and bulk confirm for similar payments.
+	type Filter = 'todo' | 'needs_decision' | 'confirmed' | 'excluded' | 'all';
+
+	const filters: { value: Filter; label: string }[] = [
+		{ value: 'todo', label: 'To do' },
+		{ value: 'needs_decision', label: 'Needs decision' },
+		{ value: 'confirmed', label: 'Confirmed' },
+		{ value: 'excluded', label: 'Not income' },
+		{ value: 'all', label: 'All' }
+	];
+
+	let loaded = $state(false);
+	let months = $state<MonthSummary[]>([]);
+	let choices = $state<Choices | null>(null);
+	let monthKey = $state('');
+	let filter = $state<Filter>('todo');
+	let payments = $state<PaymentView[]>([]);
+	let currentId = $state<number | null>(null);
+	let busy = $state(false);
+	let error = $state('');
+	let saved = $state<{ text: string; undo: ConfirmUndo[] } | null>(null);
+	let similar = $state<PaymentView[]>([]);
+	let picked = $state<number[]>([]);
+	let bulkDialog = $state<HTMLDialogElement>();
+
+	const key = (month: MonthSummary) => `${month.year}-${String(month.month).padStart(2, '0')}`;
+	const month = $derived(months.find((entry) => key(entry) === monthKey) ?? null);
+	const monthLabel = $derived(month ? `${monthName(monthKey)} ${month.year}` : '');
+
+	function matches(payment: PaymentView, wanted: Filter): boolean {
+		if (wanted === 'all') return true;
+		if (wanted === 'todo')
+			return payment.status === 'suggested' || payment.status === 'needs_decision';
+		return payment.status === wanted;
+	}
+
+	const queue = $derived(queueOrder(payments.filter((payment) => matches(payment, filter))));
+	const position = $derived(queue.findIndex((payment) => payment.id === currentId));
+	const current = $derived(queue[position] ?? null);
+	const readOnly = $derived(
+		month?.closed
+			? `${monthName(monthKey)} is closed. Reopen it from Home to change a payment.`
+			: null
+	);
+
+	function plural(count: number, one: string, many: string): string {
+		return count === 1 ? `1 ${one}` : `${count} ${many}`;
+	}
+
+	/** Loads the month again and stays at the same place in the queue. */
+	async function reload(stayAt = Math.max(position, 0)) {
+		months = await listMonths(appSql);
+		const target = months.find((entry) => key(entry) === monthKey);
+		payments = target ? await listPayments(appSql, target.year, target.month) : [];
+		const next = queueOrder(payments.filter((payment) => matches(payment, filter)));
+		const keep = next.find((payment) => payment.id === currentId);
+		currentId = (keep ?? next[Math.min(stayAt, next.length - 1)])?.id ?? null;
+	}
+
+	/** Runs one change, then shows the month as it is now. */
+	async function run(change: () => Promise<void>, stayAt?: number) {
+		busy = true;
+		error = '';
+		try {
+			await change();
+			await reload(stayAt);
+		} catch (cause) {
+			// Messages written for the editor (closed month, lines that do not add up) are shown.
+			const reason =
+				cause instanceof Error && cause.message.endsWith('.') ? ` ${cause.message}` : '';
+			error = `This could not be saved. Nothing was changed.${reason}`;
+		} finally {
+			busy = false;
+		}
+		await tick();
+		document.querySelector<HTMLElement>('#payment-heading')?.focus();
+	}
+
+	onMount(async () => {
+		try {
+			[months, choices] = await Promise.all([listMonths(appSql), loadChoices(appSql)]);
+			// The earliest open month that has payments to do, or else the latest month.
+			const first = months.find((entry) => !entry.closed && entry.todo > 0) ?? months.at(-1);
+			monthKey = first ? key(first) : '';
+			await reload(0);
+		} catch {
+			error = 'The payments could not be read.';
+		} finally {
+			loaded = true;
+		}
+	});
+
+	async function changeView() {
+		saved = null;
+		similar = [];
+		currentId = null;
+		await run(() => Promise.resolve(), 0);
+	}
+
+	function move(step: number) {
+		const next = queue[position + step];
+		if (next) currentId = next.id;
+		saved = null;
+		similar = [];
+	}
+
+	function confirm(payment: PaymentView, lines: PaymentLine[], linkPlanId: number | null) {
+		const wasSuggested = payment.status === 'suggested';
+		const group = similarKey(payment);
+		void run(async () => {
+			const undo = await confirmPayments(appSql, [{ paymentId: payment.id, lines, linkPlanId }]);
+			saved = { text: 'Saved.', undo };
+			// Offered only for an unchanged suggestion: the others get their own suggested lines.
+			const unchanged = wasSuggested && lines.every((line) => line.source !== 'user');
+			similar = unchanged
+				? payments.filter(
+						(other) =>
+							other.id !== payment.id && other.status === 'suggested' && similarKey(other) === group
+					)
+				: [];
+		});
+	}
+
+	function undoSaved() {
+		const undo = saved?.undo ?? [];
+		void run(async () => {
+			await undoConfirm(appSql, undo);
+			saved = null;
+			similar = [];
+			currentId = undo[0]?.paymentId ?? currentId;
+		});
+	}
+
+	function openBulk() {
+		picked = similar.map((payment) => payment.id);
+		bulkDialog?.showModal();
+	}
+
+	function confirmBulk() {
+		const chosen = similar.filter((payment) => picked.includes(payment.id));
+		bulkDialog?.close();
+		void run(async () => {
+			const undo = await confirmPayments(
+				appSql,
+				chosen.map((payment) => ({
+					paymentId: payment.id,
+					lines: payment.lines,
+					linkPlanId: payment.suggestedPlanId
+				}))
+			);
+			saved = { text: `${plural(undo.length, 'payment', 'payments')} confirmed.`, undo };
+			similar = [];
+		});
+	}
+
+	function change(action: (paymentId: number) => Promise<void>, paymentId: number) {
+		saved = null;
+		similar = [];
+		void run(() => action(paymentId));
+	}
+
+	function splitText(payment: PaymentView): string {
+		return payment.lines
+			.map((line) => `${line.accountCode} ${formatCents(line.amountCents)}`)
+			.join(' + ');
+	}
+</script>
+
 <h1>Categorize payments</h1>
+
+{#if !loaded}
+	<p class="muted">Loading…</p>
+{:else if months.length === 0}
+	<div role="alert">
+		{#if error}<p class="notice error">{error}</p>{/if}
+	</div>
+	<p>No payments yet. Import a PayPal file to start.</p>
+	<a class="button" href={resolve('/import')}>Import</a>
+{:else}
+	<p class="muted">
+		{monthLabel}{position >= 0 ? ` · ${position + 1} of ${queue.length}` : ''}
+	</p>
+
+	<div class="actions bar">
+		<label>
+			Month
+			<select bind:value={monthKey} onchange={changeView} disabled={busy}>
+				{#each months as entry (key(entry))}
+					<option value={key(entry)}>
+						{monthName(key(entry))}
+						{entry.year} · {entry.todo} to do{entry.closed ? ' · closed' : ''}
+					</option>
+				{/each}
+			</select>
+		</label>
+		<label>
+			Show
+			<select bind:value={filter} onchange={changeView} disabled={busy}>
+				{#each filters as option (option.value)}
+					<option value={option.value}>{option.label}</option>
+				{/each}
+			</select>
+		</label>
+	</div>
+
+	<div role="alert">
+		{#if error}<p class="notice error">{error}</p>{/if}
+	</div>
+	<div role="status">
+		{#if saved}
+			<p class="notice ok">
+				{saved.text}
+				<button type="button" class="button quiet" disabled={busy} onclick={undoSaved}>Undo</button>
+			</p>
+		{/if}
+		{#if similar.length > 0}
+			<p class="notice">
+				{plural(similar.length, 'other similar payment', 'other similar payments')} this month can use
+				the same split.
+				<button type="button" class="button quiet" disabled={busy} onclick={openBulk}>
+					Review the {similar.length}
+				</button>
+				<button
+					type="button"
+					class="button quiet"
+					onclick={() => {
+						similar = [];
+					}}
+				>
+					Not now
+				</button>
+			</p>
+		{/if}
+	</div>
+
+	{#if current && choices}
+		{#key `${current.id}|${current.status}|${current.donor?.id ?? 0}|${current.suggestionCode ?? ''}`}
+			<PaymentEditor
+				payment={current}
+				{choices}
+				{readOnly}
+				{busy}
+				hasPrevious={position > 0}
+				onconfirm={(lines: PaymentLine[], linkPlanId: number | null) => {
+					confirm(current, lines, linkPlanId);
+				}}
+				onskip={() => {
+					move(1);
+				}}
+				onprevious={() => {
+					move(-1);
+				}}
+				onnotright={() => {
+					change((id) => markNotRight(appSql, id), current.id);
+				}}
+				onnotincome={() => {
+					change((id) => markNotIncome(appSql, id), current.id);
+				}}
+				onrestore={() => {
+					change((id) => restorePayment(appSql, id), current.id);
+				}}
+				ondonortype={(type: 'person' | 'organization') => {
+					change((id) => answerDonorType(appSql, id, type), current.donor?.id ?? 0);
+				}}
+				onmatch={(samePerson: boolean) => {
+					change((id) => answerPossibleMatch(appSql, id, samePerson), current.donor?.id ?? 0);
+				}}
+			/>
+		{/key}
+	{:else if filter === 'todo' && month}
+		<section class="card">
+			<h2>
+				All {month.total}
+				{monthName(monthKey)} payments are categorized.
+			</h2>
+			<p class="muted">Choose another month above, or show "Confirmed" to change a payment.</p>
+			<a class="button secondary" href={resolve('/')}>Home</a>
+		</section>
+	{:else}
+		<p class="muted">No payments to show here.</p>
+	{/if}
+{/if}
+
+<dialog bind:this={bulkDialog} aria-labelledby="bulk-heading">
+	<h2 id="bulk-heading">Confirm similar payments</h2>
+	<p class="muted">Each payment gets the split shown. Untick any you want to look at one by one.</p>
+	<table class="list">
+		<thead>
+			<tr>
+				<th scope="col">Confirm</th>
+				<th scope="col">Date</th>
+				<th scope="col">Payer</th>
+				<th scope="col" class="amount">Amount</th>
+				<th scope="col">Split</th>
+			</tr>
+		</thead>
+		<tbody>
+			{#each similar as payment (payment.id)}
+				<tr>
+					<td>
+						<input
+							type="checkbox"
+							value={payment.id}
+							bind:group={picked}
+							aria-label="Confirm the payment from {payment.payerName ?? 'no name'} on {formatDate(
+								payment.dateLocal
+							)}"
+						/>
+					</td>
+					<td>{formatDate(payment.dateLocal)}</td>
+					<td>{payment.payerName ?? payment.payerEmail ?? ''}</td>
+					<td class="amount">{formatCents(payment.grossCents)}</td>
+					<td>{splitText(payment)}</td>
+				</tr>
+			{/each}
+		</tbody>
+	</table>
+	<div class="actions end">
+		<button
+			type="button"
+			class="button secondary"
+			onclick={() => {
+				bulkDialog?.close();
+			}}
+		>
+			Cancel
+		</button>
+		<button type="button" class="button" disabled={picked.length === 0} onclick={confirmBulk}>
+			Confirm {plural(picked.length, 'payment', 'payments')}
+		</button>
+	</div>
+</dialog>
+
+<style>
+	.bar {
+		margin: 12px 0 16px;
+	}
+
+	label {
+		display: flex;
+		gap: 8px;
+		align-items: center;
+		font-weight: 500;
+	}
+
+	.notice .button {
+		margin-left: 8px;
+	}
+
+	dialog {
+		max-width: 760px;
+	}
+
+	.end {
+		justify-content: flex-end;
+		margin-top: 16px;
+	}
+
+	input[type='checkbox'] {
+		accent-color: var(--accent);
+	}
+</style>

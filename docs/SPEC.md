@@ -325,9 +325,9 @@ The schema is in `src-tauri/migrations/0002_schema.sql`, and the seed data (sect
 - `plans`: id, paypal_plan_id (optional), name, kind (`subscription` | `recurring_donation` | `one_time`), letter_description, active.
 - `plan_prices`: plan_id, valid_from, valid_to (empty = still in use), price_cents, value_cents, value_account, contribution_account. The contribution is price minus value.
 - `group_rates`: tier_min, tier_max (empty = "or more"), format (`print` | `pdf` | `both`), price_cents, valid_from, valid_to.
-- `subscriptions`: subscription_id (`I-...`), plan_id, donor_id, linked_at. An ID with no row is "not linked to a plan yet".
+- `subscriptions`: subscription_id (`I-...`), plan_id, donor_id, linked_by_payment_id (the payment whose confirmation created the link, so undo can remove it), linked_at. An ID with no row is "not linked to a plan yet".
 - `check_batches`: id, deposit_date, expected_total_cents, status (`open` | `saved`).
-- `import_batches`: id, kind (`paypal_csv` | `coded_sheet`), file_name, imported_at, row_counts (JSON). Undo = delete the batch's payments if none are in a closed month or sent letter.
+- `import_batches`: id, kind (`paypal_csv` | `coded_sheet`), file_name, imported_at, row_counts (JSON). Undo = delete the batch's payments if none are in a closed month or sent letter. Donors keep the ID of the batch that created them (`import_batch_id`), and a new donor with the same name as another keeps that donor's ID (`possible_match_donor_id`) until the editor answers. `type_confirmed` on a donor records that she has said whether it is a person or an organization. A payment in another currency keeps `converted_usd_cents`.
 - `months`: id, year, month, status (`open` | `closed`), closed_at.
 - `letters`: id, donor_id, tax_year, version, status (`draft` | `ready` | `sent` | `corrected`), sent_at, method, snapshot (frozen rendered content), corrects_letter_id.
 - `settings`: key/value for organization details, signer, letter template parts, time zone, PayPal fee account, minimum yearly contribution for a letter, organization keywords, appearance, backup folder.
