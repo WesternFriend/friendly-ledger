@@ -1,0 +1,108 @@
+// What the Home screen shows for each month of the tax year (docs/screens/home.md).
+// Pure code: counts in, states and the next step out.
+
+import { monthName } from './import-plan.ts';
+
+/** The counts of one month. A month with nothing in it has zeros. */
+export interface MonthFacts {
+	/** 1 to 12. */
+	month: number;
+	closed: boolean;
+	/** PayPal payments stored for the month. */
+	paypalPayments: number;
+	/** PayPal payments that are suggested or need a decision. */
+	toCategorize: number;
+	/** Saved deposit batches with a deposit date in the month. */
+	checkBatches: number;
+}
+
+export type MonthState = 'closed' | 'in_progress' | 'not_started';
+
+export function monthState(facts: MonthFacts): MonthState {
+	if (facts.closed) return 'closed';
+	return facts.paypalPayments > 0 || facts.checkBatches > 0 ? 'in_progress' : 'not_started';
+}
+
+export const STATE_LABELS: Record<MonthState, string> = {
+	closed: 'Closed',
+	in_progress: 'In progress',
+	not_started: 'Not started'
+};
+
+/** "November" for 11. */
+export function nameOfMonth(month: number): string {
+	return monthName(`0000-${String(month).padStart(2, '0')}`);
+}
+
+/**
+ * The month the editor is working on: the earliest month in progress. When no month is in
+ * progress, the first month that is not started. null when all twelve months are closed.
+ */
+export function currentMonth(months: readonly MonthFacts[]): MonthFacts | null {
+	return (
+		months.find((facts) => monthState(facts) === 'in_progress') ??
+		months.find((facts) => monthState(facts) === 'not_started') ??
+		null
+	);
+}
+
+export type StepKey = 'import' | 'checks' | 'categorize' | 'close';
+
+export interface Step {
+	key: StepKey;
+	label: string;
+	done: boolean;
+}
+
+function plural(count: number, one: string, many: string): string {
+	return `${count} ${count === 1 ? one : many}`;
+}
+
+/** The checklist of one month, in the order the editor works. */
+export function checklist(facts: MonthFacts): Step[] {
+	const { paypalPayments, toCategorize, checkBatches, closed } = facts;
+	return [
+		{ key: 'import', label: 'Import the PayPal file', done: paypalPayments > 0 },
+		{ key: 'checks', label: 'Record checks from the bank statement', done: checkBatches > 0 },
+		{
+			key: 'categorize',
+			label:
+				toCategorize > 0
+					? `Categorize ${plural(toCategorize, 'payment', 'payments')}`
+					: 'Categorize payments',
+			done: paypalPayments > 0 && toCategorize === 0
+		},
+		{ key: 'close', label: 'Close month and export', done: closed }
+	];
+}
+
+/**
+ * The one next step for the month: the first step that is not done. Closing a month is not
+ * built yet, so it is never offered.
+ */
+export function nextStep(
+	facts: MonthFacts
+): { key: Exclude<StepKey, 'close'>; label: string } | null {
+	const key = checklist(facts).find((entry) => !entry.done)?.key;
+	if (key === undefined || key === 'close') return null;
+	const month = nameOfMonth(facts.month);
+	const labels = {
+		import: `import the ${month} PayPal file`,
+		checks: `record the ${month} checks`,
+		categorize: `categorize ${facts.toCategorize} ${month} ${facts.toCategorize === 1 ? 'payment' : 'payments'}`
+	};
+	return { key, label: `Next step: ${labels[key]}` };
+}
+
+/** "34 payments, 12 to categorize" under a month's name. */
+export function monthLine(facts: MonthFacts): string {
+	const parts: string[] = [];
+	if (facts.paypalPayments > 0) {
+		parts.push(plural(facts.paypalPayments, 'PayPal payment', 'PayPal payments'));
+	}
+	if (facts.checkBatches > 0) {
+		parts.push(plural(facts.checkBatches, 'deposit batch', 'deposit batches'));
+	}
+	if (facts.toCategorize > 0 && !facts.closed) parts.push(`${facts.toCategorize} to categorize`);
+	return parts.join(', ');
+}

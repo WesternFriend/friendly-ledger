@@ -1,148 +1,306 @@
 <script lang="ts">
-	import { getVersion } from '@tauri-apps/api/app';
-	import { appearance, saveAppearance } from '#lib/appearance.svelte.ts';
-	import { getSetting, setSetting } from '#lib/db/settings.ts';
-	import type { Appearance } from '#lib/domain/appearance.ts';
+	import { onMount } from 'svelte';
+	import { resolve } from '$app/paths';
+	import { loadHome, type HomeView } from '#lib/db/home.ts';
+	import { appSql } from '#lib/db/sql.ts';
+	import {
+		checklist,
+		currentMonth,
+		monthLine,
+		monthState,
+		nameOfMonth,
+		nextStep,
+		STATE_LABELS,
+		type MonthState,
+		type StepKey
+	} from '#lib/domain/home.ts';
 
-	// Temporary smoke test and theme switch for the scaffold. Remove both when Home is built;
-	// the theme switch moves to Settings.
-	const appearanceOptions: { value: Appearance; label: string }[] = [
-		{ value: 'dark', label: 'Dark' },
-		{ value: 'light', label: 'Light' },
-		{ value: 'system', label: 'Match macOS' }
-	];
-
-	let result = $state('');
+	let home = $state.raw<HomeView | null>(null);
 	let failed = $state(false);
-	let busy = $state(false);
-	let appearanceError = $state('');
 
-	function describe(error: unknown): string {
-		return error instanceof Error ? error.message : String(error);
+	// Closing a month is not built yet, so that step has no link.
+	const routes = {
+		import: '/import',
+		checks: '/checks',
+		categorize: '/categorize',
+		close: null
+	} as const satisfies Record<StepKey, string | null>;
+
+	// A shape beside each state, so the state never depends on color alone.
+	const marks: Record<MonthState, string> = { closed: '✓', in_progress: '●', not_started: '○' };
+
+	function today(): string {
+		const now = new Date();
+		const pad = (value: number) => String(value).padStart(2, '0');
+		return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 	}
 
-	async function writeTestSetting() {
-		busy = true;
-		failed = false;
+	onMount(async () => {
 		try {
-			await setSetting('smoke_test', new Date().toISOString());
-			const saved = await getSetting('smoke_test');
-			result = `Saved and read back: ${saved ?? 'nothing'}`;
-		} catch (error) {
+			home = await loadHome(appSql, today());
+		} catch {
 			failed = true;
-			result = `The test setting could not be saved. ${describe(error)}`;
-		} finally {
-			busy = false;
 		}
-	}
+	});
 
-	async function chooseAppearance(value: Appearance) {
-		appearanceError = '';
-		try {
-			await saveAppearance(value);
-		} catch (error) {
-			appearanceError = `Your choice could not be saved, so it will not be kept after a restart. ${describe(error)}`;
-		}
-	}
+	const current = $derived(home ? currentMonth(home.months) : null);
+	const next = $derived(current ? nextStep(current) : null);
+
+	const attention = $derived.by(() => {
+		if (!home) return [];
+		const { toCategorize, unlinkedSubscriptions, possibleMatches, batchesOff } = home.attention;
+		const one = (count: number, single: string, many: string) => (count === 1 ? single : many);
+		return [
+			{
+				count: toCategorize,
+				title: one(toCategorize, 'Payment to categorize', 'Payments to categorize'),
+				text: 'Give each one an account. Most have a suggestion already.',
+				route: routes.categorize,
+				action: 'Categorize'
+			},
+			{
+				count: unlinkedSubscriptions,
+				title: one(
+					unlinkedSubscriptions,
+					'PayPal subscription is not linked to a plan',
+					'PayPal subscriptions are not linked to a plan'
+				),
+				text: 'Confirm one payment of each with its plan. Renewals then match automatically.',
+				route: routes.categorize,
+				action: 'Open payments'
+			},
+			{
+				count: possibleMatches,
+				title: one(
+					possibleMatches,
+					'New donor may be the same person as another donor',
+					'New donors may be the same people as other donors'
+				),
+				text: 'Answer "Same person" or "New donor" on the payment. One donor gets one letter.',
+				route: routes.categorize,
+				action: 'Open payments'
+			},
+			{
+				count: batchesOff,
+				title: one(
+					batchesOff,
+					'Deposit batch does not match the bank statement',
+					'Deposit batches do not match the bank statement'
+				),
+				text: 'A missing check or a typing mistake is the usual cause.',
+				route: routes.checks,
+				action: 'Open checks'
+			}
+		].filter((row) => row.count > 0);
+	});
 </script>
 
-<h1>Home</h1>
-
-<section class="card" aria-labelledby="smoke-heading">
-	<h2 id="smoke-heading">Setup check</h2>
-	<p>
-		App version:
-		{#await getVersion()}
-			…
-		{:then version}
-			{version}
-		{:catch}
-			not available (open the desktop app to see it)
-		{/await}
+{#if failed}
+	<h1>Home</h1>
+	<p class="notice error" role="alert">
+		The database could not be read. Close the app and open it again.
 	</p>
-	<p>
-		{#await getSetting('smoke_test')}
-			Test setting found at startup: …
-		{:then saved}
-			Test setting found at startup: {saved ?? 'none yet'}
-		{:catch error}
-			The database could not be read. {describe(error)}
-		{/await}
-	</p>
-	<button type="button" onclick={writeTestSetting} disabled={busy}>Write test setting</button>
-	<p role="status" class={{ error: failed }}>{result}</p>
-</section>
+{:else if home}
+	<header class="top">
+		<div>
+			<h1>Tax year {home.year}</h1>
+			<p class="muted">Work through one month at a time. Letters go out in January.</p>
+		</div>
+		{#if next}
+			<a class="button next" href={resolve(routes[next.key])}>{next.label}</a>
+		{/if}
+	</header>
 
-<section class="card" aria-labelledby="appearance-heading">
-	<h2 id="appearance-heading">Appearance</h2>
-	<fieldset>
-		<legend>Choose how the app looks. Letters are always printed dark on white.</legend>
-		{#each appearanceOptions as option (option.value)}
-			<label>
-				<input
-					type="radio"
-					name="appearance"
-					value={option.value}
-					checked={appearance.value === option.value}
-					onchange={() => chooseAppearance(option.value)}
-				/>
-				{option.label}
-			</label>
-		{/each}
-	</fieldset>
-	<p role="status" class="error">{appearanceError}</p>
-</section>
+	<section aria-labelledby="months-heading">
+		<h2 id="months-heading" class="visually-hidden">Months</h2>
+		<ol class="months">
+			{#each home.months as month (month.month)}
+				{@const state = monthState(month)}
+				<li class={['month', state, { current: month === current }]}>
+					<span class="state">
+						<span aria-hidden="true">{marks[state]}</span>
+						{STATE_LABELS[state]}
+					</span>
+					<span class="name">{nameOfMonth(month.month)}</span>
+					<span class="line muted">{monthLine(month)}</span>
+				</li>
+			{/each}
+		</ol>
+	</section>
+
+	<div class="columns">
+		{#if current}
+			<section class="card" aria-labelledby="current-heading">
+				<h2 id="current-heading">{nameOfMonth(current.month)}: what is left</h2>
+				<ul class="steps">
+					{#each checklist(current) as step (step.key)}
+						{@const route = routes[step.key]}
+						<li>
+							<span class="mark" aria-hidden="true">{step.done ? '✓' : '○'}</span>
+							<span class="visually-hidden">{step.done ? 'Done:' : 'To do:'}</span>
+							{#if route && !step.done}
+								<a href={resolve(route)}>{step.label}</a>
+							{:else}
+								{step.label}
+							{/if}
+							{#if !route}
+								<span class="muted">· Not available yet</span>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
+
+		<section class="card attention" aria-labelledby="attention-heading">
+			<h2 id="attention-heading">Needs your attention</h2>
+			{#if attention.length === 0}
+				<p class="muted">Nothing needs your attention.</p>
+			{:else}
+				<ul class="rows">
+					{#each attention as row (row.title)}
+						<li>
+							<span class="count">{row.count}</span>
+							<span class="what">
+								<strong>{row.title}</strong>
+								<span class="muted">{row.text}</span>
+							</span>
+							<a class="button secondary" href={resolve(row.route)}>{row.action}</a>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</section>
+	</div>
+{:else}
+	<h1>Home</h1>
+	<p class="muted">Loading…</p>
+{/if}
 
 <style>
-	.card {
-		max-width: 560px;
+	.top {
+		display: flex;
+		justify-content: space-between;
+		align-items: flex-start;
+		gap: 24px;
 		margin-bottom: 20px;
-		padding: 20px 24px;
+	}
+
+	.top p {
+		margin: 4px 0 0;
+	}
+
+	.next {
+		flex: none;
+		padding: 12px 18px;
+		font-weight: 600;
+	}
+
+	.months {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+		gap: 10px;
+		margin: 0 0 20px;
+		padding: 0;
+		list-style: none;
+	}
+
+	.month {
+		display: grid;
+		gap: 2px;
+		min-height: 86px;
+		align-content: start;
+		padding: 12px 14px;
 		background: var(--surface);
 		border: 1px solid var(--border);
 		border-radius: var(--radius-card);
 	}
 
-	h2 {
-		margin: 0 0 8px;
-		font-size: 17px;
+	.month.current {
+		border-color: var(--accent);
+		box-shadow: inset 0 0 0 1px var(--accent);
 	}
 
-	button {
-		padding: 8px 14px;
-		font: inherit;
-		font-weight: 500;
-		color: var(--on-accent);
-		background: var(--accent);
-		border: 0;
-		border-radius: var(--radius);
-		cursor: pointer;
-	}
-
-	button:disabled {
-		opacity: 0.6;
-		cursor: default;
-	}
-
-	fieldset {
-		margin: 0;
-		padding: 0;
-		border: 0;
-		display: grid;
-		gap: 6px;
-	}
-
-	legend {
-		padding: 0;
-		margin-bottom: 8px;
+	.state {
+		font-size: 13px;
+		font-weight: 600;
 		color: var(--text-muted);
 	}
 
-	input[type='radio'] {
-		accent-color: var(--accent);
+	.closed .state {
+		color: var(--ok-text);
 	}
 
-	.error {
-		color: var(--error-text);
+	.in_progress .state {
+		color: var(--warn-text);
+	}
+
+	.name {
+		font-size: 16px;
+		font-weight: 600;
+	}
+
+	.line {
+		font-size: 13px;
+	}
+
+	.columns {
+		display: grid;
+		grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr);
+		gap: 20px;
+		align-items: start;
+	}
+
+	.steps,
+	.rows {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.steps li {
+		padding: 4px 0;
+	}
+
+	.mark {
+		display: inline-block;
+		width: 1.2em;
+		font-weight: 700;
+	}
+
+	.attention {
+		padding: 0;
+	}
+
+	.attention h2,
+	.attention > p {
+		margin: 0;
+		padding: 14px 20px;
+	}
+
+	.rows li {
+		display: flex;
+		align-items: center;
+		gap: 16px;
+		padding: 12px 20px;
+		border-top: 1px solid var(--border);
+	}
+
+	.count {
+		width: 44px;
+		font-size: 22px;
+		font-weight: 700;
+		text-align: right;
+		color: var(--warn-text);
+	}
+
+	.what {
+		flex: 1;
+		display: grid;
+		gap: 2px;
+	}
+
+	.what .muted {
+		font-size: 13px;
 	}
 </style>
