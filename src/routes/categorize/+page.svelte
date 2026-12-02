@@ -60,6 +60,8 @@
 	let donors = $state<DonorChoice[]>([]);
 	/** A donor ID as text, or "new". */
 	let donorPick = $state('');
+	/** The payment the donor dialog is about. Not `current`, which can change. */
+	let donorTarget = $state<PaymentView | null>(null);
 
 	const key = (month: MonthSummary) => `${month.year}-${String(month.month).padStart(2, '0')}`;
 	const month = $derived(months.find((entry) => key(entry) === monthKey) ?? null);
@@ -235,12 +237,17 @@
 	}
 
 	async function openDonor(payment: PaymentView) {
+		// Busy while the donors load, so the queue cannot move to another payment meanwhile.
+		busy = true;
 		try {
 			donors = await listDonors(appSql);
+			donorTarget = payment;
 			donorPick = String(payment.donor?.id ?? '');
 			donorDialog?.showModal();
 		} catch {
 			error = 'The donors could not be read.';
+		} finally {
+			busy = false;
 		}
 	}
 
@@ -451,10 +458,13 @@
 
 <dialog bind:this={donorDialog} aria-labelledby="donor-heading">
 	<h2 id="donor-heading">Change the donor</h2>
-	{#if current}
+	{#if donorTarget}
+		{@const target = donorTarget}
 		<p>
-			Payment of {formatCents(current.grossCents)} on {formatDate(current.dateLocal)} from
-			{current.payerName ?? current.payerEmail ?? 'no name'}.
+			Payment of {formatAmount(target.grossCents, target.currency)} on {formatDate(
+				target.dateLocal
+			)} from
+			{target.payerName ?? target.payerEmail ?? 'no name'}.
 		</p>
 		<label>
 			Donor
@@ -465,7 +475,7 @@
 					</option>
 				{/each}
 				<option value="new">
-					A new donor named {current.payerName ?? current.payerEmail ?? 'No name'}
+					A new donor named {target.payerName ?? target.payerEmail ?? 'No name'}
 				</option>
 			</select>
 		</label>
@@ -489,7 +499,7 @@
 				class="button"
 				disabled={donorPick === ''}
 				onclick={() => {
-					saveDonor(current);
+					saveDonor(target);
 				}}
 			>
 				Change donor

@@ -96,6 +96,14 @@
 		payment.donor?.typeConfirmed === true && payment.donor.type === 'organization'
 	);
 
+	const looksLikeOrg = $derived(
+		payment.donor !== null &&
+			!payment.donor.typeConfirmed &&
+			looksLikeOrganization(payment.payerName, choices.organizationKeywords)
+	);
+	/** True when the choices should offer the organization account for the contribution part. */
+	const organizationChoices = $derived(isOrganization || looksLikeOrg);
+
 	const parsed = $derived(lines.map((line) => parse(line.amount)));
 	const amountsOk = $derived(parsed.every((cents) => cents !== null));
 	const check = $derived(
@@ -174,7 +182,7 @@
 	const quickChoices = $derived.by(() => {
 		const list: QuickChoice[] = [];
 		const { contributionAccount, organizationAccount } = choices;
-		if (payment.suggestionCode === 'organization' || isOrganization) {
+		if (payment.suggestionCode === 'organization' || organizationChoices) {
 			list.push(...single(`Meeting contribution (${organizationAccount})`, organizationAccount));
 		}
 		if (payment.suggestionCode === 'recurring_no_price_match') {
@@ -182,8 +190,8 @@
 		}
 		// One button per different split among the plans that cost this amount on this date.
 		for (const split of splitChoices(choices.planPrices, payment.dateLocal, total ?? 0)) {
-			// A donor marked as an organization gets 420.2 for the contribution part.
-			const swap = isOrganization && split.contributionAccount === contributionAccount;
+			// An organization, or a payer that looks like one, gets 420.2 for the contribution part.
+			const swap = organizationChoices && split.contributionAccount === contributionAccount;
 			const contributionCode = swap ? organizationAccount : split.contributionAccount;
 			list.push({
 				label: `${split.planName}: ${split.valueAccount} ${formatCents(split.valueCents)} + ${contributionCode} ${formatCents(split.contributionCents)}`,
@@ -209,7 +217,7 @@
 	}
 
 	function addLine() {
-		const code = isOrganization ? choices.organizationAccount : choices.contributionAccount;
+		const code = organizationChoices ? choices.organizationAccount : choices.contributionAccount;
 		lines.push(
 			draft(
 				{
@@ -278,11 +286,6 @@
 			: `${amountText(payment.grossCents)} ${payment.currency}`
 	);
 
-	const looksLikeOrg = $derived(
-		payment.donor !== null &&
-			!payment.donor.typeConfirmed &&
-			looksLikeOrganization(payment.payerName, choices.organizationKeywords)
-	);
 	// Kept out of the markup: the prose check reads handlers there as text for the editor.
 	const PAYPAL = 'https://www.paypal.com';
 	const paymentUrl = $derived(
@@ -569,7 +572,7 @@
 						⚠ Remaining: {formatCents(check.remainingCents)}. {check.message}. Add a line for the
 						rest, or pick another choice above.
 					</p>
-				{:else if lines.length > 0}
+				{:else if total !== null && lines.length > 0}
 					<p class="muted">Remaining: {formatCents(0)}</p>
 				{/if}
 			</div>
@@ -617,7 +620,8 @@
 				{:else if effect.needsSubscriptionSentence}
 					<p class="muted">
 						This payment includes a subscription, so the letter names the subscription and its
-						value. Choose a plan to see the sentence.
+						value.
+						{#if canLink && readOnly === null}Choose a plan above to see the sentence.{/if}
 					</p>
 				{/if}
 				<p class="muted">

@@ -673,8 +673,11 @@ export async function changeDonor(
 		);
 		donorId = next?.id ?? 1;
 		statements.push({
-			sql: `INSERT INTO donors (id, display_name)
-			      SELECT ?, COALESCE(payer_name_raw, payer_email_raw, 'No name') FROM payments WHERE id = ?`,
+			// The donor takes the payment's import batch, so the screen says "New donor" and
+			// undoing that import removes the donor with its payment.
+			sql: `INSERT INTO donors (id, display_name, import_batch_id)
+			      SELECT ?, COALESCE(payer_name_raw, payer_email_raw, 'No name'), import_batch_id
+			      FROM payments WHERE id = ?`,
 			params: [donorId, paymentId]
 		});
 	} else {

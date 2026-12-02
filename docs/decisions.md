@@ -36,7 +36,7 @@ Consequence: the CSV has subscription IDs (`I-...`), not plan IDs. The editor li
 Status: Active.
 
 **D7. 2026-12-02. Suggest, never decide silently.**
-Why: a wrong automatic choice puts a wrong amount on a tax letter. Every suggestion shows its reason, and the editor confirms. Ambiguous cases (a one-time payment at a subscription price, a payment from an organization) go to "Needs decision".
+Why: a wrong automatic choice puts a wrong amount on a tax letter. Every suggestion shows its reason, and the editor confirms. Ambiguous cases (a one-time payment at a subscription price, a payment from a name that looks like an organization, before the editor has answered) go to "Needs decision".
 Status: Active.
 
 **D8. 2026-12-02. Patron subscriptions are 50% subscription value and 50% contribution.**

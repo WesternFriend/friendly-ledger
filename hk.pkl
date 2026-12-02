@@ -88,8 +88,10 @@ local slow = new Mapping<String, Step> {
     check = "cargo clippy --manifest-path {{workspace_indicator}} -- -D warnings"
   }
   // Full secret scan of the commits about to be pushed, not just staged files.
+  // gitleaks exits 0 with "0 commits scanned" when git cannot resolve the range,
+  // so the step checks the start of the range first and fails if it is missing.
   ["gitleaks-push"] {
-    check = "gitleaks git --log-opts='{{from_ref}}..{{to_ref}}' --redact --no-banner"
+    check = "git rev-parse -q --verify '{{from_ref}}^{commit}' >/dev/null || { echo \"Cannot find {{from_ref}}, so the secret scan cannot run. Try: git remote set-head origin -a\"; exit 1; } && gitleaks git --log-opts='{{from_ref}}..{{to_ref}}' --redact --no-banner"
   }
 }
 

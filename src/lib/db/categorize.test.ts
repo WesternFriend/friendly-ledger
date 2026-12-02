@@ -503,7 +503,7 @@ describe('"Change" on the donor line', () => {
 		expect(moved.donor?.id).not.toBe(payment.donor?.id);
 		expect(moved.donor).toMatchObject({
 			displayName: payment.payerName,
-			isNew: false,
+			isNew: true,
 			typeConfirmed: false
 		});
 	});
