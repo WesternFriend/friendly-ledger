@@ -64,11 +64,12 @@ Why: IRS rules require a payment over $75 that includes a subscription to be des
 Status: Active, pending accountant review.
 
 **D14. 2026-12-02. Open source, on the Western Friend GitHub. No personal data in the repository.**
+The repository moves to the Western Friend GitHub organization before the first release. The EIN and the editor's name and title are public information and may stay in the docs and seed data.
 Why: transparency for the community, and other small organizations may use it. All organization-specific details live in configuration and seed data.
 Status: Active. License to be confirmed by Western Friend (Apache-2.0 suggested).
 
 **D15. 2026-12-02. macOS first, signed and notarized.**
-Why: the editor uses a Mac. Signing with an Apple Developer ID lets her install updates without security warnings.
+Why: the editor uses a Mac. Signing with an Apple Developer ID lets her install updates without security warnings. The developer holds the Apple Developer ID and signs and notarizes each release.
 Status: Active.
 
 **D16. 2026-12-02. Tax year in the payment's own time zone.**
@@ -94,4 +95,44 @@ Status: Active.
 **D21. 2026-12-02. The version 2 letter sentence names no plan. The plan's letter description supplies the wording.**
 Why: all organization-specific details live in configuration and seed data (D14). "Patron" is Western Friend's word, so it belongs in the plan's `letter_description` ("a one-year Patron print subscription to Western Friend"), not in the locked sentence.
 Consequence: the locked sentence changed from "your Patron subscription payment" to "your subscription payment". The accountant review of version 2 (D13) should use the new wording.
+Status: Active.
+
+**D22. 2026-12-02. The meaning of each PayPal Description value is data, not code.**
+Why: only "Subscription Payment" has been seen in the editor's report, and PayPal says report columns and values can change. A table gives each value a role (income, refund, not money in). Rows that are not money in are counted but not stored, because they are not payments. An unknown value is never imported as income without a decision.
+Status: Active. The seeded values are unconfirmed.
+
+**D23. 2026-12-02. Donors are created at import and matched by email. A name match is only a suggestion.**
+Why: the Categorize screen needs the donor. An email is a safe key; two people can share a name. An organization is suggested by whole-word keywords and confirmed once by the editor.
+Status: Active.
+
+**D24. 2026-12-02. Version 2 of the letter is used for any payment with both a value part and a contribution part, whatever the amount.**
+Why: the disclosure is required above $75 and harmless below it. One rule is simpler and stays correct if prices change (Patron PDF is $78).
+Status: Active, pending accountant review (D13).
+
+**D25. 2026-12-02. A recurring payment that matches no plan price goes to "Needs decision".**
+Why: a subscriber still paying an old price would otherwise be suggested as a contribution, which puts a wrong amount on a letter (D7). It happens once per subscriber, because confirming links the subscription. A linked subscription whose amount differs from the price on the payment date also goes to "Needs decision".
+Status: Active.
+
+**D26. 2026-12-02. No stored rules in v1. "Apply to similar" is a bulk confirm.**
+Why: a stored rule decides silently later (D7). Similar payments share a month and a suggestion reason, never only a payer, and the editor sees the list before confirming.
+Status: Active.
+
+**D27. 2026-12-02. Undo means two things: edit until the month is closed, and an "Undo" message for the last action.**
+Why: a full undo history is costly and not needed by one user. Import undo also removes the donors and subscription links the import created.
+Status: Active.
+
+**D28. 2026-12-02. A refund is its own payment in its own month and reduces the original payment's contribution.**
+Why: the books must show the refund when it happened, and the letter must show what the donor really gave. A closed month is never changed by a later refund. A refund of an earlier year's payment, after that letter was sent, needs a decision from the editor.
+Status: Active, earlier-year case open.
+
+**D29. 2026-12-02. A check's tax year comes from the date on the check, with an override.**
+Why: a contribution by check generally counts when it is mailed, so a check dated December 30 and deposited January 4 usually belongs to the earlier year. This is general information, not tax advice.
+Status: Default until confirmed with the editor and the accountant.
+
+**D30. 2026-12-02. The monthly export writes real date cells, shown as m/d/yyyy.**
+Why: the editor's workbook stores real Excel dates.
+Status: Active.
+
+**D31. 2026-12-02. The design canvas is a guide. The spec and the glossary win.**
+Why: the canvas was drawn before several decisions and uses some older words. The Import and Categorize screens are written out in `docs/screens/`.
 Status: Active.

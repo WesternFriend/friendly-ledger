@@ -53,9 +53,52 @@ A CSV without a `Transaction ID` column: import stops before saving anything and
 
 A row with money in `Gross` but an empty `Transaction ID`: the payment is imported with status **Needs decision** and the reason "No PayPal transaction ID". It is never suggested or confirmed automatically.
 
+Importing the same file again: the row has the same date, time, gross and email as the stored one, so it is skipped as already imported. It does not exist twice.
+
+### A8. Rows that are not money in
+
+A file with one `General Withdrawal` row (gross -$1,500.00) and one `Subscription Payment` row: **1** payment is stored. The preview says "1 row is not money in" and lists `General Withdrawal`. Importing the file again counts the withdrawal again; nothing is stored for it either time.
+
+### A9. Description value the app does not know
+
+- `Mystery Credit`, gross $30.00: stored with status **Needs decision** and the reason "PayPal type not recognized". The preview names `Mystery Credit` as a new value.
+- `Mystery Debit`, gross -$10.00: not stored. The preview lists it under "Not imported, please check".
+
+### A10. Reference Txn ID
+
+- `I-TEST00000001`: a subscription ID.
+- `FAKE0000000000004` (anything not starting with `I-`): the Transaction ID of the parent payment, for example the original payment of a refund.
+
+### A11. Status column
+
+File without a Status column: every row is treated as completed, and the preview says "This file has no Status column. Pending or denied payments cannot be detected."
+
+File with a Status column holding 40 `Completed` rows, 1 `Pending` and 1 `Denied`: 40 rows go on to the other rules. The preview lists "Not imported: Pending (1), Denied (1)".
+
+### A12. Donor matching at import
+
+Stored donor "Taylor Fictional" with the email `taylor@example.com`.
+
+| Row's name       | Row's email            | Result                                                           |
+| ---------------- | ---------------------- | ---------------------------------------------------------------- |
+| Taylor Fictional | `Taylor@Example.com`   | Same donor, automatically (emails match whatever their capitals) |
+| Taylor Fictional | `taylor.f@example.com` | "Possible match" with Confirm / New donor. Never automatic       |
+| Tyler Fictional  | `taylor@example.com`   | Same donor, automatically (the email decides)                    |
+| Someone New      | `new@example.com`      | A new donor is created                                           |
+
+### A13. Undoing an import
+
+A batch of 10 payments created 6 donors. 4 payments are confirmed, and confirming them created 2 subscription links. One of the 6 donors also has a payment from an earlier batch.
+
+Undo: the dialog says "4 payments are confirmed. Their categorization will be lost." After undo, the 10 payments, 5 donors and 2 subscription links are gone. The donor with the earlier payment stays.
+
+If one of the 10 payments is in a closed month, undo is not offered: "This import has payments in a closed month.
+
 ---
 
 ## B. Suggestions and splits
+
+Source labels on split lines: **Suggested** (by price or type), **Linked plan**, **You decided**, **Imported from spreadsheet**.
 
 ### B1. Patron Print, subscription not linked yet
 
@@ -93,7 +136,21 @@ Expected: 400 Subscriptions $45.00. No contribution. This payment never causes a
 Input: subscription payment of $15.00, `I-TEST00000003`, linked to the plan "Monthly donation ($15)" with kind `recurring_donation`.
 Expected: 420 Contributions- Individuals $15.00.
 
-Before it is linked, $15.00 matches no subscription price, so it is suggested as 420 with reason "Recurring payment that matches no subscription price." The editor confirms and links it.
+Before it is linked, $15.00 equals the price of the plan "Monthly donation ($15)", so it is suggested as 420 $15.00 with the reason "Matched by price: $15.00 is the Monthly donation ($15) price." Confirming links the subscription to that plan.
+
+### B5a. Recurring payment that matches no price
+
+Input: subscription payment of $50.00, `I-TEST00000008`, not linked. No plan costs $50.00.
+Expected: status **Needs decision**, no automatic split. Reason: "Recurring payment of $50.00 matches no plan price." First choice offered: 420 Contributions- Individuals $50.00 (a recurring contribution). Confirming it asks which plan to link, or to create one.
+
+Why: a subscriber still paying a previous year's price would otherwise be suggested as a contribution, which puts a wrong amount on a letter.
+
+### B5b. Linked subscription at a different amount
+
+`I-TEST00000002` is linked to Patron Subscription - Print ($90.00 on the payment date). A payment of $85.00 arrives.
+Expected: status **Needs decision**. Reason: "Amount $85.00 differs from the plan price $90.00 on this date."
+
+A payment dated in 2027, after a 2027 price of $96.00 was entered with the 2026 entry ended: $96.00 is suggested from the 2027 entry, and a late 2026-dated payment of $90.00 still matches the 2026 entry.
 
 ### B6. A plain donation
 
@@ -111,6 +168,8 @@ Why: people sometimes give round amounts like $45 or $90, and a wrong guess chan
 
 Input: one-time payment of $500.00 from "Fake Valley Friends Meeting" (donor type `organization`).
 Expected: status **Needs decision**. Suggested choice offered first: 420.2 Contributions- Quaker Meetings, $500.00.
+
+The same happens the first time, before the donor is marked: "Meeting" and "Friends" are organization keywords, so the donor shows "Looks like an organization" and the payment goes to Needs decision. Keywords match whole words in any capitals: "Sample Family Foundation" matches, "Pat Fundy" and "Chris Trustman" do not.
 
 ### B9. Book sale
 
@@ -147,6 +206,16 @@ Expected: the refund is linked to the original. The donor's contribution total f
 Original: $100.00 donation (420). Refund: -$40.00 linked to it.
 Expected: contribution total $60.00 from this pair.
 
+### C3. Refund of a payment in a closed month
+
+Original: $100.00 contribution in March, and March is closed. Refund in May.
+Expected: the refund is stored in May and linked to the original. The donor's contribution total drops by $100.00. March stays closed and its export does not change.
+
+### C4. Refund of an earlier year's payment
+
+Original: $100.00 contribution in December 2025, and the 2025 letter was sent. Refund in January 2026.
+Expected: status **Needs decision**. Reason: "Refund of a 2025 payment. The 2025 letter was already sent." The 2025 letter is not changed.
+
 Partial refunds of a split payment (for example a Patron payment) go to **Needs decision**. The editor decides which line the refund reduces. (Rule to confirm with the editor; refunds are rare.)
 
 ---
@@ -162,6 +231,11 @@ Expected: total $1,250.00, message "The batch matches the bank statement." Save 
 
 Same batch, but one $75.00 check typed as $25.00.
 Expected: total $1,200.00, message "$50.00 short of the bank statement." The row whose amount differs from the donor's usual check is highlighted. The editor can still save ("Save anyway"); the month shows a warning on Home until fixed.
+
+### D3. Check written in one year and deposited in the next
+
+Check dated 12/30/2026, in a deposit batch dated 1/4/2027.
+Expected: tax year 2026, from the date on the check. The editor can change the year by hand, and the app then leaves it alone. (Default to confirm with the editor and the accountant.)
 
 ---
 
@@ -181,6 +255,9 @@ Setting "Minimum yearly contribution for a letter" = $0 unless stated.
 | E8  | Patron Print $90 + one $250 donation          | $295               | Yes     | 2                           |
 | E9  | One $21 book purchase                         | $0                 | No      | -                           |
 | E10 | $100 donation, fully refunded                 | $0                 | No      | -                           |
+| E11 | One Patron PDF subscription, $78 (under $100) | $39                | Yes     | 2 (includes a subscription) |
+
+E11: version 2 is used whenever a payment has both a value part and a contribution part, whatever the amount. There is no $75 test in the code.
 
 E7 depends on an open question. The default ($0) must not change behavior until the editor confirms the value.
 
@@ -218,6 +295,8 @@ A donor with two Patron PDF payments ($78 each): contribution total $78.00. The 
 PayPal payment on 11/14/2026, $90.00, fee -$2.28, coded 400 $45 + 420 $45, class magazine.
 
 Expected export rows:
+
+The date column holds real date cells, displayed as `m/d/yyyy`, not text.
 
 | date       | from / (TO)                  | category           | class    | amount | PayPal fee |
 | ---------- | ---------------------------- | ------------------ | -------- | ------ | ---------- |

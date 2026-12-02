@@ -13,14 +13,18 @@ It does two jobs:
 
 The app is generic in code. Everything specific to Western Friend (names, accounts, prices, letter text) lives in configuration and seed data, so other small organizations could use it later.
 
-The code is open source, published on the Western Friend GitHub. **No personal or financial data may ever be committed**: test fixtures use fake data only.
+The code is open source. The repository moves to the Western Friend GitHub organization before the first release. **No personal or financial data may ever be committed**: test fixtures use fake data only.
 
 Checks are slightly more frequent than PayPal payments (the readership skews older), so check entry is a core flow, not a side feature.
 
 ### Timeline
 
-- Testable prototype: Monday, December 7, 2026.
-- Check-in with the editor: Friday, December 11, 2026.
+- Testable prototype: Monday, December 7, 2026 (internal demo to the product owner). It must:
+  - import the fake PayPal CSV: preview with counts, duplicates skipped, unknown types flagged;
+  - show the Categorize screen: suggestions with reasons, split editor with account and class, Patron split, linking a subscription, Open in PayPal links, the Needs decision queue, bulk confirm;
+  - keep everything after a restart.
+- Check-in with the editor: Friday, December 11, 2026. The same prototype, run with the fake CSV, to collect her feedback and answers to the open questions. Letters are not part of either date.
+- Design for up to 5,000 payments and 2,000 donors per year (real numbers to confirm).
 - Ready for real use: first week of January 2027, so letters can be printed and mailed by January 31.
 
 ## 2. Users and UX principles
@@ -29,8 +33,9 @@ Checks are slightly more frequent than PayPal payments (the readership skews old
 - Plain language. No accounting jargon without a one-line explanation next to it.
 - **Suggest, never silently decide.** Every automatic classification is a suggestion with a visible reason ("Matched by price: $90.00 is Patron Print") until the editor confirms it.
 - **Show the consequence.** When splitting a payment, show live how it affects the donor's letter.
-- **Show where each decision came from:** "Suggested", "You decided", or "Rule / linked plan".
-- **Everything is undoable** except sent letters and closed months (closed months can be reopened explicitly).
+- **Show where each decision came from:** "Suggested", "Linked plan", "You decided", or "Imported from spreadsheet". There are no user-made rules in v1.
+- **The design canvas is a guide** for layout and flow. This spec and `glossary.md` win for behavior and wording. The Import and Categorize screens are specified in `docs/screens/`.
+- **Everything is undoable** except sent letters and closed months (closed months can be reopened explicitly). This means two things: a confirmed payment can be changed at any time until its month is closed, and the last action (confirm, bulk confirm, merge, import) has an "Undo" message. There is no general undo history.
 - **One clear next step** on the Home screen.
 - Accessibility: WCAG AA contrast, full keyboard use, visible focus, body text 15 to 16 px, no meaning by color alone.
 - **Dark mode by default.** Settings offers Dark (default), Light, and Match macOS. The design canvas shows the light theme; the same layouts apply to both. Letters and PDFs are always light, because they are printed. Color tokens for both themes are in `SCAFFOLD.md`, step 9.
@@ -40,7 +45,7 @@ Checks are slightly more frequent than PayPal payments (the readership skews old
 ### 3.1 IRS rules (summary, not legal advice)
 
 - A donor needs a written acknowledgment for any single contribution of $250 or more to deduct it. One annual summary letter may cover many contributions.
-- **Quid pro quo:** if a donor pays more than $75 and receives goods or services (for example a subscription), the letter must describe what they received and give a good-faith estimate of its value. Only the amount above that value is a contribution.
+- **Quid pro quo:** if a donor pays more than $75 and receives goods or services (for example a subscription), the letter must describe what they received and give a good-faith estimate of its value. Only the amount above that value is a contribution. The app describes every payment that has both a value part and a contribution part, whatever its amount (decision D24): the disclosure is required above $75 and harmless below it.
 - If nothing was received in return, the letter says so ("no goods or services").
 - PayPal fees do not reduce the donor's contribution amount.
 - The organization's accountant should review the letter wording before first use.
@@ -133,19 +138,38 @@ Example row:
 
 Parsing rules:
 
+- This header is the format to support. It differs from PayPal's documented Activity Download report (which has `Type`, `TimeZone`, `Invoice Number` and `MM/DD/YYYY` dates), and PayPal says report columns and values can change. So the header check is strict, and the meaning of each Description value is data, not code.
 - Dates are `M/D/YY`. Times are in the `Time Zone` column (America/Los_Angeles). **Assign the tax year in that time zone**, not UTC and not the computer's local time.
 - `Description` holds the PayPal payment type (for example "Subscription Payment"). There is no separate Type or Status column.
 - `Gross` may have no decimals ("15"). `Fee` is negative. `Balance` has thousands separators. Store money as **integer cents**.
-- `Reference Txn ID` holds the **subscription ID** (`I-...`) for subscription payments, or the original transaction for refunds.
+- `Reference Txn ID` is the parent transaction. A value starting with `I-` is a **subscription ID**. Anything else is a parent Transaction ID, such as the original payment of a refund.
 - There is **no plan ID** in the export. Plans are identified by linking each `I-...` subscription ID to a plan once (see 5.2).
 - `Invoice ID` looks generated by the website. Keep it; it may later link to website orders.
 - The file ends with many empty rows (only commas). Skip them.
 - `Transaction ID` is unique. Use it to skip duplicates when a file is imported twice.
-- A row with an empty `Transaction ID` goes to "Needs decision" with the reason "No PayPal transaction ID". It is never imported silently.
+- A row with an empty `Transaction ID` goes to "Needs decision" with the reason "No PayPal transaction ID". It is never imported silently. On a second import, a row with the same date, time, gross and email counts as the same row and is skipped.
 - Ignore: Balance, Bank Name, Bank Account, Shipping and Handling Amount, Sales Tax.
+- **Description values have a role**, kept in a table the editor can change (`paypal_descriptions`): income, refund, or not money in. Only "Subscription Payment" has been seen in her report. The other seeded values are PayPal's usual ones and are marked unconfirmed.
+
+  | Role         | Seeded Description values                                                                                                                                                      |
+  | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+  | income       | Subscription Payment, Donation Payment, Website Payment, Express Checkout Payment, General Payment, Mobile Payment                                                             |
+  | refund       | Payment Refund, Payment Reversal, Chargeback                                                                                                                                   |
+  | not money in | General Withdrawal, User Initiated Withdrawal, General Currency Conversion, Hold on Balance for Dispute Investigation, Reversal of General Account Hold, General Authorization |
+  - Rows that are not money in are **not stored**. The preview counts them and lists their Description values.
+  - An unknown value with a positive Gross is stored as "Needs decision" with the reason "PayPal type not recognized". The preview names the new value so it can be added to the table.
+  - An unknown value with a negative Gross is not stored. The preview lists it as "not imported, please check".
+
+- **Refunds** are stored as their own payment in the month they happened, linked to the original payment. The fee is stored as PayPal gives it. A refund reduces the original payment's contribution for letter totals, even when the original is in a closed month; the closed month itself does not change. If the original is in an earlier tax year whose letter was sent, the refund goes to "Needs decision" with the reason "Refund of a 2025 payment. The 2025 letter was already sent." (with the real year).
+- **Donors are created at import** (see 5.5).
+- **Optional columns:** Status, Note, Subject and Item Title. Her report does not have them today, and the importer must accept her file without them.
+  - Without Status, every row is treated as completed, and the preview says: "This file has no Status column. Pending or denied payments cannot be detected."
+  - With Status, only rows with Status = Completed are imported. Other statuses are listed in the preview as "not imported", with a count for each.
+  - Note and Subject are shown on the Categorize screen. A note that mentions subscriptions or copies sends a one-time payment to "Needs decision".
+  - Item Title (the PayPal button or plan name) is used in suggestions and shown as part of the reason.
 - Flag non-USD rows for a decision.
 - Validate headers on import. If a required column is missing, show a mapping step. Otherwise there is no mapping UI.
-- Recommended (ask the editor): add PayPal's **Note** column to the report. Then donations whose note mentions subscriptions or copies can go to "Needs decision" instead of being suggested as contributions.
+- Recommended (ask the editor): add the **Status, Note and Item Title** columns to the report.
 
 ### 4.2 The editor's coded PayPal sheet (her current spreadsheet format)
 
@@ -153,11 +177,12 @@ This is what she sends the bookkeeper monthly today. The app must **export** thi
 
 | date       | from / (TO)          | category               | class    | amount | PayPal fee |
 | ---------- | -------------------- | ---------------------- | -------- | ------ | ---------- |
-| 2026-10-02 | person a             | 420 - donation         | magazine | 15     | -0.79      |
-| 2026-10-03 | person c             | 465 - books, back list | books    | 21     | -0.91      |
-| 2024-12-24 | person e             | 400 - subscription     | magazine | 45     | -1.39      |
-| 2024-12-24 | :: split :: person e | 420 - donation         | magazine | 45     | 0          |
+| 10/2/2026  | person a             | 420 - donation         | magazine | 15     | -0.79      |
+| 10/3/2026  | person c             | 465 - books, back list | books    | 21     | -0.91      |
+| 12/24/2024 | person e             | 400 - subscription     | magazine | 45     | -1.39      |
+| 12/24/2024 | :: split :: person e | 420 - donation         | magazine | 45     | 0          |
 
+- Her workbook stores real Excel dates. The export writes **date cells**, displayed as `m/d/yyyy`.
 - Split lines start with `:: split ::` and carry fee 0. The fee is on the first line only.
 - Category strings are not exactly the chart names (for example "420 - donation" vs "420 · Contributions- Individuals"). Keep a mapping from category strings to account codes.
 - Her dates may differ from PayPal's by a few days (recording date). Hand-entered data has typos (the sample has a year of 1962).
@@ -221,9 +246,29 @@ The required sentences are locked in the template editor. Everything else (headi
 ### 5.1 Order of suggestions for a PayPal payment
 
 1. **Linked subscription:** `Reference Txn ID` is an `I-...` ID already linked to a plan. Split by the plan's price list entry. Highest confidence.
+   - The price is the plan's price list entry valid on the payment date. Older entries stay in `plan_prices`, so past prices still match.
+   - If the amount differs from that price: "Needs decision", with the reason "Amount $X differs from the plan price $Y on this date."
 2. **Price match on an unlinked subscription payment:** amount equals a plan price. Suggest that plan's split. On confirm, also link the `I-...` ID to the plan, so renewals match automatically.
-3. **No subscription ID:** suggest 420 Contributions only if nothing contradicts it. Send to "Needs decision" if the amount equals a subscription or group price, if the payer is an organization (likely a meeting), or if a note mentions subscriptions.
+   - If the amount matches no plan price: "Needs decision", with a recurring contribution (420) offered as the first choice. Why: a subscriber still paying an old price must not be suggested as a contribution.
+3. **No subscription ID:** suggest 420 Contributions only if nothing contradicts it. Send to "Needs decision" if the amount equals a single subscription price (not group rates, not multiples), if the payer is or looks like an organization (see 5.5), or if a note mentions subscriptions.
 4. Otherwise: "Needs decision".
+
+**Similar payments.** The Categorize screen can confirm several payments in one step. Similar means: not yet confirmed, in the same month, with the same suggestion reason (the same linked plan, or the same price match and Description value). The editor sees the list first. It is a bulk confirm, not a stored rule, and it is never based on the payer alone.
+
+**Payment status changes:**
+
+| From                      | To             | When                                  |
+| ------------------------- | -------------- | ------------------------------------- |
+| (import)                  | suggested      | A safe suggestion exists              |
+| (import)                  | needs_decision | No safe suggestion                    |
+| suggested                 | confirmed      | Editor confirms (or bulk confirm)     |
+| suggested                 | needs_decision | Editor clicks "Not right"             |
+| needs_decision            | confirmed      | Editor enters split lines that add up |
+| suggested, needs_decision | excluded       | Editor marks it "Not income"          |
+| excluded                  | needs_decision | Editor restores it                    |
+| confirmed                 | confirmed      | Editor edits the split (month open)   |
+
+All changes are blocked while the payment's month is closed or the payment is in a sent letter.
 
 Always show the reason for a suggestion in plain words.
 
@@ -238,6 +283,7 @@ Always show the reason for a suggestion in plain words.
 ### 5.3 Checks
 
 - Entered in a deposit batch with the deposit total from the bank statement. The app shows matched or how much it is off.
+- Each check stores the date written on it, and the batch stores the deposit date. The tax year comes from the **date on the check**, and the editor can override it. (Default until confirmed with the editor and the accountant: open question 12.)
 - Group-rate multiples are suggested as above.
 
 ### 5.4 First-time setup import
@@ -247,6 +293,17 @@ Always show the reason for a suggestion in plain words.
 - Unmatched PayPal rows go to "Needs decision". Unmatched sheet rows are listed for checking (often typos).
 - Her spreadsheet is only read, never changed.
 
+### 5.5 Donors at import
+
+- A donor is created at import, so the Categorize screen can show it.
+- Match order: (1) email, exact and case-insensitive, against all of a donor's emails: automatic. (2) Same name with a different or missing email: shown as "Possible match" with Confirm / New donor. Never automatic.
+- One person with two emails: the editor merges the donors, and the donor keeps both emails. Later payments from either email then match automatically.
+- **Organizations:** a keyword list in Settings (seeded: Meeting, Friends, Church, Quaker, Foundation, Fund, Trust, Society, Association) suggests "Looks like an organization". Keywords match whole words, in any capitals, so "Fund" does not match "Fundy". The editor confirms once, and the donor then stays marked. The keyword match alone also sends the payment to "Needs decision".
+
+### 5.6 Import undo
+
+Undo deletes the batch's payments, the donors the batch created that have no other payments, and the subscription links created by confirming payments in the batch. If any payment in the batch is confirmed, the undo dialog says how many and that their categorization will be lost. Undo is blocked if any payment is in a closed month or a sent letter.
+
 ## 6. Data model (starting point)
 
 All money as integer cents. All tables have `created_at`, `updated_at`.
@@ -254,10 +311,11 @@ All money as integer cents. All tables have `created_at`, `updated_at`.
 The schema is in `src-tauri/migrations/0002_schema.sql`, and the seed data (section 10) is in `0003_seed_western_friend.sql`. If this list and the migrations disagree, the migrations are right. Account codes are text (`420.31`), dates are text (`YYYY-MM-DD`).
 
 - `donors`: id, display_name, greeting, type (`person` | `organization`), emails (separate table `donor_emails` for many), optional address fields (all nullable), letter_method (`paper` | `email`), notes, merged_into_id.
-- `payments`: id, source (`paypal` | `check`), external_id (PayPal Transaction ID, unique per source), date_local, time_local, time_zone, tax_year, gross_cents, fee_cents, currency, payer_name_raw, payer_email_raw, description_raw, reference_txn_id, invoice_id, note, check_number, check_batch_id, refund_of_payment_id (a refund points at the original payment), donor_id, status (`needs_decision` | `suggested` | `confirmed` | `excluded`), import_batch_id, month_id.
+- `payments`: id, source (`paypal` | `check`), external_id (PayPal Transaction ID, unique per source), date_local, time_local, time_zone, tax_year, gross_cents, fee_cents, currency, payer_name_raw, payer_email_raw, description_raw, reference_txn_id, invoice_id, note, check_number, check_batch_id, refund_of_payment_id (a refund points at the original payment), donor_id, status (`needs_decision` | `suggested` | `confirmed` | `excluded`), tax_year_overridden, suggestion_code, suggestion_reason, suggested_plan_id (why the app suggested a split or asked for a decision), import_batch_id, month_id. For a check, date_local is the date written on the check.
 - `allocations`: id, payment_id, account_code, class, amount_cents, value_description (for letters), source (`suggested` | `user` | `plan` | `imported`), sort_order. Sum of allocations must equal gross; this is checked in code, not by the database.
 - `accounts`: code, name, kind (`income` | `expense`), letter_role (`contribution` | `contribution_org` | `contribution_matching_org` | `value` | `none`), default_class, active.
 - `classes`: code, name, sort_order, active. The configurable list of classes (`magazine`, `web`, `books`).
+- `paypal_descriptions`: description, role (`income` | `refund` | `not_money_in`), confirmed. What each value of the PayPal Description column means (section 4.1).
 - `sheet_categories`: category, account_code. Maps the category text in the editor's coded sheet to an account (section 4.2).
 - `plans`: id, paypal_plan_id (optional), name, kind (`subscription` | `recurring_donation` | `one_time`), letter_description, active.
 - `plan_prices`: plan_id, valid_from, valid_to (empty = still in use), price_cents, value_cents, value_account, contribution_account. The contribution is price minus value.
@@ -267,7 +325,7 @@ The schema is in `src-tauri/migrations/0002_schema.sql`, and the seed data (sect
 - `import_batches`: id, kind (`paypal_csv` | `coded_sheet`), file_name, imported_at, row_counts (JSON). Undo = delete the batch's payments if none are in a closed month or sent letter.
 - `months`: id, year, month, status (`open` | `closed`), closed_at.
 - `letters`: id, donor_id, tax_year, version, status (`draft` | `ready` | `sent` | `corrected`), sent_at, method, snapshot (frozen rendered content), corrects_letter_id.
-- `settings`: key/value for organization details, signer, letter template parts, time zone, PayPal fee account, minimum yearly contribution for a letter, appearance, backup folder.
+- `settings`: key/value for organization details, signer, letter template parts, time zone, PayPal fee account, minimum yearly contribution for a letter, organization keywords, appearance, backup folder.
 
 ## 7. Screens (v1)
 
@@ -299,13 +357,13 @@ See the design canvas for layouts. Each screen below exists there.
 ## 9. Technical decisions
 
 - **Stack:** SvelteKit 3 (TypeScript) + Tauri 2 + SQLite. Tool versions are pinned in `mise.toml`.
-- **SvelteKit 3 as a static SPA:** configured in `vite.config.ts` (SvelteKit 3 has no `svelte.config.js`). `adapter-static`, `ssr = false`, `prerender` as needed. No `+page.server.ts`, no form actions, no server hooks. Tauri has no Node server.
+- **SvelteKit 3 as a static SPA:** configured in `vite.config.ts` (SvelteKit 3 has no `svelte.config.js`). `adapter-static`, `ssr = false`, `prerender = false` for every route. No `+page.server.ts`, no form actions, no server hooks. Tauri has no Node server.
 - **Database:** `tauri-plugin-sql` with SQLite. Migrations are an append-only, versioned list applied at startup in a transaction. Never edit a released migration. Migrations become frozen at the first release tag (decision D19). Debug builds use their own database file, `friendly-ledger-dev.db`.
 - If developing in the browser before Tauri is added, put all data access behind a small repository interface, so the Tauri implementation can replace a temporary one without touching UI code. Adding Tauri early is recommended, because the data layer depends on it.
 - **App identifier:** choose it once in `tauri.conf.json` (for example `org.westernfriend.friendlyledger` or a neutral `app.friendlyledger`) and never change it. It decides the data folder; changing it makes existing data appear lost.
 - **Backups:** copy the database file automatically before migrations, before every import, and after each session. Follow the 3-2-1 rule agreed in the meeting: the original, a copy on an external drive, and a copy in an iCloud Drive folder. The user picks the backup folders in Settings. Show last backup time on Home. Provide restore.
 - **Platform:** the editor uses a **Mac**. Build and test for macOS first.
-- **Updates:** `tauri-plugin-updater` with signed releases on GitHub (`tauri-action` in CI). Sign with a paid Apple Developer ID certificate and notarize, so the app installs without security warnings.
+- **Updates:** `tauri-plugin-updater` with signed releases on GitHub (`tauri-action` in CI). Sign with a paid Apple Developer ID certificate and notarize, so the app installs without security warnings. The developer holds the Apple Developer ID and signs and notarizes the app. Build a universal binary (Apple silicon and Intel) until the editor's Mac is known. See `docs/release.md`.
 - **Open source hygiene:** add `*.db`, `*.sqlite`, real CSV/XLSX exports and backup folders to `.gitignore`. Fixtures in `tests/fixtures/` contain fake names, emails and IDs only.
 - **Money:** integer cents everywhere. Format only at display.
 - **Time zone:** tax year from the payment's own time zone (America/Los_Angeles for PayPal).
@@ -327,7 +385,15 @@ Seed on first run (and keep editable): the chart of accounts in 3.5, the price l
 7. "One year of magazine" prices and how it appears in PayPal.
 8. Can the PayPal report include the Note column?
 9. Structure of the bank workbook's check rows (one row per check, or deposit totals only).
-10. Accountant review of the Patron letter version.
+10. Accountant review of the version 2 letter, with the wording as it is now (decision D21). Descriptions to confirm: "a one-year Patron print subscription", "a one-year Patron PDF subscription", "a one-year Patron print and PDF subscription".
+11. **How do 2026's checks get into the app before the January letters?** This is the biggest schedule risk. Options: (a) import the check rows from her workbook (needs a fake-data sample of that sheet); (b) type January to November checks by hand, if there are few; (c) this year the app writes letters for PayPal donors only, and check donors are handled the old way. Until answered: build the PayPal steps as planned, and do not start (a) without a sample.
+12. Which date sets a check's tax year? Built as: the date on the check, with an override (5.3). Confirm with the editor and the accountant.
+13. Which Description values appear in a full year of her PayPal report? (A list of the values only, no other data.) Until answered: the seeded list in 4.1, marked unconfirmed.
+14. Can her PayPal download include Status, Note and Item Title? If she cannot choose columns, where does she download the report?
+15. What does she do today when a payment from an earlier year is refunded after its letter was sent? Until answered: "Needs decision" (4.1).
+16. Do donor-advised funds, PayPal Giving Fund or employer giving platforms occur? Until answered: mark such donors as organizations, categorize them as contributions, and leave them out of letters.
+17. Real yearly volumes: PayPal payments, checks, donors, letters.
+18. The editor's macOS version and chip.
 
 ## 12. Suggested build order
 

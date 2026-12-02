@@ -7,6 +7,9 @@ Also in `docs/`:
 - `examples.md`: worked examples with exact expected results. Turn them into tests. If code and an example disagree, the example is right.
 - `glossary.md`: the one word to use for each idea in UI text and code names (for example "contribution", never "gift").
 - `decisions.md`: decisions already made and why. Do not reverse one without asking the human.
+- `screens/`: what each screen shows and does (fields, states, messages). Build a screen from its page here, not from the canvas alone.
+- `month-in-the-life.md`: who uses the app and what a normal month looks like.
+- `release.md`: checklists for releases.
 - `privacy.md`: what data may be stored and when the network may be used. Check new features against it.
 
 Key rules:

@@ -451,3 +451,73 @@ describe('seed: organization and letter settings (SPEC 4.5 and 10)', () => {
 		);
 	});
 });
+
+describe('seed: PayPal Description values and organization keywords (SPEC 4.1 and 5.1)', () => {
+	function descriptions(role: string): string[] {
+		return all(
+			'SELECT description FROM paypal_descriptions WHERE role = ? ORDER BY description',
+			role
+		).map((row) => String(row.description));
+	}
+
+	it('gives every seeded Description value a role', () => {
+		expect(descriptions('income')).toEqual([
+			'Donation Payment',
+			'Express Checkout Payment',
+			'General Payment',
+			'Mobile Payment',
+			'Subscription Payment',
+			'Website Payment'
+		]);
+		expect(descriptions('refund')).toEqual(['Chargeback', 'Payment Refund', 'Payment Reversal']);
+		expect(descriptions('not_money_in')).toEqual([
+			'General Authorization',
+			'General Currency Conversion',
+			'General Withdrawal',
+			'Hold on Balance for Dispute Investigation',
+			'Reversal of General Account Hold',
+			'User Initiated Withdrawal'
+		]);
+	});
+
+	it('marks only the value seen in the real report as confirmed', () => {
+		expect(all('SELECT description FROM paypal_descriptions WHERE confirmed = 1')).toEqual([
+			{ description: 'Subscription Payment' }
+		]);
+	});
+
+	it('finds a Description value whatever its capitals', () => {
+		expect(
+			all("SELECT role FROM paypal_descriptions WHERE description = 'subscription payment'")
+		).toEqual([{ role: 'income' }]);
+	});
+
+	it('stores the organization keywords as a JSON list', () => {
+		expect(JSON.parse(setting('organization_keywords'))).toEqual([
+			'Meeting',
+			'Friends',
+			'Church',
+			'Quaker',
+			'Foundation',
+			'Fund',
+			'Trust',
+			'Society',
+			'Association'
+		]);
+	});
+
+	it('keeps the reason for a suggestion on the payment', () => {
+		db.exec(
+			`INSERT INTO payments (source, external_id, date_local, time_zone, tax_year, gross_cents,
+			   status, suggestion_code, suggestion_reason, suggested_plan_id)
+			 SELECT 'paypal', 'FAKE0000000000009', '2026-11-14', 'America/Los_Angeles', 2026, 9000,
+			   'suggested', 'price_match', 'Matched by price', id
+			 FROM plans WHERE name = 'Patron Subscription - Print'`
+		);
+		expect(
+			all(
+				'SELECT suggestion_code, tax_year_overridden FROM payments WHERE suggested_plan_id IS NOT NULL'
+			)
+		).toEqual([{ suggestion_code: 'price_match', tax_year_overridden: 0 }]);
+	});
+});

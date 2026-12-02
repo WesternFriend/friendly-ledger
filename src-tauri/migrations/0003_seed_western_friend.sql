@@ -26,6 +26,25 @@ INSERT INTO sheet_categories (category, account_code) VALUES
   ('465 - books, back list', '465'),
   ('420.2 · Contributions- Quaker Meetings', '420.2');
 
+-- PayPal Description values. Only 'Subscription Payment' has been seen in the editor's report.
+-- The rest are PayPal's usual values, assumed until she confirms them (confirmed = 0).
+INSERT INTO paypal_descriptions (description, role, confirmed) VALUES
+  ('Subscription Payment', 'income', 1),
+  ('Donation Payment', 'income', 0),
+  ('Website Payment', 'income', 0),
+  ('Express Checkout Payment', 'income', 0),
+  ('General Payment', 'income', 0),
+  ('Mobile Payment', 'income', 0),
+  ('Payment Refund', 'refund', 0),
+  ('Payment Reversal', 'refund', 0),
+  ('Chargeback', 'refund', 0),
+  ('General Withdrawal', 'not_money_in', 0),
+  ('User Initiated Withdrawal', 'not_money_in', 0),
+  ('General Currency Conversion', 'not_money_in', 0),
+  ('Hold on Balance for Dispute Investigation', 'not_money_in', 0),
+  ('Reversal of General Account Hold', 'not_money_in', 0),
+  ('General Authorization', 'not_money_in', 0);
+
 -- Plans, named as in PayPal. letter_description is what the version 2 letter says the donor
 -- received, so the letter wording has no plan names in it.
 INSERT INTO plans (name, kind, letter_description) VALUES
@@ -89,6 +108,8 @@ INSERT OR IGNORE INTO settings (key, value) VALUES
   ('paypal_fee_account', '620.9'),
   ('letter_min_contribution_cents', '0'),
   ('letter_list_payments', 'false'),
+  -- Whole words in a payer's name that suggest an organization. A JSON list.
+  ('organization_keywords', '["Meeting","Friends","Church","Quaker","Foundation","Fund","Trust","Society","Association"]'),
   ('letter_signer_name', 'Caitlin Churchill'),
   ('letter_signer_title', 'Editor / Executive Director'),
   -- Editable parts of the letter.

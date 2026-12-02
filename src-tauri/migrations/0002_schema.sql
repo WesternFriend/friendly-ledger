@@ -63,6 +63,18 @@ CREATE TABLE sheet_categories (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- What each value of the PayPal report's Description column means (docs/SPEC.md 4.1).
+-- income: a payment. refund: money going back, linked to an earlier payment.
+-- not_money_in: transfers, conversions and holds, which are counted but never stored.
+-- confirmed = 0 marks a value that was assumed and not yet seen in the editor's own report.
+CREATE TABLE paypal_descriptions (
+  description TEXT PRIMARY KEY COLLATE NOCASE,
+  role TEXT NOT NULL CHECK (role IN ('income', 'refund', 'not_money_in')),
+  confirmed INTEGER NOT NULL DEFAULT 0 CHECK (confirmed IN (0, 1)),
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- A person or organization that made at least one payment. The mailing address is optional.
 CREATE TABLE donors (
   id INTEGER PRIMARY KEY,
@@ -189,6 +201,11 @@ CREATE TABLE check_batches (
 -- date_local and tax_year are in the payment's own time zone, never converted to UTC.
 -- external_id is the PayPal Transaction ID; it is what makes a second import skip duplicates.
 -- Refunds have a negative gross_cents and point at the original payment.
+-- For a check, date_local is the date written on the check, and tax_year comes from it
+-- unless the editor sets the year herself (tax_year_overridden = 1). The deposit date is
+-- on the check batch.
+-- suggestion_code, suggestion_reason and suggested_plan_id record why the app suggested a
+-- split or asked for a decision. "Similar payments" share a code, a plan and a description.
 CREATE TABLE payments (
   id INTEGER PRIMARY KEY,
   source TEXT NOT NULL CHECK (source IN ('paypal', 'check')),
@@ -213,6 +230,10 @@ CREATE TABLE payments (
   status TEXT NOT NULL DEFAULT 'needs_decision' CHECK (
     status IN ('needs_decision', 'suggested', 'confirmed', 'excluded')
   ),
+  tax_year_overridden INTEGER NOT NULL DEFAULT 0 CHECK (tax_year_overridden IN (0, 1)),
+  suggestion_code TEXT,
+  suggestion_reason TEXT,
+  suggested_plan_id INTEGER REFERENCES plans (id),
   import_batch_id INTEGER REFERENCES import_batches (id),
   month_id INTEGER REFERENCES months (id),
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
