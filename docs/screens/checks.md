@@ -39,10 +39,15 @@ The band shows "Checks entered", "Bank statement" and one message. It changes as
 One row for each check: check date, name on the check, check number, amount and account.
 
 - **Check date:** typed as month/day ("11/02"). A year can be added ("11/02/26"). With no year, the check takes the year of the deposit. If that date would be after the deposit, it is the year before: "12/28" in a deposit of Jan 5, 2027 is Dec 28, 2026 (decision D42).
-- **Name on the check:** the field offers the names of the donors the app knows. A name that matches a donor shows "Matched"; capitals do not count. Any other name shows "New donor", and the donor is created when the batch is saved. Known limit: when two donors have the same name, the check goes to the older one.
+- **Name on the check:** the field offers the names of the donors the app knows. Capitals do not count.
+  - One donor has the name: the row shows "Matched".
+  - No donor has the name: the row shows "New donor", and the donor is created when the batch is saved.
+  - More than one donor has the name: the row shows a menu, "Choose which one", with each donor and a hint ("pat@example.com, last payment Nov 3, 2026"), and "New donor". The app never picks one (example D5, decision D45).
 - **Check number:** optional.
 - **Amount:** above zero.
-- **Account:** one income account for the whole check. It starts empty, and the editor chooses it for every check. The app does not guess: a $45.00 check can be a subscription or a contribution.
+- **Account:** it starts empty, and the editor chooses it for every check. The app does not guess: a $45.00 check can be a subscription or a contribution.
+  - An income account, for a check that goes to one account.
+  - "Split…", for a check that needs more than one, such as a Patron subscription (example D4).
 - "Remove" takes a row away. "Add a check" adds one. Enter moves to the next row and adds one after the last.
 - A row with nothing typed is ignored.
 
@@ -51,6 +56,7 @@ Row messages, shown under the row:
 - "Enter the check date as month/day, for example 11/02."
 - "Enter the deposit date first."
 - "Enter the name on the check."
+- "More than one donor is named Pat Example. Choose which one this is."
 - "Enter the amount, for example 75 or 75.00."
 - "Choose an account."
 
@@ -58,15 +64,16 @@ Row messages, shown under the row:
 
 - "Save batch" when the batch matches. "Save anyway" when it does not: the batch is saved and Home lists it under "Needs your attention".
 - Save stays disabled until the deposit date, the bank statement amount and at least one check are entered, and no row has a message.
-- Saving stores every check as a confirmed payment with one split line. The tax year comes from the date on the check. The month comes from the deposit date (decision D41).
-- Saving a batch again replaces its checks.
+- A check with one account is stored as a confirmed payment with one split line.
+- A check marked "Split…" is stored as Needs decision with the reason "This check needs a split. Enter the accounts and amounts." The editor gives it its split lines on the Categorize screen (decision D44).
+- The tax year comes from the date on the check. The month comes from the deposit date (decision D41).
+- Saving a batch again changes its checks in place. A split check keeps its lines when its amount did not change. When the amount changed, it needs a decision again.
+- Under the buttons: "A check with one account counts as categorized when you save. Choose "Split…" for a check that is part subscription and part contribution: it then waits in Categorize payments."
 - "Delete this batch" asks first: "Delete this deposit batch? The batch and its checks are removed. This cannot be undone."
 - A batch in a closed month cannot be saved, changed or deleted: "November 2026 is closed. Reopen it to change this deposit batch."
 
-Checks are not listed on the Categorize screen (decision D43).
-
 ## Differences from the canvas
 
-- Not built: a check split over two accounts (for example a Patron subscription paid by check), a suggested account from the amount, the hint that an amount looks unusual for a donor, "Attach scans", and choosing the tax year by hand.
+- Not built: a suggested account from the amount, the hint that an amount looks unusual for a donor, "Attach scans", and choosing the tax year by hand.
 - On the canvas only the amount of an entered check can be changed. On the screen every field of every row can be changed.
 - The canvas has no way to remove a check or a batch. The screen has both.

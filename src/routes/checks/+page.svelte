@@ -7,7 +7,8 @@
 		loadCheckChoices,
 		saveBatch,
 		type BatchSummary,
-		type CheckChoices
+		type CheckChoices,
+		type DonorOption
 	} from '#lib/db/checks.ts';
 	import { appSql } from '#lib/db/sql.ts';
 	import {
@@ -16,6 +17,7 @@
 		donorKey,
 		parseCheckAmount,
 		readCheckRow,
+		SPLIT,
 		type CheckDraft,
 		type CheckEntry
 	} from '#lib/domain/checks.ts';
@@ -61,10 +63,19 @@
 		}
 	});
 
-	// The account starts empty: the editor chooses it for every check (decision D43).
+	// The account starts empty: the editor chooses it for every check (decision D44).
 	function blankRow(): Row {
 		nextKey += 1;
-		return { key: nextKey, date: '', donor: '', number: '', amount: '', accountCode: '' };
+		return {
+			key: nextKey,
+			id: null,
+			date: '',
+			donor: '',
+			donorChoice: '',
+			number: '',
+			amount: '',
+			accountCode: ''
+		};
 	}
 
 	function toRow(entry: CheckEntry): Row {
@@ -72,6 +83,8 @@
 		nextKey += 1;
 		return {
 			key: nextKey,
+			id: entry.id,
+			donorChoice: entry.donorChoice === null ? '' : String(entry.donorChoice),
 			// The full year is kept, so a date from the year before stays as it is.
 			date: `${Number(month)}/${Number(day)}/${entry.dateLocal.slice(0, 4)}`,
 			donor: entry.donorName,
@@ -132,10 +145,29 @@
 		else addRow();
 	}
 
-	const donorKeys = $derived(new Set((choices?.donors ?? []).map((name) => donorKey(name))));
+	// The donors with the name typed on a row. Two or more: the editor chooses (examples D5).
+	function sameName(name: string): DonorOption[] {
+		const key = donorKey(name);
+		return key === ''
+			? []
+			: (choices?.donors ?? []).filter((donor) => donorKey(donor.name) === key);
+	}
+
+	const donorNames = $derived([
+		...new Map((choices?.donors ?? []).map((donor) => [donorKey(donor.name), donor.name])).values()
+	]);
+
+	function donorTag(row: Row): string {
+		if (row.donorChoice === 'new') return 'New donor';
+		return row.donorChoice !== '' || sameName(row.donor).length > 0 ? 'Matched' : 'New donor';
+	}
 
 	const read = $derived(
-		draft ? draft.rows.map((row) => readCheckRow(row, draft?.depositDate ?? '')) : []
+		draft
+			? draft.rows.map((row) =>
+					readCheckRow(row, draft?.depositDate ?? '', sameName(row.donor).length)
+				)
+			: []
 	);
 	const entries = $derived(read.flatMap((row) => (row.kind === 'ok' ? [row.entry] : [])));
 	const expectedCents = $derived(draft ? parseCheckAmount(draft.expected) : null);
@@ -290,10 +322,26 @@
 									placeholder="Start typing a name"
 									aria-label={`Check ${position}: name on the check`}
 									bind:value={row.donor}
+									oninput={() => {
+										// Another name is another donor: the earlier choice no longer holds.
+										row.donorChoice = '';
+									}}
 								/>
-								{#if row.donor.trim() !== ''}
-									<span class={['tag', { known: donorKeys.has(donorKey(row.donor)) }]}>
-										{donorKeys.has(donorKey(row.donor)) ? 'Matched' : 'New donor'}
+								{#if sameName(row.donor).length > 1}
+									<select
+										class="which"
+										aria-label={`Check ${position}: which ${row.donor.trim()}`}
+										bind:value={row.donorChoice}
+									>
+										<option value="">Choose which one</option>
+										{#each sameName(row.donor) as donor (donor.id)}
+											<option value={String(donor.id)}>{donor.name}: {donor.hint}</option>
+										{/each}
+										<option value="new">New donor</option>
+									</select>
+								{:else if row.donor.trim() !== ''}
+									<span class={['tag', { known: donorTag(row) === 'Matched' }]}>
+										{donorTag(row)}
 									</span>
 								{/if}
 							</span>
@@ -322,6 +370,7 @@
 								{#each choices?.accounts ?? [] as account (account.code)}
 									<option value={account.code}>{account.code} · {account.name}</option>
 								{/each}
+								<option value={SPLIT}>Split…</option>
 							</select>
 						</td>
 						<td>
@@ -346,7 +395,7 @@
 			</tbody>
 		</table>
 		<datalist id="donor-names">
-			{#each choices?.donors ?? [] as name (name)}
+			{#each donorNames as name (name)}
 				<option value={name}></option>
 			{/each}
 		</datalist>
@@ -376,8 +425,8 @@
 			</button>
 		{/if}
 		<span class="muted">
-			Each check counts as categorized when you save. A check that is part subscription and part
-			contribution cannot be split here yet.
+			A check with one account counts as categorized when you save. Choose "Split…" for a check that
+			is part subscription and part contribution: it then waits in Categorize payments.
 		</span>
 	</div>
 
@@ -586,6 +635,10 @@
 		display: flex;
 		align-items: center;
 		gap: 8px;
+	}
+
+	.which {
+		max-width: 260px;
 	}
 
 	.tag {

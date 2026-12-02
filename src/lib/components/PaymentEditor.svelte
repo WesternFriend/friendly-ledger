@@ -314,7 +314,13 @@
 			<p class="amount-big">
 				{grossLabel}
 			</p>
-			<p class="muted">PayPal fee {formatCents(Math.abs(payment.feeCents))}</p>
+			{#if payment.source === 'check'}
+				<p class="muted">
+					{payment.checkNumber ? `Check no. ${payment.checkNumber}` : 'No check number'}
+				</p>
+			{:else}
+				<p class="muted">PayPal fee {formatCents(Math.abs(payment.feeCents))}</p>
+			{/if}
 		</div>
 	</header>
 
@@ -369,7 +375,7 @@
 			<dt>Donor</dt>
 			<dd>
 				{#if payment.donor === null}
-					No donor: the file names nobody for this payment.
+					No donor: nobody is named for this payment.
 				{:else if payment.donor.possibleMatch}
 					Possible match: {payment.donor.possibleMatch.displayName}
 					{payment.donor.possibleMatch.email ? `(${payment.donor.possibleMatch.email})` : ''}
@@ -662,7 +668,7 @@
 				Not right
 			</button>
 		{/if}
-		{#if readOnly === null && isTodo}
+		{#if readOnly === null && isTodo && payment.source !== 'check'}
 			<button type="button" class="button quiet" disabled={busy} onclick={onnotincome}>
 				Not income
 			</button>

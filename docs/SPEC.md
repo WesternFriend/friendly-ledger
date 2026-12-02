@@ -290,7 +290,7 @@ The rules are in `src/lib/domain/suggestions.ts`. Each result has a code (for ex
 ### 5.3 Checks
 
 - Entered in a deposit batch with the deposit total from the bank statement. The app shows matched or how much it is off.
-- The screen is specified in `docs/screens/checks.md`. A check belongs to the month of its deposit (decision D41).
+- The screen is specified in `docs/screens/checks.md`. A check belongs to the month of its deposit (decision D41). A check that needs a split is finished on the Categorize screen (decision D44).
 - Each check stores the date written on it, and the batch stores the deposit date. The tax year comes from the **date on the check**, and the editor can override it. (Default until confirmed with the editor and the accountant: open question 12.)
 
 ### 5.4 First-time setup import

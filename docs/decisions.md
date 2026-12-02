@@ -179,4 +179,12 @@ Status: Active for the prototype. To confirm with the editor.
 
 **D43. 2026-12-03. A check gets one account on the Record checks screen and is confirmed when its batch is saved. The Categorize screen lists PayPal payments only.**
 Why: the account starts empty and the editor chooses it on every row, so nothing is applied silently. The Categorize screen is built around PayPal details. Showing checks there needs design work that the prototype does not need.
-Status: Active for the prototype. Not built: a check split over two accounts. To confirm with the product owner.
+Status: **Replaced** by D44.
+
+**D44. 2026-12-03. A check with one account is confirmed when its batch is saved. A check marked "Split…" is saved as Needs decision and gets its split lines on the Categorize screen, which lists checks too.**
+Why: a Patron subscription paid by check needs 400 $45.00 and 420 $45.00, and checks are the larger group. With one account for the whole check, the letter would overstate the contribution. The split editor already exists on the Categorize screen, so the check is sent there. The account still starts empty on every row, so nothing is applied silently. Replaces D43.
+Status: Active.
+
+**D45. 2026-12-03. When the name on a check matches more than one donor, the editor chooses. The app never picks one.**
+Why: a check has no email, so the name is all there is. Picking the older donor could put one person's check on another person's letter. The row shows each donor with a hint and offers "New donor" (example D5).
+Status: Active.

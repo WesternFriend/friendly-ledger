@@ -57,22 +57,38 @@ export function parseCheckAmount(input: string): number | null {
 	}
 }
 
+/** The account choice of a check that needs more than one split line (decision D44). */
+export const SPLIT = 'split';
+
+/** Why a check marked "Split" waits on the Categorize screen. Stored with the check. */
+export const SPLIT_REASON = 'This check needs a split. Enter the accounts and amounts.';
+
 /** One row as the editor typed it. */
 export interface CheckDraft {
+	/** The stored check this row came from, or null for a new row. */
+	id: number | null;
 	date: string;
 	donor: string;
+	/** "" (by name), "new", or the ID of the donor the editor chose. */
+	donorChoice: string;
 	number: string;
 	amount: string;
+	/** An account code, SPLIT, or "" when not chosen yet. */
 	accountCode: string;
 }
 
 /** One check, ready to save. */
 export interface CheckEntry {
+	/** The stored check to change, or null for a new check. */
+	id: number | null;
 	/** The date written on the check, YYYY-MM-DD. */
 	dateLocal: string;
 	donorName: string;
+	/** A donor's ID, "new" for a new donor, or null to find the donor by name. */
+	donorChoice: number | 'new' | null;
 	checkNumber: string | null;
 	amountCents: number;
+	/** An account code, or SPLIT. */
 	accountCode: string;
 }
 
@@ -85,27 +101,53 @@ function dateMessage(date: string, depositDate: string): string {
 		: 'Enter the check date as month/day, for example 11/02.';
 }
 
-/** Checks one row. A row with nothing typed in it is blank, and is not saved. */
-export function readCheckRow(draft: CheckDraft, depositDate: string): CheckRow {
+/** The message for a name that more than one donor has. The app never picks one itself. */
+export function sameNameMessage(name: string): string {
+	return `More than one donor is named ${name.trim()}. Choose which one this is.`;
+}
+
+function readChoice(choice: string): CheckEntry['donorChoice'] {
+	if (choice === '') return null;
+	return choice === 'new' ? 'new' : Number(choice);
+}
+
+/** The first thing wrong with what was typed, or null. */
+function rowProblem(
+	typed: { donor: string; amountCents: number | null; accountCode: string; donorChoice: string },
+	sameName: number
+): string | null {
+	if (typed.donor === '') return 'Enter the name on the check.';
+	if (sameName > 1 && typed.donorChoice === '') return sameNameMessage(typed.donor);
+	if (typed.amountCents === null) return 'Enter the amount, for example 75 or 75.00.';
+	return typed.accountCode === '' ? 'Choose an account.' : null;
+}
+
+/**
+ * Checks one row. A row with nothing typed in it is blank, and is not saved. sameName is how
+ * many donors have the name on the check.
+ */
+export function readCheckRow(draft: CheckDraft, depositDate: string, sameName: number): CheckRow {
 	const typed = [draft.date, draft.donor, draft.number, draft.amount].map((text) => text.trim());
 	if (typed.every((text) => text === '')) return { kind: 'blank' };
 	const [date = '', donor = '', number = '', amount = ''] = typed;
 	const dateLocal = parseCheckDate(date, depositDate);
 	if (dateLocal === null) return { kind: 'error', message: dateMessage(date, depositDate) };
-	if (donor === '') return { kind: 'error', message: 'Enter the name on the check.' };
 	const amountCents = parseCheckAmount(amount);
-	if (amountCents === null) {
-		return { kind: 'error', message: 'Enter the amount, for example 75 or 75.00.' };
+	const { accountCode, donorChoice } = draft;
+	const problem = rowProblem({ donor, amountCents, accountCode, donorChoice }, sameName);
+	if (problem !== null || amountCents === null) {
+		return { kind: 'error', message: problem ?? '' };
 	}
-	if (draft.accountCode === '') return { kind: 'error', message: 'Choose an account.' };
 	return {
 		kind: 'ok',
 		entry: {
+			id: draft.id,
 			dateLocal,
 			donorName: donor,
+			donorChoice: readChoice(donorChoice),
 			checkNumber: number === '' ? null : number,
 			amountCents,
-			accountCode: draft.accountCode
+			accountCode
 		}
 	};
 }

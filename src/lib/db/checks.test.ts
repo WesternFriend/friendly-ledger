@@ -3,8 +3,14 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { CheckEntry } from '#lib/domain/checks.ts';
-import { countTodo, listMonths, listPayments } from './categorize.ts';
+import { SPLIT, type CheckEntry } from '#lib/domain/checks.ts';
+import {
+	answerDonorType,
+	confirmPayments,
+	countTodo,
+	listMonths,
+	listPayments
+} from './categorize.ts';
 import { deleteBatch, listBatches, loadBatch, loadCheckChoices, saveBatch } from './checks.ts';
 import { loadHome } from './home.ts';
 import { prepareImport, saveImport } from './import.ts';
@@ -20,6 +26,8 @@ beforeEach(() => {
 
 function entry(values: Partial<CheckEntry> = {}): CheckEntry {
 	return {
+		id: null,
+		donorChoice: null,
 		dateLocal: '2026-11-12',
 		donorName: 'Pat Example',
 		checkNumber: '902',
@@ -146,27 +154,31 @@ describe('saveBatch', () => {
 		).toBe(2);
 	});
 
-	it('saving again replaces the checks and leaves no donor from a mistyped name', async () => {
+	it('saving again changes the checks in place and leaves no donor from a mistyped name', async () => {
 		const id = await saveBatch(sql, {
 			...november,
-			entries: [entry({ donorName: 'Pet Example' })]
+			entries: [entry({ donorName: 'Pet Example' }), entry({ donorName: 'Gone Person' })]
 		});
+		const [first] = (await loadBatch(sql, id))?.entries ?? [];
+		if (!first) throw new Error('The batch has no check.');
 		await saveBatch(sql, {
 			id,
 			depositDate: '2026-11-22',
 			expectedCents: 7500,
-			entries: [entry()]
+			// The name is typed again, so the row no longer carries the earlier donor.
+			entries: [{ ...first, donorName: 'Pat Example', donorChoice: null }]
 		});
 		expect(sql.all('SELECT display_name FROM donors')).toEqual([{ display_name: 'Pat Example' }]);
-		expect(count('payments')).toBe(1);
+		expect(sql.all('SELECT id FROM payments')).toEqual([{ id: first.id }]);
 		expect(count('allocations')).toBe(1);
+		const donorId = sql.all<{ id: number }>('SELECT id FROM donors')[0]?.id ?? null;
 		expect(await loadBatch(sql, id)).toEqual({
 			id,
 			depositDate: '2026-11-22',
 			expectedCents: 7500,
 			totalCents: 7500,
 			checks: 1,
-			entries: [entry()]
+			entries: [entry({ id: first.id, donorChoice: donorId })]
 		});
 	});
 
@@ -225,17 +237,22 @@ async function importFixture(): Promise<void> {
 }
 
 describe('checks beside PayPal payments', () => {
-	it('stay out of the Categorize screen and its count', async () => {
+	it('are listed on the Categorize screen, and only a split check is counted as to do', async () => {
 		await importFixture();
-		const [todo, months, payments] = await Promise.all([
-			countTodo(sql),
-			listMonths(sql),
-			listPayments(sql, 2026, 11)
+		const [todo, payments] = await Promise.all([countTodo(sql), listPayments(sql, 2026, 11)]);
+		await saveBatch(sql, {
+			...november,
+			entries: [entry(), entry({ amountCents: 9000, accountCode: SPLIT })]
+		});
+		expect(await countTodo(sql)).toBe(todo + 1);
+		const listed = await listPayments(sql, 2026, 11);
+		expect(listed).toHaveLength(payments.length + 2);
+		expect(listed.filter((payment) => payment.source === 'check')).toMatchObject([
+			{ description: 'Check', checkNumber: '902', status: 'confirmed', transactionId: null },
+			{ status: 'needs_decision', suggestionCode: 'check_split', lines: [] }
 		]);
-		await saveBatch(sql, { ...november, entries: [entry()] });
-		expect(await countTodo(sql)).toBe(todo);
-		expect(await listMonths(sql)).toEqual(months);
-		expect(await listPayments(sql, 2026, 11)).toHaveLength(payments.length);
+		const month = (await listMonths(sql)).find((entry) => entry.month === 11);
+		expect(month?.total).toBe(payments.length + 2);
 	});
 
 	it('show on Home as a deposit batch, and as off when the total differs', async () => {
@@ -259,6 +276,136 @@ describe('checks beside PayPal payments', () => {
 	});
 });
 
+describe('a check that needs a split (examples D4)', () => {
+	const patron = entry({ amountCents: 9000, accountCode: SPLIT, checkNumber: '311' });
+
+	async function saveAndCategorize(): Promise<{ batchId: number; paymentId: number }> {
+		const batchId = await saveBatch(sql, { ...november, expectedCents: 9000, entries: [patron] });
+		const [check] = await listPayments(sql, 2026, 11);
+		if (!check) throw new Error('The check is not listed.');
+		expect(check).toMatchObject({
+			status: 'needs_decision',
+			suggestionReason: 'This check needs a split. Enter the accounts and amounts.',
+			lines: []
+		});
+		await confirmPayments(sql, [
+			{
+				paymentId: check.id,
+				linkPlanId: null,
+				lines: [
+					{ accountCode: '400', classCode: 'magazine', amountCents: 4500, source: 'user' },
+					{ accountCode: '420', classCode: 'magazine', amountCents: 4500, source: 'user' }
+				]
+			}
+		]);
+		return { batchId, paymentId: check.id };
+	}
+
+	it('waits in Categorize and is confirmed there with two lines', async () => {
+		const { batchId } = await saveAndCategorize();
+		const [check] = await listPayments(sql, 2026, 11);
+		expect(check).toMatchObject({ status: 'confirmed' });
+		expect(check?.lines.map((line) => [line.accountCode, line.amountCents])).toEqual([
+			['400', 4500],
+			['420', 4500]
+		]);
+		expect((await loadBatch(sql, batchId))?.entries[0]?.accountCode).toBe(SPLIT);
+		expect((await loadHome(sql, '2026-12-03')).attention.toCategorize).toBe(0);
+	});
+
+	it('keeps its lines when the batch is saved again with the same amount', async () => {
+		const { batchId, paymentId } = await saveAndCategorize();
+		const batch = await loadBatch(sql, batchId);
+		await saveBatch(sql, {
+			...november,
+			id: batchId,
+			expectedCents: 9000,
+			entries: batch?.entries ?? []
+		});
+		expect(count('allocations', `payment_id = ${paymentId}`)).toBe(2);
+		expect(count('payments', "status = 'confirmed'")).toBe(1);
+	});
+
+	it('needs a decision again when its amount changes', async () => {
+		const { batchId, paymentId } = await saveAndCategorize();
+		const [stored] = (await loadBatch(sql, batchId))?.entries ?? [];
+		if (!stored) throw new Error('The batch has no check.');
+		await saveBatch(sql, {
+			...november,
+			id: batchId,
+			entries: [{ ...stored, amountCents: 11_400 }]
+		});
+		expect(count('allocations', `payment_id = ${paymentId}`)).toBe(0);
+		expect(count('payments', "status = 'needs_decision'")).toBe(1);
+	});
+
+	it('becomes one confirmed line when the editor chooses an account after all', async () => {
+		const { batchId, paymentId } = await saveAndCategorize();
+		const [stored] = (await loadBatch(sql, batchId))?.entries ?? [];
+		if (!stored) throw new Error('The batch has no check.');
+		await saveBatch(sql, {
+			...november,
+			id: batchId,
+			entries: [{ ...stored, accountCode: '400' }]
+		});
+		expect(
+			sql.all('SELECT account_code, amount_cents FROM allocations WHERE payment_id = ?', [
+				paymentId
+			])
+		).toEqual([{ account_code: '400', amount_cents: 9000 }]);
+	});
+
+	it('is not touched when its donor is asked about again', async () => {
+		const batchId = await saveBatch(sql, {
+			...november,
+			entries: [entry({ donorName: 'Fake Friends Meeting', accountCode: SPLIT })]
+		});
+		const [check] = await listPayments(sql, 2026, 11);
+		if (!check?.donor) throw new Error('The check has no donor.');
+		await answerDonorType(sql, check.donor.id, 'organization');
+		expect((await loadBatch(sql, batchId))?.entries[0]?.accountCode).toBe(SPLIT);
+		expect((await listPayments(sql, 2026, 11))[0]).toMatchObject({
+			status: 'needs_decision',
+			suggestionCode: 'check_split'
+		});
+	});
+});
+
+describe('two donors with the same name (examples D5)', () => {
+	beforeEach(() => {
+		sql.run("INSERT INTO donors (id, display_name) VALUES (7, 'Pat Example')");
+		sql.run("INSERT INTO donors (id, display_name) VALUES (8, 'Pat Example')");
+		sql.run("INSERT INTO donor_emails (donor_id, email) VALUES (8, 'pat@example.com')");
+	});
+
+	it('never picks one: the save stops and nothing is stored', async () => {
+		await expect(saveBatch(sql, { ...november, entries: [entry()] })).rejects.toThrow(
+			'More than one donor is named Pat Example. Choose which one this is.'
+		);
+		expect(count('check_batches') + count('payments')).toBe(0);
+	});
+
+	it('uses the donor the editor chose', async () => {
+		await saveBatch(sql, { ...november, entries: [entry({ donorChoice: 8 })] });
+		expect(sql.all('SELECT donor_id FROM payments')).toEqual([{ donor_id: 8 }]);
+		expect(count('donors')).toBe(2);
+	});
+
+	it('creates a third donor for "New donor"', async () => {
+		await saveBatch(sql, { ...november, entries: [entry({ donorChoice: 'new' })] });
+		expect(count('donors')).toBe(3);
+		expect(sql.all('SELECT donor_id FROM payments')).toEqual([{ donor_id: 9 }]);
+	});
+
+	it('shows a hint for each, so she can tell them apart', async () => {
+		await saveBatch(sql, { ...november, entries: [entry({ donorChoice: 7 })] });
+		expect((await loadCheckChoices(sql)).donors).toEqual([
+			{ id: 7, name: 'Pat Example', hint: 'last payment Nov 12, 2026' },
+			{ id: 8, name: 'Pat Example', hint: 'pat@example.com, no payments yet' }
+		]);
+	});
+});
+
 describe('deleteBatch and loadCheckChoices', () => {
 	it('removes the batch, its checks and the donors only it used', async () => {
 		const id = await saveBatch(sql, { ...november, entries: [entry()] });
@@ -268,15 +415,10 @@ describe('deleteBatch and loadCheckChoices', () => {
 		).toBe(0);
 	});
 
-	it('offers the income accounts and each donor name once', async () => {
-		sql.run(
-			"INSERT INTO donors (display_name, type) VALUES ('Fake Friends Meeting', 'organization')"
-		);
-		sql.run("INSERT INTO donors (display_name) VALUES ('Pat Example')");
-		sql.run("INSERT INTO donors (display_name) VALUES ('pat example')");
+	it('offers the income accounts', async () => {
 		const choices = await loadCheckChoices(sql);
 		expect(choices.accounts.map((account) => account.code)).toContain('420.2');
 		expect(choices.accounts.map((account) => account.code)).not.toContain('620.9');
-		expect(choices.donors).toEqual(['Fake Friends Meeting', 'Pat Example']);
+		expect(choices.donors).toEqual([]);
 	});
 });

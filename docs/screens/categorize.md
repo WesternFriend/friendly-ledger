@@ -10,7 +10,7 @@ Route: `/categorize`. Sidebar label: "Categorize payments", with the number of p
 
 The editor gives each payment its split lines: account, class and amount. The app suggests, shows why, and shows what the choice does to the donor's letter. Nothing counts until she confirms it.
 
-The screen lists PayPal payments only. Checks get their account on the Record checks screen (decision D43).
+The screen lists PayPal payments and checks. A check with one account arrives confirmed from the Record checks screen. A check marked "Split…" there arrives as Needs decision and gets its split lines here (decision D44). A check shows its check number in place of the PayPal fee, has no PayPal links, and has no "Not income": a check is removed on the Record checks screen.
 
 ## Layout
 

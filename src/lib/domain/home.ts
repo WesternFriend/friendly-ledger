@@ -10,7 +10,7 @@ export interface MonthFacts {
 	closed: boolean;
 	/** PayPal payments stored for the month. */
 	paypalPayments: number;
-	/** PayPal payments that are suggested or need a decision. */
+	/** Payments, PayPal or check, that are suggested or need a decision. */
 	toCategorize: number;
 	/** Saved deposit batches with a deposit date in the month. */
 	checkBatches: number;
@@ -82,7 +82,7 @@ export function checklist(facts: MonthFacts): Step[] {
 				toCategorize > 0
 					? `Categorize ${plural(toCategorize, 'payment', 'payments')}`
 					: 'Categorize payments',
-			done: paypalPayments > 0 && toCategorize === 0
+			done: (paypalPayments > 0 || checkBatches > 0) && toCategorize === 0
 		},
 		{ key: 'close', label: 'Close month and export', done: closed }
 	];

@@ -5,6 +5,7 @@ import {
 	parseCheckAmount,
 	parseCheckDate,
 	readCheckRow,
+	SPLIT,
 	type CheckDraft
 } from './checks.ts';
 
@@ -52,6 +53,8 @@ describe('parseCheckAmount', () => {
 
 describe('readCheckRow', () => {
 	const draft = (values: Partial<CheckDraft> = {}): CheckDraft => ({
+		id: null,
+		donorChoice: '',
 		date: '11/12',
 		donor: ' Pat Example ',
 		number: '902',
@@ -61,9 +64,11 @@ describe('readCheckRow', () => {
 	});
 
 	it('reads a full row', () => {
-		expect(readCheckRow(draft(), '2026-11-21')).toEqual({
+		expect(readCheckRow(draft(), '2026-11-21', 1)).toEqual({
 			kind: 'ok',
 			entry: {
+				id: null,
+				donorChoice: null,
 				dateLocal: '2026-11-12',
 				donorName: 'Pat Example',
 				checkNumber: '902',
@@ -74,13 +79,13 @@ describe('readCheckRow', () => {
 	});
 
 	it('a check number is optional', () => {
-		const row = readCheckRow(draft({ number: '' }), '2026-11-21');
+		const row = readCheckRow(draft({ number: '' }), '2026-11-21', 0);
 		expect(row.kind === 'ok' && row.entry.checkNumber).toBeNull();
 	});
 
 	it('a row with nothing typed is blank, whatever its account', () => {
 		expect(
-			readCheckRow(draft({ date: '', donor: ' ', number: '', amount: '' }), '2026-11-21')
+			readCheckRow(draft({ date: '', donor: ' ', number: '', amount: '' }), '2026-11-21', 0)
 		).toEqual({ kind: 'blank' });
 	});
 
@@ -91,14 +96,59 @@ describe('readCheckRow', () => {
 		[{ amount: '0' }, 'Enter the amount, for example 75 or 75.00.'],
 		[{ accountCode: '' }, 'Choose an account.']
 	])('%j gives "%s"', (values, message) => {
-		expect(readCheckRow(draft(values), '2026-11-21')).toEqual({ kind: 'error', message });
+		expect(readCheckRow(draft(values), '2026-11-21', 1)).toEqual({ kind: 'error', message });
 	});
 
 	it('asks for the deposit date when a date cannot get its year', () => {
-		expect(readCheckRow(draft(), '')).toEqual({
+		expect(readCheckRow(draft(), '', 1)).toEqual({
 			kind: 'error',
 			message: 'Enter the deposit date first.'
 		});
+	});
+});
+
+describe('a name that more than one donor has (examples D5)', () => {
+	const draft = (donorChoice: string): CheckDraft => ({
+		id: null,
+		date: '11/12',
+		donor: 'Pat Example',
+		donorChoice,
+		number: '',
+		amount: '75',
+		accountCode: '420'
+	});
+
+	it('asks the editor to choose, and never picks one', () => {
+		expect(readCheckRow(draft(''), '2026-11-21', 2)).toEqual({
+			kind: 'error',
+			message: 'More than one donor is named Pat Example. Choose which one this is.'
+		});
+	});
+
+	it('takes the donor she chose, or a new donor', () => {
+		const chosen = readCheckRow(draft('7'), '2026-11-21', 2);
+		expect(chosen.kind === 'ok' && chosen.entry.donorChoice).toBe(7);
+		const fresh = readCheckRow(draft('new'), '2026-11-21', 2);
+		expect(fresh.kind === 'ok' && fresh.entry.donorChoice).toBe('new');
+	});
+});
+
+describe('a check that needs a split (examples D4)', () => {
+	it('is read with the split choice as its account', () => {
+		const row = readCheckRow(
+			{
+				id: 12,
+				date: '11/12',
+				donor: 'Pat Example',
+				donorChoice: '',
+				number: '311',
+				amount: '90',
+				accountCode: SPLIT
+			},
+			'2026-11-21',
+			1
+		);
+		expect(row.kind === 'ok' && row.entry).toMatchObject({ id: 12, accountCode: 'split' });
 	});
 });
 

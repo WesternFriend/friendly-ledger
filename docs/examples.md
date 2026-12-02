@@ -283,6 +283,24 @@ Expected: total $1,200.00, message "$50.00 short of the bank statement." The row
 Check dated 12/30/2026, in a deposit batch dated 1/4/2027.
 Expected: tax year 2026, from the date on the check. The editor can change the year by hand, and the app then leaves it alone. (Default to confirm with the editor and the accountant.)
 
+### D4. Patron subscription paid by check
+
+A check of $90.00 from Pat Example, entered in a deposit batch with the account choice "Split…".
+Expected when the batch is saved: the check is stored with status **Needs decision** and no lines. Reason: "This check needs a split. Enter the accounts and amounts." It is listed on the Categorize screen.
+
+The editor confirms it there with two lines: 400 Subscriptions $45.00 and 420 Contributions- Individuals $45.00. Pat's contribution total goes up by $45.00, not by $90.00.
+
+Saving the deposit batch again with the same amount keeps the two lines. Changing the amount of the check sends it back to **Needs decision** with no lines.
+
+A check with one account (for example 420 for all of it) is stored as **Confirmed** with one line when the batch is saved.
+
+### D5. Two donors with the same name
+
+Two donors are named Pat Example. A check from "Pat Example" is entered.
+Expected: the app never picks one. The row shows "More than one donor is named Pat Example. Choose which one this is." and a menu with both donors, each with a hint (the email, and the date of the last payment), and "New donor". The batch cannot be saved until the editor chooses.
+
+With one donor of that name, the check goes to that donor ("Matched"). With none, a donor is created when the batch is saved ("New donor").
+
 ---
 
 ## E. Who gets a letter

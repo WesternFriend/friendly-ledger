@@ -36,6 +36,9 @@ export interface PaymentDonor {
 
 export interface PaymentView {
 	id: number;
+	source: 'paypal' | 'check';
+	/** The number written on a check. null for a PayPal payment. */
+	checkNumber: string | null;
 	dateLocal: string;
 	timeLocal: string | null;
 	timeZone: string;
@@ -98,7 +101,7 @@ export async function listMonths(sql: Sql): Promise<MonthSummary[]> {
 		`SELECT months.year, months.month, months.status,
 		        COALESCE(SUM(payments.status IN ('suggested', 'needs_decision')), 0) AS todo,
 		        COUNT(payments.id) AS total
-		 FROM months JOIN payments ON payments.month_id = months.id AND payments.source = 'paypal'
+		 FROM months JOIN payments ON payments.month_id = months.id
 		 GROUP BY months.id ORDER BY months.year, months.month`
 	);
 	return rows.map((row) => ({
@@ -114,7 +117,7 @@ export async function listMonths(sql: Sql): Promise<MonthSummary[]> {
 export async function countTodo(sql: Sql): Promise<number> {
 	const [row] = await sql.select<{ todo: number }>(
 		`SELECT COUNT(*) AS todo FROM payments LEFT JOIN months ON months.id = payments.month_id
-		 WHERE payments.status IN ('suggested', 'needs_decision') AND payments.source = 'paypal'
+		 WHERE payments.status IN ('suggested', 'needs_decision')
 		   AND COALESCE(months.status, 'open') = 'open'`
 	);
 	return row?.todo ?? 0;
@@ -160,6 +163,8 @@ export async function loadChoices(sql: Sql): Promise<Choices> {
 
 interface PaymentRow {
 	id: number;
+	source: 'paypal' | 'check';
+	check_number: string | null;
 	date_local: string;
 	time_local: string | null;
 	time_zone: string;
@@ -202,7 +207,7 @@ interface LineRow {
 }
 
 const PAYMENT_SELECT = `
-	SELECT payments.id, payments.date_local, payments.time_local, payments.time_zone,
+	SELECT payments.id, payments.source, payments.check_number, payments.date_local, payments.time_local, payments.time_zone,
 	       payments.description_raw, payments.gross_cents, payments.fee_cents, payments.currency,
 	       payments.external_id, payments.payer_name_raw,
 	       payments.payer_email_raw, payments.status, payments.suggestion_code,
@@ -248,6 +253,8 @@ function toView(row: PaymentRow, lines: readonly LineRow[]): PaymentView {
 	const reference = row.reference_txn_id;
 	return {
 		id: row.id,
+		source: row.source,
+		checkNumber: row.check_number,
 		dateLocal: row.date_local,
 		timeLocal: row.time_local,
 		timeZone: row.time_zone,
@@ -305,14 +312,11 @@ async function loadViews(
 	return rows.map((row) => toView(row, lines));
 }
 
-/**
- * The PayPal payments of one month, oldest first. Checks are categorized on the Record checks
- * screen, so they are not listed here (decision D43).
- */
+/** The payments of one month, PayPal payments and checks, oldest first. */
 export function listPayments(sql: Sql, year: number, month: number): Promise<PaymentView[]> {
 	return loadViews(
 		sql,
-		"payments.source = 'paypal' AND payments.month_id = (SELECT id FROM months WHERE year = ? AND month = ?)",
+		'payments.month_id = (SELECT id FROM months WHERE year = ? AND month = ?)',
 		[year, month]
 	);
 }
@@ -532,6 +536,7 @@ export async function restorePayment(sql: Sql, paymentId: number): Promise<void>
 /**
  * Works out the suggestion again for payments that are not confirmed yet: all of one donor's,
  * or one payment. `donorType` is the editor's answer, or null when she has not been asked.
+ * Checks are left alone: the app suggests nothing for a check.
  */
 async function resuggestStatements(
 	sql: Sql,
@@ -544,7 +549,7 @@ async function resuggestStatements(
 		loadViews(
 			sql,
 			`${column} = ? AND payments.status IN ('suggested', 'needs_decision')
-			 AND payments.refund_of_payment_id IS NULL AND payments.gross_cents > 0
+			 AND payments.source = 'paypal' AND payments.refund_of_payment_id IS NULL AND payments.gross_cents > 0
 			 AND (payments.month_id IS NULL OR payments.month_id NOT IN (SELECT id FROM months WHERE status = 'closed'))`,
 			[id]
 		),

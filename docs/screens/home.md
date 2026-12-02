@@ -42,7 +42,7 @@ The checklist of the current month, in the order the editor works:
 | ------------------------------------- | ---------------------------------------------------------- |
 | Import the PayPal file                | The month holds a PayPal payment.                          |
 | Record checks from the bank statement | A deposit batch with a deposit date in the month is saved. |
-| Categorize 12 payments                | The month holds PayPal payments and none is left to do.    |
+| Categorize 12 payments                | The month holds payments and none is left to do.           |
 | Close month and export                | The month is closed. Shown as "Not available yet".         |
 
 A step that is not done links to its screen. The next step button offers the import, then the categorizing, then the checks. The checks come last because a month may have none. When no month holds anything, the button says "Next step: import a PayPal file".
@@ -51,12 +51,12 @@ A step that is not done links to its screen. The next step button offers the imp
 
 A row is shown only when its count is above zero. Each row has the count, one line of help and a button.
 
-| Row                                               | Counts                                                                        | Button          |
-| ------------------------------------------------- | ----------------------------------------------------------------------------- | --------------- |
-| Payments to categorize                            | PayPal payments in open months that are suggested or need a decision          | "Categorize"    |
-| PayPal subscriptions are not linked to a plan     | Subscription IDs on those payments with no plan yet                           | "Open payments" |
-| New donors may be the same people as other donors | Donors with a "Possible match" that is not answered                           | "Open payments" |
-| Deposit batches do not match the bank statement   | Saved deposit batches whose checks do not add up to the bank statement amount | "Open checks"   |
+| Row                                               | Counts                                                                                         | Button          |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------- | --------------- |
+| Payments to categorize                            | Payments in open months that are suggested or need a decision, checks marked "Split…" included | "Categorize"    |
+| PayPal subscriptions are not linked to a plan     | Subscription IDs on those payments with no plan yet                                            | "Open payments" |
+| New donors may be the same people as other donors | Donors with a "Possible match" that is not answered                                            | "Open payments" |
+| Deposit batches do not match the bank statement   | Saved deposit batches whose checks do not add up to the bank statement amount                  | "Open checks"   |
 
 Empty state: "Nothing needs your attention."
 

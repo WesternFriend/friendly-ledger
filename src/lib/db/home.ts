@@ -5,7 +5,7 @@ import type { MonthFacts } from '#lib/domain/home.ts';
 import type { Sql } from './sql.ts';
 
 export interface Attention {
-	/** PayPal payments in open months that are suggested or need a decision. */
+	/** Payments in open months that are suggested or need a decision. */
 	toCategorize: number;
 	/** Subscription IDs on those payments that are not linked to a plan yet. */
 	unlinkedSubscriptions: number;
@@ -43,8 +43,7 @@ async function loadMonths(sql: Sql, year: number): Promise<MonthFacts[]> {
 	}>(
 		`SELECT months.month, months.status,
 		        COALESCE(SUM(payments.source = 'paypal'), 0) AS paypal,
-		        COALESCE(SUM(payments.source = 'paypal'
-		                     AND payments.status IN ('suggested', 'needs_decision')), 0) AS todo
+		        COALESCE(SUM(payments.status IN ('suggested', 'needs_decision')), 0) AS todo
 		 FROM months LEFT JOIN payments ON payments.month_id = months.id
 		 WHERE months.year = ? GROUP BY months.id`,
 		[year]
@@ -68,8 +67,7 @@ async function loadMonths(sql: Sql, year: number): Promise<MonthFacts[]> {
 	});
 }
 
-const OPEN_TODO = `payments.source = 'paypal'
-	AND payments.status IN ('suggested', 'needs_decision')
+const OPEN_TODO = `payments.status IN ('suggested', 'needs_decision')
 	AND COALESCE((SELECT status FROM months WHERE months.id = payments.month_id), 'open') = 'open'`;
 
 async function loadAttention(sql: Sql): Promise<Attention> {

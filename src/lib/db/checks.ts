@@ -1,8 +1,16 @@
 // Saving and reading deposit batches of checks (docs/screens/checks.md, docs/SPEC.md 5.3).
-// A check is a payment with source "check". It is confirmed when its batch is saved,
-// because the editor chose its account on the row.
+// A check is a payment with source "check". A check with one account is confirmed when its
+// batch is saved, because the editor chose the account on the row. A check marked "Split"
+// is saved as "needs decision" and gets its split lines on the Categorize screen (D44).
 
-import { donorKey, type CheckEntry } from '#lib/domain/checks.ts';
+import {
+	donorKey,
+	sameNameMessage,
+	SPLIT,
+	SPLIT_REASON,
+	type CheckEntry
+} from '#lib/domain/checks.ts';
+import { formatDate } from '#lib/domain/import-plan.ts';
 import { nameOfMonth } from '#lib/domain/home.ts';
 import { placeholders, type Sql, type Statement } from './sql.ts';
 
@@ -18,10 +26,17 @@ export interface BatchView extends BatchSummary {
 	entries: CheckEntry[];
 }
 
+export interface DonorOption {
+	id: number;
+	name: string;
+	/** What tells two donors with one name apart: an email, or the last payment. */
+	hint: string;
+}
+
 export interface CheckChoices {
 	accounts: { code: string; name: string }[];
-	/** The names of the donors, for the name field. */
-	donors: string[];
+	/** Every donor, oldest first. */
+	donors: DonorOption[];
 }
 
 const SUMMARY = `
@@ -37,30 +52,78 @@ export function listBatches(sql: Sql): Promise<BatchSummary[]> {
 	);
 }
 
+interface StoredCheck {
+	id: number;
+	dateLocal: string;
+	donorName: string;
+	donorId: number | null;
+	checkNumber: string | null;
+	amountCents: number;
+	status: string;
+	lines: number;
+	accountCode: string | null;
+}
+
+function loadStored(sql: Sql, batchId: number): Promise<StoredCheck[]> {
+	return sql.select<StoredCheck>(
+		`SELECT payments.id, payments.date_local AS dateLocal,
+		        COALESCE(donors.display_name, payments.payer_name_raw, '') AS donorName,
+		        payments.donor_id AS donorId, payments.check_number AS checkNumber,
+		        payments.gross_cents AS amountCents, payments.status,
+		        (SELECT COUNT(*) FROM allocations WHERE payment_id = payments.id) AS lines,
+		        (SELECT account_code FROM allocations WHERE payment_id = payments.id
+		         ORDER BY sort_order, id LIMIT 1) AS accountCode
+		 FROM payments LEFT JOIN donors ON donors.id = payments.donor_id
+		 WHERE payments.check_batch_id = ? ORDER BY payments.id`,
+		[batchId]
+	);
+}
+
+/** A check with one account that is confirmed. Any other check shows as "Split". */
+function hasOneAccount(check: StoredCheck): boolean {
+	return check.status === 'confirmed' && check.lines === 1 && check.accountCode !== null;
+}
+
 export async function loadBatch(sql: Sql, batchId: number): Promise<BatchView | null> {
 	const [summary] = await sql.select<BatchSummary>(
 		`${SUMMARY} WHERE check_batches.id = ? GROUP BY check_batches.id`,
 		[batchId]
 	);
 	if (!summary) return null;
-	const entries = await sql.select<CheckEntry>(
-		`SELECT payments.date_local AS dateLocal,
-		        COALESCE(donors.display_name, payments.payer_name_raw, '') AS donorName,
-		        payments.check_number AS checkNumber, payments.gross_cents AS amountCents,
-		        COALESCE((SELECT account_code FROM allocations WHERE payment_id = payments.id
-		                  ORDER BY sort_order, id LIMIT 1), '') AS accountCode
-		 FROM payments LEFT JOIN donors ON donors.id = payments.donor_id
-		 WHERE payments.check_batch_id = ? ORDER BY payments.id`,
-		[batchId]
-	);
-	return { ...summary, entries };
+	const stored = await loadStored(sql, batchId);
+	return {
+		...summary,
+		entries: stored.map((check) => ({
+			id: check.id,
+			dateLocal: check.dateLocal,
+			donorName: check.donorName,
+			donorChoice: check.donorId,
+			checkNumber: check.checkNumber,
+			amountCents: check.amountCents,
+			accountCode: hasOneAccount(check) ? (check.accountCode ?? SPLIT) : SPLIT
+		}))
+	};
 }
 
-/** The donors a check can go to, oldest first, so the lowest ID wins when two share a name. */
-function loadDonorNames(sql: Sql): Promise<{ id: number; name: string }[]> {
-	return sql.select<{ id: number; name: string }>(
-		'SELECT id, display_name AS name FROM donors WHERE merged_into_id IS NULL ORDER BY id'
+/** The donors a check can go to, oldest first, each with a hint that tells namesakes apart. */
+async function loadDonors(sql: Sql): Promise<DonorOption[]> {
+	const rows = await sql.select<{
+		id: number;
+		name: string;
+		email: string | null;
+		lastPayment: string | null;
+	}>(
+		`SELECT donors.id, donors.display_name AS name,
+		        (SELECT email FROM donor_emails WHERE donor_id = donors.id ORDER BY id LIMIT 1) AS email,
+		        (SELECT MAX(date_local) FROM payments WHERE donor_id = donors.id) AS lastPayment
+		 FROM donors WHERE donors.merged_into_id IS NULL ORDER BY donors.id`
 	);
+	return rows.map((row) => {
+		const paid = row.lastPayment
+			? `last payment ${formatDate(row.lastPayment)}`
+			: 'no payments yet';
+		return { id: row.id, name: row.name, hint: row.email ? `${row.email}, ${paid}` : paid };
+	});
 }
 
 export async function loadCheckChoices(sql: Sql): Promise<CheckChoices> {
@@ -68,16 +131,9 @@ export async function loadCheckChoices(sql: Sql): Promise<CheckChoices> {
 		sql.select<{ code: string; name: string }>(
 			"SELECT code, name FROM accounts WHERE active = 1 AND kind = 'income' ORDER BY code"
 		),
-		loadDonorNames(sql)
+		loadDonors(sql)
 	]);
-	const names = new Map<string, string>();
-	for (const donor of donors) {
-		if (!names.has(donorKey(donor.name))) names.set(donorKey(donor.name), donor.name);
-	}
-	return {
-		accounts,
-		donors: [...names.values()].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }))
-	};
+	return { accounts, donors };
 }
 
 async function nextId(sql: Sql, table: 'check_batches' | 'donors' | 'payments'): Promise<number> {
@@ -104,29 +160,43 @@ async function assertOpen(sql: Sql, depositDates: readonly string[]): Promise<vo
 }
 
 /**
- * The donor of each name: the oldest stored donor with that name, or a new ID to create.
- * Names are compared here with donorKey, the same way the screen shows "Matched".
+ * The donor of each check. A donor the editor chose is used as it is. A name alone is used
+ * only when exactly one donor has it: with two or more, the save stops, because a check has
+ * no email to tell them apart (examples D5). "new", or a name nobody has, creates a donor.
+ * Names are compared with donorKey, the same way the screen shows "Matched".
  */
 async function matchDonors(
 	sql: Sql,
-	names: readonly string[]
-): Promise<{ ids: Map<string, number>; created: Statement[] }> {
-	const ids = new Map<string, number>();
-	for (const donor of await loadDonorNames(sql)) {
-		if (!ids.has(donorKey(donor.name))) ids.set(donorKey(donor.name), donor.id);
+	entries: readonly CheckEntry[]
+): Promise<{ donorIds: number[]; created: Statement[] }> {
+	const byName = new Map<string, number[]>();
+	for (const donor of await loadDonors(sql)) {
+		byName.set(donorKey(donor.name), [...(byName.get(donorKey(donor.name)) ?? []), donor.id]);
 	}
+	const fresh = new Map<string, number>();
 	const created: Statement[] = [];
 	let next = await nextId(sql, 'donors');
-	for (const name of names) {
-		if (ids.has(donorKey(name))) continue;
-		ids.set(donorKey(name), next);
+	const create = (name: string): number => {
+		const key = donorKey(name);
+		const existing = fresh.get(key);
+		if (existing !== undefined) return existing;
+		const id = next;
+		next += 1;
+		fresh.set(key, id);
 		created.push({
 			sql: 'INSERT INTO donors (id, display_name) VALUES (?, ?)',
-			params: [next, name.trim()]
+			params: [id, name.trim()]
 		});
-		next += 1;
-	}
-	return { ids, created };
+		return id;
+	};
+	const donorIds = entries.map((entry) => {
+		if (typeof entry.donorChoice === 'number') return entry.donorChoice;
+		if (entry.donorChoice === 'new') return create(entry.donorName);
+		const matches = byName.get(donorKey(entry.donorName)) ?? [];
+		if (matches.length > 1) throw new Error(sameNameMessage(entry.donorName));
+		return matches[0] ?? create(entry.donorName);
+	});
+	return { donorIds, created };
 }
 
 /**
@@ -166,29 +236,111 @@ export interface BatchToSave {
 	entries: readonly CheckEntry[];
 }
 
+const ONE_LINE = `INSERT INTO allocations (payment_id, account_code, class, amount_cents, source)
+	VALUES (?, ?, (SELECT default_class FROM accounts WHERE code = ?), ?, 'user')`;
+
 /**
- * Saves a deposit batch and its checks in one step, or nothing. Saving a batch again replaces
- * its checks. Each check becomes a confirmed payment with one split line. Its tax year comes
- * from the date on the check, and its month from the deposit date, which is the month of the
- * bank statement (decision D41). Returns the batch ID.
+ * The split lines and status of one check. One account: one line, confirmed. "Split": the
+ * check waits in "needs decision" with no lines. A split check that is already categorized
+ * keeps its lines when its amount did not change.
+ */
+function lineStatements(entry: CheckEntry, paymentId: number, stored?: StoredCheck): Statement[] {
+	const clear: Statement = {
+		sql: 'DELETE FROM allocations WHERE payment_id = ?',
+		params: [paymentId]
+	};
+	const status = (value: string, code: string | null, reason: string | null): Statement => ({
+		sql: `UPDATE payments SET status = ?, suggestion_code = ?, suggestion_reason = ?,
+		        updated_at = datetime('now') WHERE id = ?`,
+		params: [value, code, reason, paymentId]
+	});
+	if (entry.accountCode !== SPLIT) {
+		return [
+			clear,
+			{
+				sql: ONE_LINE,
+				params: [paymentId, entry.accountCode, entry.accountCode, entry.amountCents]
+			},
+			status('confirmed', null, null)
+		];
+	}
+	const kept = stored && !hasOneAccount(stored) && stored.amountCents === entry.amountCents;
+	return kept ? [] : [clear, status('needs_decision', 'check_split', SPLIT_REASON)];
+}
+
+interface Placement {
+	paymentId: number;
+	donorId: number | null;
+	batchId: number;
+	year: number;
+	month: number;
+	timeZone: string;
+}
+
+/** Stores one check: a change to the stored check, or a new payment. */
+function checkStatement(entry: CheckEntry, place: Placement, isStored: boolean): Statement {
+	const values = [
+		entry.dateLocal,
+		Number(entry.dateLocal.slice(0, 4)),
+		entry.amountCents,
+		entry.donorName,
+		entry.checkNumber,
+		place.donorId,
+		place.year,
+		place.month
+	];
+	if (isStored) {
+		return {
+			sql: `UPDATE payments SET date_local = ?, tax_year = ?, gross_cents = ?,
+			        payer_name_raw = ?, check_number = ?, donor_id = ?,
+			        month_id = (SELECT id FROM months WHERE year = ? AND month = ?),
+			        updated_at = datetime('now') WHERE id = ?`,
+			params: [...values, place.paymentId]
+		};
+	}
+	return {
+		sql: `INSERT INTO payments (
+		        date_local, tax_year, gross_cents, payer_name_raw, check_number, donor_id,
+		        month_id, id, source, description_raw, time_zone, check_batch_id)
+		      VALUES (?, ?, ?, ?, ?, ?, (SELECT id FROM months WHERE year = ? AND month = ?),
+		        ?, 'check', 'Check', ?, ?)`,
+		params: [...values, place.paymentId, place.timeZone, place.batchId]
+	};
+}
+
+/** What a batch held before this save. Nothing for a new batch. */
+async function loadEarlier(
+	sql: Sql,
+	batchId: number | null
+): Promise<{ depositDates: string[]; stored: Map<number, StoredCheck> }> {
+	if (batchId === null) return { depositDates: [], stored: new Map() };
+	const [batch, checks] = await Promise.all([loadBatch(sql, batchId), loadStored(sql, batchId)]);
+	return {
+		depositDates: batch ? [batch.depositDate] : [],
+		stored: new Map(checks.map((check) => [check.id, check]))
+	};
+}
+
+/**
+ * Saves a deposit batch and its checks in one step, or nothing. A check's tax year comes
+ * from the date on the check, and its month from the deposit date, which is the month of
+ * the bank statement (decision D41). Saving a batch again changes its checks in place and
+ * removes the ones that are no longer in it. Returns the batch ID.
  */
 export async function saveBatch(sql: Sql, batch: BatchToSave): Promise<number> {
 	const { depositDate, expectedCents, entries } = batch;
 	if (!/^\d{4}-\d{2}-\d{2}$/.test(depositDate)) throw new Error('Enter the deposit date.');
 	if (entries.length === 0) throw new Error('Enter at least one check.');
-	const earlier = batch.id === null ? null : await loadBatch(sql, batch.id);
-	await assertOpen(sql, [depositDate, ...(earlier ? [earlier.depositDate] : [])]);
+	const { depositDates, stored } = await loadEarlier(sql, batch.id);
+	await assertOpen(sql, [depositDate, ...depositDates]);
 
 	const batchId = batch.id ?? (await nextId(sql, 'check_batches'));
-	const earlierDonors = batch.id === null ? [] : await donorsOf(sql, batch.id);
 	const [zone] = await sql.select<{ value: string }>(
 		"SELECT value FROM settings WHERE key = 'time_zone'"
 	);
-	const { ids, created } = await matchDonors(
-		sql,
-		entries.map((entry) => entry.donorName)
-	);
+	const { donorIds, created } = await matchDonors(sql, entries);
 	const [year, month] = [Number(depositDate.slice(0, 4)), Number(depositDate.slice(5, 7))];
+	const timeZone = zone?.value ?? 'America/Los_Angeles';
 
 	const statements: Statement[] = [
 		{ sql: 'INSERT OR IGNORE INTO months (year, month) VALUES (?, ?)', params: [year, month] },
@@ -200,41 +352,26 @@ export async function saveBatch(sql: Sql, batch: BatchToSave): Promise<number> {
 			        updated_at = datetime('now')`,
 			params: [batchId, depositDate, expectedCents]
 		},
-		{ sql: 'DELETE FROM payments WHERE check_batch_id = ?', params: [batchId] },
 		...created
 	];
-	let paymentId = await nextId(sql, 'payments');
-	for (const entry of entries) {
+	const kept = new Set<number>();
+	let nextPayment = await nextId(sql, 'payments');
+	for (const [index, entry] of entries.entries()) {
+		const before = stored.get(entry.id ?? 0);
+		const paymentId = before?.id ?? nextPayment;
+		if (before) kept.add(before.id);
+		else nextPayment += 1;
+		const place = { paymentId, donorId: donorIds[index] ?? null, batchId, year, month, timeZone };
 		statements.push(
-			{
-				sql: `INSERT INTO payments (
-				        id, source, date_local, time_zone, tax_year, gross_cents, payer_name_raw,
-				        check_number, check_batch_id, donor_id, status, month_id)
-				      VALUES (?, 'check', ?, ?, ?, ?, ?, ?, ?, ?, 'confirmed',
-				        (SELECT id FROM months WHERE year = ? AND month = ?))`,
-				params: [
-					paymentId,
-					entry.dateLocal,
-					zone?.value ?? 'America/Los_Angeles',
-					Number(entry.dateLocal.slice(0, 4)),
-					entry.amountCents,
-					entry.donorName,
-					entry.checkNumber,
-					batchId,
-					ids.get(donorKey(entry.donorName)) ?? null,
-					year,
-					month
-				]
-			},
-			{
-				sql: `INSERT INTO allocations (payment_id, account_code, class, amount_cents, source)
-				      VALUES (?, ?, (SELECT default_class FROM accounts WHERE code = ?), ?, 'user')`,
-				params: [paymentId, entry.accountCode, entry.accountCode, entry.amountCents]
-			}
+			checkStatement(entry, place, before !== undefined),
+			...lineStatements(entry, paymentId, before)
 		);
-		paymentId += 1;
 	}
-	statements.push(...removeUnusedDonors(earlierDonors));
+	const removed = [...stored.keys()].filter((id) => !kept.has(id));
+	statements.push(
+		...removed.map((id) => ({ sql: 'DELETE FROM payments WHERE id = ?', params: [id] })),
+		...removeUnusedDonors([...stored.values()].flatMap((check) => check.donorId ?? []))
+	);
 	await sql.transaction(statements);
 	return batchId;
 }
