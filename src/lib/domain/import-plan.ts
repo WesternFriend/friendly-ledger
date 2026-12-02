@@ -34,6 +34,11 @@ export interface KnownOriginal {
 	grossCents: number;
 	confirmed: boolean;
 	lines: readonly { accountCode: string; classCode: string | null; amountCents: number }[];
+	/**
+	 * The payment's tax year when the donor's letter for that year was sent, otherwise null.
+	 * A refund in a later year then needs a decision (examples C4).
+	 */
+	sentLetterYear: number | null;
 }
 
 export interface ImportContext {
@@ -66,7 +71,11 @@ export interface NewDonor {
 }
 
 export type RefundCode =
-	'refund' | 'refund_original_missing' | 'refund_original_not_confirmed' | 'refund_partial_split';
+	| 'refund'
+	| 'refund_original_missing'
+	| 'refund_original_not_confirmed'
+	| 'refund_partial_split'
+	| 'refund_letter_sent';
 
 export interface PlannedSuggestion extends Omit<Suggestion, 'code'> {
 	code: SuggestionCode | RefundCode;
@@ -109,7 +118,8 @@ const DECISION_LABELS: Record<string, string> = {
 	not_money_in: 'Not money in',
 	refund_original_missing: 'Refund of a payment that is not in the app',
 	refund_original_not_confirmed: 'Refund of a payment that is not categorized yet',
-	refund_partial_split: 'Partial refund of a split payment'
+	refund_partial_split: 'Partial refund of a split payment',
+	refund_letter_sent: 'Refund of an earlier year, after its letter was sent'
 };
 
 function summarize(
@@ -262,11 +272,18 @@ function needsDecision(code: RefundCode, reason: string): PlannedSuggestion {
 
 /** Suggests the lines of a refund from the payment it takes back (examples section C). */
 export function suggestRefund(
-	refund: Pick<PayPalPayment, 'grossCents'>,
+	refund: Pick<PayPalPayment, 'grossCents' | 'taxYear'>,
 	original: KnownOriginal | null
 ): PlannedSuggestion {
 	if (original === null) {
 		return needsDecision('refund_original_missing', 'Refund of a payment that is not in the app.');
+	}
+	const sentYear = original.sentLetterYear;
+	if (sentYear !== null && refund.taxYear > sentYear) {
+		return needsDecision(
+			'refund_letter_sent',
+			`Refund of a ${sentYear} payment. The ${sentYear} letter was already sent.`
+		);
 	}
 	const what = `Refund of the ${formatCents(original.grossCents)} payment on ${formatDate(original.dateLocal)}.`;
 	if (!original.confirmed || original.lines.length === 0) {
@@ -355,7 +372,8 @@ function planRefund(
 		dateLocal: inFile.dateLocal,
 		grossCents: inFile.grossCents,
 		confirmed: false,
-		lines: []
+		lines: [],
+		sentLetterYear: null
 	};
 	return {
 		refundOf: { rowNumber: inFile.rowNumber },

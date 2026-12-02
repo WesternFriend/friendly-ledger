@@ -59,6 +59,34 @@ describe('prepareImport', () => {
 	});
 });
 
+describe('refund of an earlier year (examples C4)', () => {
+	const lines = statement.split('\n');
+	const header = lines[0] ?? '';
+	// Row 4 is a $100.00 payment, and row 15 is its refund.
+	const originalFile = `${header}\n${lines[4] ?? ''}\n`;
+	const refundFile = `${header}\n${lines[15] ?? ''}\n`;
+
+	it('needs a decision once the letter of the original’s year was sent', async () => {
+		await saveImport(sql, 'original.csv', await plan(originalFile));
+		// Pretend the payment was made last year, and that year's letter went out.
+		sql.run("UPDATE payments SET tax_year = 2025, date_local = '2025-12-12', status = 'confirmed'");
+		expect((await plan(refundFile)).payments[0]?.suggestion.code).not.toBe('refund_letter_sent');
+
+		sql.run(
+			`INSERT INTO letters (donor_id, tax_year, version, status)
+			 SELECT donor_id, 2025, 1, 'sent' FROM payments`
+		);
+		const refund = await plan(refundFile);
+		expect(refund.payments).toHaveLength(1);
+		expect(refund.payments[0]?.suggestion).toMatchObject({
+			status: 'needs_decision',
+			code: 'refund_letter_sent',
+			reason: 'Refund of a 2025 payment. The 2025 letter was already sent.',
+			lines: []
+		});
+	});
+});
+
 describe('saveImport', () => {
 	it('saves the payments, donors, months and suggested lines in one step', async () => {
 		const prepared = await plan(statement);

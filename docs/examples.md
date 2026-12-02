@@ -280,6 +280,8 @@ Expected: the refund is stored in May and linked to the original. The donor's co
 Original: $100.00 contribution in December 2025, and the 2025 letter was sent. Refund in January 2026.
 Expected: status **Needs decision**. Reason: "Refund of a 2025 payment. The 2025 letter was already sent." The 2025 letter is not changed.
 
+The rule looks at the letter, not at the year alone: when the 2025 letter was not sent yet, the refund is suggested as in C1.
+
 Partial refunds of a split payment (for example a Patron payment) go to **Needs decision**. The editor decides which line the refund reduces. (Rule to confirm with the editor; refunds are rare.)
 
 ---

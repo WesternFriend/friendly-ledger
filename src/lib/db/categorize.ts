@@ -359,8 +359,14 @@ async function refundStatements(
 ): Promise<Statement[]> {
 	const ids = [...originals.keys()];
 	if (ids.length === 0) return [];
-	const refunds = await sql.select<{ id: number; gross_cents: number; original_id: number }>(
-		`SELECT payments.id, payments.gross_cents, payments.refund_of_payment_id AS original_id
+	const refunds = await sql.select<{
+		id: number;
+		gross_cents: number;
+		tax_year: number;
+		original_id: number;
+	}>(
+		`SELECT payments.id, payments.gross_cents, payments.tax_year,
+		        payments.refund_of_payment_id AS original_id
 		 FROM payments LEFT JOIN months ON months.id = payments.month_id
 		 WHERE payments.refund_of_payment_id IN (${placeholders(ids.length)})
 		   AND payments.status IN ('suggested', 'needs_decision')
@@ -370,7 +376,10 @@ async function refundStatements(
 	return refunds.flatMap((refund) => {
 		const original = originals.get(refund.original_id);
 		if (!original) return [];
-		const suggestion = suggestRefund({ grossCents: refund.gross_cents }, original);
+		const suggestion = suggestRefund(
+			{ grossCents: refund.gross_cents, taxYear: refund.tax_year },
+			original
+		);
 		return [
 			...replaceLines(refund.id, suggestion.status === 'suggested' ? suggestion.lines : []),
 			{
@@ -444,7 +453,8 @@ export async function confirmPayments(
 			dateLocal: payment.dateLocal,
 			grossCents: payment.grossCents,
 			confirmed: true,
-			lines
+			lines,
+			sentLetterYear: null
 		});
 		undo.push({
 			paymentId,
@@ -475,7 +485,9 @@ export async function undoConfirm(sql: Sql, undo: readonly ConfirmUndo[]): Promi
 			dateLocal: entry.dateLocal,
 			grossCents: entry.grossCents,
 			confirmed: entry.status === 'confirmed',
-			lines: entry.lines
+			lines: entry.lines,
+			// A payment in a sent letter cannot be changed, so it is never confirmed or undone here.
+			sentLetterYear: null
 		});
 		statements.push(
 			...replaceLines(entry.paymentId, entry.lines),

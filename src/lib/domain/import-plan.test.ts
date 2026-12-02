@@ -355,7 +355,8 @@ describe('refunds (examples section C)', () => {
 		dateLocal: '2026-03-03',
 		grossCents: 10000,
 		confirmed: true,
-		lines: [{ accountCode: '420', classCode: 'magazine', amountCents: 10000 }]
+		lines: [{ accountCode: '420', classCode: 'magazine', amountCents: 10000 }],
+		sentLetterYear: null
 	};
 	const patron: KnownOriginal = {
 		...original,
@@ -367,7 +368,7 @@ describe('refunds (examples section C)', () => {
 	};
 
 	it('C1: a full refund takes back the same account', () => {
-		expect(suggestRefund({ grossCents: -10000 }, original)).toEqual({
+		expect(suggestRefund({ grossCents: -10000, taxYear: 2026 }, original)).toEqual({
 			status: 'suggested',
 			code: 'refund',
 			reason: 'Refund of the $100.00 payment on Mar 3, 2026. It takes back the same accounts.',
@@ -379,19 +380,19 @@ describe('refunds (examples section C)', () => {
 	});
 
 	it('C2: a partial refund of a one-line payment takes back that part', () => {
-		const result = suggestRefund({ grossCents: -4000 }, original);
+		const result = suggestRefund({ grossCents: -4000, taxYear: 2026 }, original);
 		expect(result.lines).toEqual([
 			{ accountCode: '420', classCode: 'magazine', amountCents: -4000, source: 'suggested' }
 		]);
 	});
 
 	it('a full refund of a split payment takes back every line', () => {
-		const result = suggestRefund({ grossCents: -9000 }, patron);
+		const result = suggestRefund({ grossCents: -9000, taxYear: 2026 }, patron);
 		expect(result.lines.map((line) => line.amountCents)).toEqual([-4500, -4500]);
 	});
 
 	it('a partial refund of a split payment needs a decision', () => {
-		expect(suggestRefund({ grossCents: -4000 }, patron)).toMatchObject({
+		expect(suggestRefund({ grossCents: -4000, taxYear: 2026 }, patron)).toMatchObject({
 			status: 'needs_decision',
 			code: 'refund_partial_split',
 			reason: 'Partial refund of a split payment. Choose which line it reduces.'
@@ -399,12 +400,30 @@ describe('refunds (examples section C)', () => {
 	});
 
 	it('needs a decision when the original is missing or not categorized yet', () => {
-		expect(suggestRefund({ grossCents: -10000 }, null).reason).toBe(
+		expect(suggestRefund({ grossCents: -10000, taxYear: 2026 }, null).reason).toBe(
 			'Refund of a payment that is not in the app.'
 		);
-		expect(suggestRefund({ grossCents: -10000 }, { ...original, confirmed: false }).reason).toBe(
-			'Refund of the $100.00 payment on Mar 3, 2026. Categorize that payment first.'
-		);
+		expect(
+			suggestRefund({ grossCents: -10000, taxYear: 2026 }, { ...original, confirmed: false }).reason
+		).toBe('Refund of the $100.00 payment on Mar 3, 2026. Categorize that payment first.');
+	});
+
+	it('C4: a refund of an earlier year needs a decision once that letter was sent', () => {
+		const december: KnownOriginal = { ...original, dateLocal: '2025-12-12', sentLetterYear: 2025 };
+		expect(suggestRefund({ grossCents: -10000, taxYear: 2026 }, december)).toEqual({
+			status: 'needs_decision',
+			code: 'refund_letter_sent',
+			reason: 'Refund of a 2025 payment. The 2025 letter was already sent.',
+			planId: null,
+			lines: []
+		});
+		// A refund in the same year as the letter is a matter for the letter, not this rule.
+		expect(suggestRefund({ grossCents: -10000, taxYear: 2025 }, december).code).toBe('refund');
+		// No letter sent yet: the refund is suggested as usual.
+		expect(
+			suggestRefund({ grossCents: -10000, taxYear: 2026 }, { ...december, sentLetterYear: null })
+				.code
+		).toBe('refund');
 	});
 
 	it('links a refund to a stored payment, or to a row of the same file', () => {
