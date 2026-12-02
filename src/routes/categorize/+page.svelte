@@ -5,7 +5,9 @@
 	import {
 		answerDonorType,
 		answerPossibleMatch,
+		changeDonor,
 		confirmPayments,
+		listDonors,
 		listMonths,
 		listPayments,
 		loadChoices,
@@ -15,6 +17,7 @@
 		undoConfirm,
 		type Choices,
 		type ConfirmUndo,
+		type DonorChoice,
 		type MonthSummary,
 		type PaymentLine,
 		type PaymentView
@@ -49,6 +52,10 @@
 	let similar = $state<PaymentView[]>([]);
 	let picked = $state<number[]>([]);
 	let bulkDialog = $state<HTMLDialogElement>();
+	let donorDialog = $state<HTMLDialogElement>();
+	let donors = $state<DonorChoice[]>([]);
+	/** A donor ID as text, or "new". */
+	let donorPick = $state('');
 
 	const key = (month: MonthSummary) => `${month.year}-${String(month.month).padStart(2, '0')}`;
 	const month = $derived(months.find((entry) => key(entry) === monthKey) ?? null);
@@ -187,6 +194,23 @@
 		void run(() => action(paymentId));
 	}
 
+	async function openDonor(payment: PaymentView) {
+		try {
+			donors = await listDonors(appSql);
+			donorPick = String(payment.donor?.id ?? '');
+			donorDialog?.showModal();
+		} catch {
+			error = 'The donors could not be read.';
+		}
+	}
+
+	function saveDonor(payment: PaymentView) {
+		const target = donorPick === 'new' ? 'new' : Number(donorPick);
+		donorDialog?.close();
+		if (donorPick === String(payment.donor?.id ?? '')) return;
+		change((id) => changeDonor(appSql, id, target), payment.id);
+	}
+
 	function splitText(payment: PaymentView): string {
 		return payment.lines
 			.map((line) => `${line.accountCode} ${formatCents(line.amountCents)}`)
@@ -293,6 +317,9 @@
 				onmatch={(samePerson: boolean) => {
 					change((id) => answerPossibleMatch(appSql, id, samePerson), current.donor?.id ?? 0);
 				}}
+				onchangedonor={() => {
+					void openDonor(current);
+				}}
 			/>
 		{/key}
 	{:else if filter === 'todo' && month}
@@ -308,6 +335,55 @@
 		<p class="muted">No payments to show here.</p>
 	{/if}
 {/if}
+
+<dialog bind:this={donorDialog} aria-labelledby="donor-heading">
+	<h2 id="donor-heading">Change the donor</h2>
+	{#if current}
+		<p>
+			Payment of {formatCents(current.grossCents)} on {formatDate(current.dateLocal)} from
+			{current.payerName ?? current.payerEmail ?? 'no name'}.
+		</p>
+		<label>
+			Donor
+			<select bind:value={donorPick}>
+				{#each donors as donor (donor.id)}
+					<option value={String(donor.id)}>
+						{donor.displayName}{donor.email ? ` (${donor.email})` : ''}
+					</option>
+				{/each}
+				<option value="new">
+					A new donor named {current.payerName ?? current.payerEmail ?? 'No name'}
+				</option>
+			</select>
+		</label>
+		<p class="muted">
+			Only this payment moves. The payer's email stays with the donor it has now, so later payments
+			from that email still go to that donor. If the payment is not confirmed yet, the app suggests
+			its accounts again.
+		</p>
+		<div class="actions end">
+			<button
+				type="button"
+				class="button secondary"
+				onclick={() => {
+					donorDialog?.close();
+				}}
+			>
+				Cancel
+			</button>
+			<button
+				type="button"
+				class="button"
+				disabled={donorPick === ''}
+				onclick={() => {
+					saveDonor(current);
+				}}
+			>
+				Change donor
+			</button>
+		</div>
+	{/if}
+</dialog>
 
 <dialog bind:this={bulkDialog} aria-labelledby="bulk-heading">
 	<h2 id="bulk-heading">Confirm similar payments</h2>

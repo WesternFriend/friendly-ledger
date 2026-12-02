@@ -1,6 +1,6 @@
 # Screen: Categorize payments
 
-Status: approved by the product owner on 2 December 2026, with the changes from the review folded in. Built for the prototype: one at a time and bulk confirm. Not built yet: the Table view and "Change" for a matched donor.
+Status: approved by the product owner on 2 December 2026, with the changes from the review folded in. Built for the prototype: one at a time and bulk confirm. Not built yet: the Table view.
 
 Sources: the design canvas (layout and flow), `SPEC.md` sections 3, 5.1, 5.2 and 5.5, `examples.md` section B, and `glossary.md`. Where the canvas and the spec disagree, the spec wins. The differences are listed at the end.
 
@@ -44,6 +44,8 @@ One line under the payer:
 | Name has an organization keyword | "Looks like an organization"                                        | "Yes, an organization", "No, a person" |
 
 "Same person" adds the email to the existing donor. The organization answer is asked once and kept on the donor.
+
+"Change" opens a dialog, "Change the donor": a "Donor" menu of all donors by name, each with an email, and a last choice "A new donor named Margaret Example" (the payer's name). Buttons: "Change donor" and "Cancel". Under the menu: "Only this payment moves. The payer's email stays with the donor it has now, so later payments from that email still go to that donor. If the payment is not confirmed yet, the app suggests its accounts again." A confirmed payment keeps its lines. "Change" is off in a closed month. (Decision D38: moving the email too, or merging two donors, waits for the Donors screen.)
 
 ### Accounts for this payment
 

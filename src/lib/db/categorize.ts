@@ -21,10 +21,12 @@ export interface PaymentLine {
 	source: LineSource;
 }
 
+type DonorType = 'person' | 'organization';
+
 export interface PaymentDonor {
 	id: number;
 	displayName: string;
-	type: 'person' | 'organization';
+	type: DonorType;
 	typeConfirmed: boolean;
 	/** True when the import that brought this payment also created the donor. */
 	isNew: boolean;
@@ -183,7 +185,7 @@ interface PaymentRow {
 	original_gross: number | null;
 	donor_id: number | null;
 	donor_name: string | null;
-	donor_type: 'person' | 'organization' | null;
+	donor_type: DonorType | null;
 	donor_type_confirmed: number | null;
 	donor_batch_id: number | null;
 	match_id: number | null;
@@ -507,19 +509,24 @@ export async function restorePayment(sql: Sql, paymentId: number): Promise<void>
 	await sql.transaction([setStatus(paymentId, 'needs_decision')]);
 }
 
-/** Works out the suggestion again for a donor's payments that are not confirmed yet. */
+/**
+ * Works out the suggestion again for payments that are not confirmed yet: all of one donor's,
+ * or one payment. `donorType` is the editor's answer, or null when she has not been asked.
+ */
 async function resuggestStatements(
 	sql: Sql,
-	donorId: number,
-	donorType: 'person' | 'organization'
+	which: { donorId: number } | { paymentId: number },
+	donorType: DonorType | null
 ): Promise<Statement[]> {
+	const [column, id] =
+		'donorId' in which ? ['payments.donor_id', which.donorId] : ['payments.id', which.paymentId];
 	const [payments, rules, roles] = await Promise.all([
 		loadViews(
 			sql,
-			`payments.donor_id = ? AND payments.status IN ('suggested', 'needs_decision')
+			`${column} = ? AND payments.status IN ('suggested', 'needs_decision')
 			 AND payments.refund_of_payment_id IS NULL AND payments.gross_cents > 0
 			 AND (payments.month_id IS NULL OR payments.month_id NOT IN (SELECT id FROM months WHERE status = 'closed'))`,
-			[donorId]
+			[id]
 		),
 		loadRules(sql),
 		loadDescriptionRoles(sql)
@@ -577,7 +584,7 @@ export async function answerDonorType(
 			sql: "UPDATE donors SET type = ?, type_confirmed = 1, updated_at = datetime('now') WHERE id = ?",
 			params: [type, donorId]
 		},
-		...(await resuggestStatements(sql, donorId, type))
+		...(await resuggestStatements(sql, { donorId }, type))
 	]);
 }
 
@@ -615,4 +622,64 @@ export async function answerPossibleMatch(
 		},
 		{ sql: 'DELETE FROM donors WHERE id = ?', params: [donorId] }
 	]);
+}
+
+export interface DonorChoice {
+	id: number;
+	displayName: string;
+	email: string | null;
+}
+
+/** The donors a payment can be moved to, by name. */
+export function listDonors(sql: Sql): Promise<DonorChoice[]> {
+	return sql.select<DonorChoice>(
+		`SELECT donors.id, donors.display_name AS displayName,
+		        (SELECT email FROM donor_emails WHERE donor_id = donors.id ORDER BY id LIMIT 1) AS email
+		 FROM donors WHERE donors.merged_into_id IS NULL
+		 ORDER BY donors.display_name COLLATE NOCASE, donors.id`
+	);
+}
+
+/**
+ * "Change" on the donor line: moves one payment to another donor, or to a new donor named
+ * after the payer. Only this payment moves. The payer's email stays with the donor it had,
+ * so later imports still match that donor. A payment that is not confirmed yet gets a new
+ * suggestion, because the donor decides where a contribution goes (examples B8).
+ */
+export async function changeDonor(
+	sql: Sql,
+	paymentId: number,
+	target: number | 'new'
+): Promise<void> {
+	await assertOpen(sql, [paymentId]);
+	const statements: Statement[] = [];
+	let donorId: number;
+	let donorType: DonorType | null = null;
+	if (target === 'new') {
+		const [next] = await sql.select<{ id: number }>(
+			'SELECT COALESCE(MAX(id), 0) + 1 AS id FROM donors'
+		);
+		donorId = next?.id ?? 1;
+		statements.push({
+			sql: `INSERT INTO donors (id, display_name)
+			      SELECT ?, COALESCE(payer_name_raw, payer_email_raw, 'No name') FROM payments WHERE id = ?`,
+			params: [donorId, paymentId]
+		});
+	} else {
+		const [donor] = await sql.select<{ type: DonorType; type_confirmed: number }>(
+			'SELECT type, type_confirmed FROM donors WHERE id = ?',
+			[target]
+		);
+		if (!donor) throw new Error('This donor is no longer in the list.');
+		donorId = target;
+		donorType = donor.type_confirmed === 1 ? donor.type : null;
+	}
+	statements.push(
+		{
+			sql: "UPDATE payments SET donor_id = ?, updated_at = datetime('now') WHERE id = ?",
+			params: [donorId, paymentId]
+		},
+		...(await resuggestStatements(sql, { paymentId }, donorType))
+	);
+	await sql.transaction(statements);
 }

@@ -9,8 +9,10 @@ import { similarKey } from '#lib/domain/suggestions.ts';
 import {
 	answerDonorType,
 	answerPossibleMatch,
+	changeDonor,
 	confirmPayments,
 	countTodo,
+	listDonors,
 	listMonths,
 	listPayments,
 	loadChoices,
@@ -448,5 +450,77 @@ describe('donor answers', () => {
 		expect(
 			sql.all('SELECT COUNT(*) AS n FROM donors WHERE possible_match_donor_id IS NOT NULL')
 		).toEqual([{ n: 0 }]);
+	});
+});
+
+describe('"Change" on the donor line', () => {
+	it('lists the donors by name, with an email', async () => {
+		const donors = await listDonors(sql);
+		const names = donors.map((donor) => donor.displayName);
+		expect(names).toContain('Margaret Example');
+		expect(names).toEqual(
+			[...names].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }))
+		);
+		expect(donors.find((donor) => donor.displayName === 'Margaret Example')?.email).toMatch(
+			/@example\.com$/
+		);
+	});
+
+	it('moves one payment to another donor and leaves the email where it was', async () => {
+		const payment = find(october, 'FAKE0000000000004');
+		const margaret = find(october, 'FAKE0000000000001').donor;
+		const before = payment.donor;
+		if (!margaret || !before) throw new Error('The fixture payments have donors.');
+		const emails = count('donor_emails');
+
+		await changeDonor(sql, payment.id, margaret.id);
+		const moved = await reload('FAKE0000000000004');
+		expect(moved.donor).toMatchObject({ id: margaret.id, displayName: 'Margaret Example' });
+		expect(moved).toMatchObject({ status: payment.status, lines: payment.lines });
+		expect(count('donor_emails')).toBe(emails);
+		expect(sql.all('SELECT id FROM donors WHERE id = ?', [before.id])).toHaveLength(1);
+	});
+
+	it('B8: moving a payment to an organization sends the contribution to 420.2', async () => {
+		const payment = find(october, 'FAKE0000000000004');
+		const margaret = find(october, 'FAKE0000000000001').donor;
+		if (!margaret) throw new Error('The fixture payment has a donor.');
+		await answerDonorType(sql, margaret.id, 'organization');
+
+		await changeDonor(sql, payment.id, margaret.id);
+		expect(await reload('FAKE0000000000004')).toMatchObject({
+			status: 'suggested',
+			lines: [{ accountCode: '420.2', amountCents: 10_000 }]
+		});
+	});
+
+	it('makes a new donor named after the payer', async () => {
+		const payment = find(october, 'FAKE0000000000004');
+		const donors = count('donors');
+		await changeDonor(sql, payment.id, 'new');
+		const moved = await reload('FAKE0000000000004');
+		expect(count('donors')).toBe(donors + 1);
+		expect(moved.donor?.id).not.toBe(payment.donor?.id);
+		expect(moved.donor).toMatchObject({
+			displayName: payment.payerName,
+			isNew: false,
+			typeConfirmed: false
+		});
+	});
+
+	it('keeps a confirmed payment confirmed, and refuses a closed month', async () => {
+		const payment = find(october, 'FAKE0000000000004');
+		const margaret = find(october, 'FAKE0000000000001').donor;
+		if (!margaret) throw new Error('The fixture payment has a donor.');
+		await confirmPayments(sql, [{ paymentId: payment.id, lines: payment.lines, linkPlanId: null }]);
+		await changeDonor(sql, payment.id, margaret.id);
+		expect(await reload('FAKE0000000000004')).toMatchObject({
+			status: 'confirmed',
+			donor: { id: margaret.id },
+			lines: [{ accountCode: '420', amountCents: 10_000 }]
+		});
+
+		sql.run("UPDATE months SET status = 'closed' WHERE year = 2026 AND month = 10");
+		await expect(changeDonor(sql, payment.id, 'new')).rejects.toThrow('This month is closed.');
 	});
 });

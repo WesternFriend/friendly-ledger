@@ -29,6 +29,7 @@
 		onrestore: () => void;
 		ondonortype: (type: 'person' | 'organization') => void;
 		onmatch: (samePerson: boolean) => void;
+		onchangedonor: () => void;
 	}
 
 	let {
@@ -44,7 +45,8 @@
 		onnotincome,
 		onrestore,
 		ondonortype,
-		onmatch
+		onmatch,
+		onchangedonor
 	}: Props = $props();
 
 	interface DraftLine {
@@ -392,6 +394,14 @@
 					{payment.donor.typeConfirmed && payment.donor.type === 'organization'
 						? '· Organization'
 						: ''}
+					<button
+						type="button"
+						class="button quiet"
+						disabled={busy || readOnly !== null}
+						onclick={onchangedonor}
+					>
+						Change<span class="visually-hidden">&nbsp;the donor</span>
+					</button>
 				{/if}
 				{#if looksLikeOrg}
 					<span class="org">
