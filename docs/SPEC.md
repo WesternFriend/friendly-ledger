@@ -261,17 +261,17 @@ The required sentences are locked in the template editor. Everything else (headi
 
 **Payment status changes:**
 
-| From                      | To                          | When                                                                                      |
-| ------------------------- | --------------------------- | ----------------------------------------------------------------------------------------- |
-| (import)                  | suggested                   | A safe suggestion exists                                                                  |
-| (import)                  | needs_decision              | No safe suggestion                                                                        |
-| suggested                 | confirmed                   | Editor confirms (or bulk confirm)                                                         |
-| suggested                 | needs_decision              | Editor clicks "Not right"                                                                 |
-| needs_decision            | confirmed                   | Editor enters split lines that add up                                                     |
-| suggested, needs_decision | excluded                    | Editor marks it "Not income"                                                              |
-| excluded                  | needs_decision              | Editor restores it                                                                        |
-| suggested, needs_decision | suggested or needs_decision | Editor answers the organization question or changes the donor, and the app suggests again |
-| confirmed                 | confirmed                   | Editor edits the split (month open)                                                       |
+| From                      | To                          | When                                                                                                                                                              |
+| ------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (import)                  | suggested                   | A safe suggestion exists                                                                                                                                          |
+| (import)                  | needs_decision              | No safe suggestion                                                                                                                                                |
+| suggested                 | confirmed                   | Editor confirms (or bulk confirm)                                                                                                                                 |
+| suggested                 | needs_decision              | Editor clicks "Not right"                                                                                                                                         |
+| needs_decision            | confirmed                   | Editor enters split lines that add up                                                                                                                             |
+| suggested, needs_decision | excluded                    | Editor marks it "Not income"                                                                                                                                      |
+| excluded                  | needs_decision              | Editor restores it                                                                                                                                                |
+| suggested, needs_decision | suggested or needs_decision | Editor answers the organization question or changes the donor, or a price, an account or a keyword changes in Settings (decision D50), and the app suggests again |
+| confirmed                 | confirmed                   | Editor edits the split (month open)                                                                                                                               |
 
 All changes are blocked while the payment's month is closed or the payment is in a sent letter.
 
