@@ -3,7 +3,15 @@
 // batch is saved, because the editor chose the account on the row. A check marked "Split"
 // is saved as "needs decision" and gets its split lines on the Categorize screen (D44).
 
-import { donorKey, sameNameMessage, SPLIT, type CheckEntry } from '#lib/domain/checks.ts';
+import {
+	checkUses,
+	donorKey,
+	sameNameMessage,
+	SPLIT,
+	type CheckAccount,
+	type CheckEntry,
+	type CheckUse
+} from '#lib/domain/checks.ts';
 import { formatDate } from '#lib/domain/import-plan.ts';
 import { nameOfMonth } from '#lib/domain/home.ts';
 import { placeholders, type Sql, type Statement } from './sql.ts';
@@ -25,10 +33,14 @@ export interface DonorOption {
 	name: string;
 	/** What tells two donors with one name apart: an email, or the last payment. */
 	hint: string;
+	organization: boolean;
 }
 
 export interface CheckChoices {
-	accounts: { code: string; name: string }[];
+	/** Every income account, for "Other account…". */
+	accounts: CheckAccount[];
+	/** The everyday choices in plain words. */
+	uses: CheckUse[];
 	/** Every donor, oldest first. */
 	donors: DonorOption[];
 }
@@ -106,28 +118,44 @@ async function loadDonors(sql: Sql): Promise<DonorOption[]> {
 		name: string;
 		email: string | null;
 		lastPayment: string | null;
+		type: string;
 	}>(
-		`SELECT donors.id, donors.display_name AS name,
+		`SELECT donors.id, donors.display_name AS name, donors.type,
 		        (SELECT email FROM donor_emails WHERE donor_id = donors.id ORDER BY id LIMIT 1) AS email,
 		        (SELECT MAX(date_local) FROM payments WHERE donor_id = donors.id) AS lastPayment
 		 FROM donors WHERE donors.merged_into_id IS NULL ORDER BY donors.id`
 	);
 	return rows.map((row) => {
-		const paid = row.lastPayment
-			? `last payment ${formatDate(row.lastPayment)}`
-			: 'no payments yet';
-		return { id: row.id, name: row.name, hint: row.email ? `${row.email}, ${paid}` : paid };
+		const paid = row.lastPayment ? `last paid ${formatDate(row.lastPayment)}` : 'no payments yet';
+		return {
+			id: row.id,
+			name: row.name,
+			hint: row.email ? `${row.email} · ${paid}` : paid,
+			organization: row.type === 'organization'
+		};
 	});
 }
 
 export async function loadCheckChoices(sql: Sql): Promise<CheckChoices> {
-	const [accounts, donors] = await Promise.all([
-		sql.select<{ code: string; name: string }>(
+	const [accounts, settings, donors] = await Promise.all([
+		sql.select<CheckAccount>(
 			"SELECT code, name FROM accounts WHERE active = 1 AND kind = 'income' ORDER BY code"
+		),
+		sql.select<{ key: string; value: string }>(
+			`SELECT key, value FROM settings
+			 WHERE key IN ('contribution_account', 'organization_account')`
 		),
 		loadDonors(sql)
 	]);
-	return { accounts, donors };
+	const setting = (key: string) => settings.find((row) => row.key === key)?.value ?? null;
+	const uses = checkUses(
+		{
+			contributionAccount: setting('contribution_account'),
+			organizationAccount: setting('organization_account')
+		},
+		accounts
+	);
+	return { accounts, uses, donors };
 }
 
 async function nextId(sql: Sql, table: 'check_batches' | 'donors' | 'payments'): Promise<number> {
@@ -146,9 +174,7 @@ async function assertOpen(sql: Sql, depositDates: readonly string[]): Promise<vo
 			[year, month]
 		);
 		if (row?.status === 'closed') {
-			throw new Error(
-				`${nameOfMonth(month)} ${year} is closed. Reopen it to change this deposit batch.`
-			);
+			throw new Error(`${nameOfMonth(month)} ${year} is closed. Reopen it to change this deposit.`);
 		}
 	}
 }

@@ -1,6 +1,7 @@
 // The rules of the Record checks screen (docs/screens/checks.md, docs/SPEC.md 5.3).
 // Pure code: what the editor typed in, checks and messages out.
 
+import { BOOKS_ACCOUNT, SUBSCRIPTION_ACCOUNT } from './answers.ts';
 import { formatCents, toCents } from './money.ts';
 
 function isRealDate(year: number, month: number, day: number): boolean {
@@ -93,12 +94,69 @@ export interface CheckEntry {
 }
 
 export type CheckRow =
-	{ kind: 'blank' } | { kind: 'ok'; entry: CheckEntry } | { kind: 'error'; message: string };
+	| { kind: 'blank' }
+	| { kind: 'ok'; entry: CheckEntry }
+	/** `who`: the name on the check, when the editor must first choose between donors. */
+	| { kind: 'error'; message: string; who?: string };
+
+/** An account a check can go to. */
+export interface CheckAccount {
+	code: string;
+	name: string;
+}
+
+/** What a check was for, in plain words, with the account it goes to. */
+export interface CheckUse extends CheckAccount {
+	label: string;
+}
+
+/**
+ * The everyday choices for a check, in plain words (decision D55). Any other income account
+ * is behind "Other account…" on the screen. A choice whose account does not exist, or that
+ * repeats the account of an earlier choice, is left out.
+ */
+export function checkUses(
+	settings: { contributionAccount: string | null; organizationAccount: string | null },
+	accounts: readonly CheckAccount[]
+): CheckUse[] {
+	const wanted: [string, string | null][] = [
+		['A contribution', settings.contributionAccount],
+		['A contribution from a meeting', settings.organizationAccount],
+		['A subscription', SUBSCRIPTION_ACCOUNT],
+		['A book purchase', BOOKS_ACCOUNT]
+	];
+	const uses: CheckUse[] = [];
+	for (const [label, code] of wanted) {
+		const account = accounts.find((entry) => entry.code === code);
+		if (account && !uses.some((use) => use.code === account.code)) uses.push({ label, ...account });
+	}
+	return uses;
+}
+
+/**
+ * True for a stored account that has no plain-word choice: the check then opens as
+ * "Other account…" with that account chosen.
+ */
+export function opensAsOther(accountCode: string, uses: readonly CheckUse[]): boolean {
+	if (accountCode === '' || accountCode === SPLIT) return false;
+	return !uses.some((use) => use.code === accountCode);
+}
+
+/** "Two donors are named Pat Example. Which one wrote this check?" */
+export function whoQuestion(name: string, count: number): string {
+	const many = count === 2 ? 'Two' : String(count);
+	return `${many} donors are named ${name.trim()}. Which one wrote this check?`;
+}
+
+/** Shown beside Save while that question is open. */
+export function whoFirst(name: string): string {
+	return `Choose who wrote the ${name.trim()} check first.`;
+}
 
 function dateMessage(date: string, depositDate: string): string {
 	return depositDate === '' && date !== ''
 		? 'Enter the deposit date first.'
-		: 'Enter the check date as month/day, for example 11/02.';
+		: 'Enter the date on the check as month/day, for example 11/02.';
 }
 
 /** The message for a name that more than one donor has. The app never picks one itself. */
@@ -111,15 +169,20 @@ function readChoice(choice: string): CheckEntry['donorChoice'] {
 	return choice === 'new' ? 'new' : Number(choice);
 }
 
+/** True while the editor still has to choose between donors with the name on the check. */
+function needsWho(donor: string, sameName: number, donorChoice: string): boolean {
+	return donor !== '' && sameName > 1 && donorChoice === '';
+}
+
 /** The first thing wrong with what was typed, or null. */
-function rowProblem(
-	typed: { donor: string; amountCents: number | null; accountCode: string; donorChoice: string },
-	sameName: number
-): string | null {
+function rowProblem(typed: {
+	donor: string;
+	amountCents: number | null;
+	accountCode: string;
+}): string | null {
 	if (typed.donor === '') return 'Enter the name on the check.';
-	if (sameName > 1 && typed.donorChoice === '') return sameNameMessage(typed.donor);
 	if (typed.amountCents === null) return 'Enter the amount, for example 75 or 75.00.';
-	return typed.accountCode === '' ? 'Choose an account.' : null;
+	return typed.accountCode === '' ? 'Choose what the check was for.' : null;
 }
 
 /**
@@ -134,7 +197,10 @@ export function readCheckRow(draft: CheckDraft, depositDate: string, sameName: n
 	if (dateLocal === null) return { kind: 'error', message: dateMessage(date, depositDate) };
 	const amountCents = parseCheckAmount(amount);
 	const { accountCode, donorChoice } = draft;
-	const problem = rowProblem({ donor, amountCents, accountCode, donorChoice }, sameName);
+	if (needsWho(donor, sameName, donorChoice)) {
+		return { kind: 'error', message: sameNameMessage(donor), who: donor };
+	}
+	const problem = rowProblem({ donor, amountCents, accountCode });
 	if (problem !== null || amountCents === null) {
 		return { kind: 'error', message: problem ?? '' };
 	}
@@ -179,8 +245,8 @@ export function batchBalance(
 		return {
 			totalCents,
 			matches: true,
-			title: 'The batch matches the bank statement.',
-			text: 'You can save it.'
+			title: 'The checks match the bank statement.',
+			text: 'You can save them.'
 		};
 	}
 	return {
@@ -194,7 +260,7 @@ export function batchBalance(
 	};
 }
 
-/** "Matches", "$50.00 short" or "$50.00 more", for the list of batches. */
+/** "Matches", "$50.00 short" or "$50.00 more", for the list of deposits. */
 export function balanceLabel(expectedCents: number, totalCents: number): string {
 	const difference = expectedCents - totalCents;
 	if (difference === 0) return 'Matches the bank statement';

@@ -122,7 +122,7 @@ export function monthLine(facts: MonthFacts): string {
 	const parts: string[] = [];
 	if (facts.toCategorize > 0 && !facts.closed) parts.push(`${facts.toCategorize} to categorize`);
 	if (facts.checkBatches > 0) {
-		parts.push(plural(facts.checkBatches, 'deposit batch', 'deposit batches'));
+		parts.push(plural(facts.checkBatches, 'deposit', 'deposits'));
 	}
 	return parts.join(', ');
 }

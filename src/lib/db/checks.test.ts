@@ -219,7 +219,7 @@ describe('saveBatch', () => {
 	it('does not change a closed month', async () => {
 		const id = await saveBatch(sql, { ...november, entries: [entry()] });
 		sql.run("UPDATE months SET status = 'closed' WHERE year = 2026 AND month = 11");
-		const message = 'November 2026 is closed. Reopen it to change this deposit batch.';
+		const message = 'November 2026 is closed. Reopen it to change this deposit.';
 		await expect(saveBatch(sql, { ...november, entries: [entry()] })).rejects.toThrow(message);
 		// Moving a batch out of a closed month is a change to that month too.
 		await expect(
@@ -400,8 +400,13 @@ describe('two donors with the same name (examples D5)', () => {
 	it('shows a hint for each, so she can tell them apart', async () => {
 		await saveBatch(sql, { ...november, entries: [entry({ donorChoice: 7 })] });
 		expect((await loadCheckChoices(sql)).donors).toEqual([
-			{ id: 7, name: 'Pat Example', hint: 'last payment Nov 12, 2026' },
-			{ id: 8, name: 'Pat Example', hint: 'pat@example.com, no payments yet' }
+			{ id: 7, name: 'Pat Example', hint: 'last paid Nov 12, 2026', organization: false },
+			{
+				id: 8,
+				name: 'Pat Example',
+				hint: 'pat@example.com · no payments yet',
+				organization: false
+			}
 		]);
 	});
 });
@@ -419,6 +424,13 @@ describe('deleteBatch and loadCheckChoices', () => {
 		const choices = await loadCheckChoices(sql);
 		expect(choices.accounts.map((account) => account.code)).toContain('420.2');
 		expect(choices.accounts.map((account) => account.code)).not.toContain('620.9');
+		// D6: the everyday choices in plain words, with the accounts set in Settings.
+		expect(choices.uses.map((use) => [use.label, use.code])).toEqual([
+			['A contribution', '420'],
+			['A contribution from a meeting', '420.2'],
+			['A subscription', '400'],
+			['A book purchase', '465']
+		]);
 		expect(choices.donors).toEqual([]);
 	});
 });

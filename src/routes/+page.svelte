@@ -102,8 +102,8 @@
 				count: batchesOff,
 				title: one(
 					batchesOff,
-					'deposit batch does not match the bank statement',
-					'deposit batches do not match the bank statement'
+					'deposit does not match the bank statement',
+					'deposits do not match the bank statement'
 				),
 				text: 'A missing check or a typing mistake is the usual cause.',
 				route: routes.checks,

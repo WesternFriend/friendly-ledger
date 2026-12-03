@@ -6,7 +6,7 @@ Sources: the design canvas (layout), `SPEC.md` sections 3.3 to 3.5, 7 and 10, an
 
 Route: `/settings`. Sidebar label: "Settings". The Price list at `/settings/prices` is described in `price-list.md`.
 
-Design: artboard `Settings` ("Settings: configuration"). The artboard is behind the app: see `README.md` in this folder.
+Design: artboard `Settings` ("Settings: configuration"). Compared on 3 December 2026: the differences are listed at the end.
 
 ## Settings
 
@@ -16,15 +16,15 @@ At the top, in order:
 
 1. **Appearance:** Dark, Light or Match macOS. This choice is saved.
 2. **Organization:** legal name, publication name and EIN as text fields. The time zone for payment dates can only be read: it decides the tax year of every payment.
-3. **Letters:** the note "A letter uses these values until it is marked as sent. A sent letter does not change." Then signer and signer title as text fields, who gets a letter (text only), the money field "Letters go to donors whose yearly contribution total is more than" ($0.00 as set up, which means every donor with a contribution; decision D54), and a checkbox for listing each payment under the total.
+3. **Letters:** the note "A letter uses these values until it is marked as sent. A sent letter does not change." Then signer and signer title as text fields, the money field "Letters go to donors whose yearly contribution total is more than" ($0.00 as set up; decision D54) with the line "$0.00 means every donor with a contribution gets a letter." under it, and a checkbox for listing each payment under the total.
 4. **Plans and prices:** how many plans there are, and "Open price list".
 
 Then one heading, "Advanced", which is closed until she opens it. Under it: "Set up once for Western Friend. You will rarely need to change these."
 
-5. **Chart of accounts:** the income accounts with code, name (text field), letter role (text) and default class (menu). The code and the letter role cannot be changed here (decision D51), and accounts cannot be added or removed. Under the table: menus for the account for PayPal fees and for a contribution from a person and from an organization, and the classes as text. The two contribution menus offer only accounts whose letter role is a contribution, so a choice here cannot take contributions off the letters.
+5. **Chart of accounts:** the income accounts with code, name (text field), letter role (text) and default class (menu). The code and the letter role cannot be changed here (decision D51), and accounts cannot be added or removed. Under the table, three menus in this order: "A contribution from a person goes to", "A contribution from an organization goes to" and "PayPal fees go to". Then the classes as text. The two contribution menus offer only accounts whose letter role is a contribution, so a choice here cannot take contributions off the letters. Under them: "These menus only offer accounts that count as contributions on letters."
 6. **Organization keywords:** each word with "Remove", and a field "New word" with "Add word". A word that is already in the list is not added twice. Empty state: "No words yet. The app will not ask whether a payer is an organization."
 7. **PayPal subscriptions:** each linked subscription ID with its donor, its plan and "Open in PayPal". Empty state: "No subscription is linked to a plan yet." It cannot be changed here.
-8. **PayPal types:** each Description value with its meaning (Income, Refund, Not money in) and whether it was checked against a real file. It cannot be changed here.
+8. **PayPal types:** each Description value with its meaning (Income, Refund, Not money in) and the column "Seen in a real file": "Yes" or "Not yet (a guess)". It cannot be changed here.
 
 ### Saving
 
@@ -61,7 +61,11 @@ The Price list has its own page: `price-list.md`.
 
 ## Differences from the canvas
 
-- Not built: adding or removing an account, a plan, a class or a PayPal type, changing an account code, a letter role or the time zone, changing the group rates, the settings file import and export, the letter wording editor, the signature image, picking a plan for a subscription ID, the column mapping, backups, "Copy to 2027" and "Confirm 2026 values".
-- The canvas says "Gift portion". The screen says "Contribution" (`glossary.md`).
-- The canvas says the letter states the value for payments over $75. The app does it for any amount (decision D24).
-- The canvas says the app suggests a group order from a check amount. That is shelved (`SPEC.md` 3.4).
+Compared with the artboard `Settings` on 3 December 2026. The sections, their order, the fields and the "Advanced" group are the same. The product owner chose to keep the screen's wording where the two differ:
+
+- Appearance: the screen's help line is "Choose how the app looks. Letters are always printed dark on white." The artboard says "Match macOS follows your Mac's light or dark setting."
+- Time zone: the screen explains "PayPal reports Pacific time. A payment at 11 pm on December 31 counts in that year." The artboard says it decides the tax year and cannot be changed here.
+- Chart of accounts: the screen's column is "Letter role" and the role "Value, stated on the letter". The artboard says "On letters" and "Value, stated on letters". The intro is shorter on the artboard.
+- The intros of "Organization keywords", "PayPal subscriptions" and "PayPal types" are worded differently, and the first column of "PayPal types" is "Description in the PayPal file" on the screen.
+- Built, not on the artboard: the empty states, the loading state and the message when the database cannot be read.
+- Not built: adding or removing an account, a plan, a class or a PayPal type, changing an account code, a letter role or the time zone, the settings file import and export, the letter wording editor, the signature image, picking a plan for a subscription ID, the column mapping, and backups.

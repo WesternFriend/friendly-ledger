@@ -165,21 +165,27 @@
 		return `${count} ${count === 1 ? one : many}`;
 	}
 
-	const accountChoices = $derived<{ key: AccountSetting; label: string; accounts: AccountRow[] }[]>(
-		[
-			{ key: 'paypal_fee_account', label: 'PayPal fees go to', accounts: expenseAccounts },
-			{
-				key: 'contribution_account',
-				label: 'A contribution from a person goes to',
-				accounts: contributionAccounts
-			},
-			{
-				key: 'organization_account',
-				label: 'A contribution from an organization goes to',
-				accounts: contributionAccounts
-			}
-		]
-	);
+	interface AccountChoice {
+		key: AccountSetting;
+		label: string;
+		accounts: AccountRow[];
+		help?: string;
+	}
+
+	const accountChoices = $derived<AccountChoice[]>([
+		{
+			key: 'contribution_account',
+			label: 'A contribution from a person goes to',
+			accounts: contributionAccounts
+		},
+		{
+			key: 'organization_account',
+			label: 'A contribution from an organization goes to',
+			accounts: contributionAccounts,
+			help: 'These menus only offer accounts that count as contributions on letters.'
+		},
+		{ key: 'paypal_fee_account', label: 'PayPal fees go to', accounts: expenseAccounts }
+	]);
 
 	const minimum = $derived.by(() => {
 		const cents = Number(view?.values.letter_min_contribution_cents ?? '0');
@@ -263,14 +269,6 @@
 					/>
 				</dd>
 			{/each}
-			<dt>Who gets a letter</dt>
-			<dd>
-				Donors whose payments include a contribution during the year.
-				<span class="muted help">
-					A subscription with no contribution part gets no letter. A monthly donor gets one letter
-					with the total.
-				</span>
-			</dd>
 			<dt>
 				<label for="letter-minimum">
 					Letters go to donors whose yearly contribution total is more than
@@ -386,6 +384,9 @@
 								<option value={account.code}>{account.code} · {account.name}</option>
 							{/each}
 						</select>
+						{#if choice.help}
+							<span class="muted help">{choice.help}</span>
+						{/if}
 					</dd>
 				{/each}
 				<dt>Classes</dt>
@@ -481,15 +482,15 @@
 		<section class="card" aria-labelledby="types-heading">
 			<h3 id="types-heading">PayPal types</h3>
 			<p class="muted">
-				What each value of the Description column means. "Not seen yet" marks a value that has not
-				been checked against a real PayPal file.
+				What each value of the Description column means. "Not yet (a guess)" marks a value that has
+				not been seen in a real PayPal file.
 			</p>
 			<table class="list">
 				<thead>
 					<tr>
 						<th scope="col">Description in the PayPal file</th>
 						<th scope="col">Meaning</th>
-						<th scope="col">Checked</th>
+						<th scope="col">Seen in a real file</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -497,7 +498,7 @@
 						<tr>
 							<td>{type.description}</td>
 							<td>{typeRoles[type.role] ?? type.role}</td>
-							<td>{type.confirmed ? 'Yes' : 'Not seen yet'}</td>
+							<td>{type.confirmed ? 'Yes' : 'Not yet (a guess)'}</td>
 						</tr>
 					{/each}
 				</tbody>

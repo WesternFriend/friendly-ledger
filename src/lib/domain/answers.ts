@@ -45,8 +45,8 @@ export interface AnswerInput {
 }
 
 // The accounts of the two fixed answers (categorize.md, "Decided in the review").
-const SUBSCRIPTION_ACCOUNT = '400';
-const BOOKS_ACCOUNT = '465';
+export const SUBSCRIPTION_ACCOUNT = '400';
+export const BOOKS_ACCOUNT = '465';
 
 function sameLines(left: readonly AnswerLine[], right: readonly AnswerLine[]): boolean {
 	return (

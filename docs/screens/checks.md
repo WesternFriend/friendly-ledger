@@ -1,81 +1,115 @@
 # Screen: Record checks
 
-Status: built for the demo on 11 December 2026. Not reviewed by the product owner yet.
+Status: built for the demo on 11 December 2026. On 3 December 2026 the product owner compared it with the artboard and settled the wording: plain words for what a check was for, a question for two donors with one name, and no "batch" on screen (decision D55). Not clicked through by the product owner yet.
 
-Sources: the design canvas (layout), `SPEC.md` sections 4.3 and 5.3, and `glossary.md`. Where the canvas and the spec disagree, the spec wins. The differences are listed at the end.
+Sources: the design canvas (layout), `SPEC.md` sections 4.3 and 5.3, `examples.md` section D, decisions D41 to D45 and D55, and `glossary.md`.
 
 Route: `/checks`. Sidebar label: "Record checks".
 
-Design: artboard `Checks` ("Record checks: match the bank statement").
+Design: artboard `Checks` ("Record checks: match the bank statement"). Compared on 3 December 2026: the differences are listed at the end.
 
 ## Purpose
 
 The editor types in the checks of one bank deposit and sees at once whether they add up to the deposit on the bank statement.
 
-## List of deposit batches
+The docs and the code call the group of checks a "deposit batch" (`glossary.md`). The screens say "deposit". The word "batch" is never shown.
 
-- Title "Record checks" and the button "New deposit batch".
-- A table of the batches, newest deposit first: deposit date, number of checks, checks entered, bank statement amount, and how they compare ("Matches the bank statement", "$50.00 short" or "$50.00 more than the bank statement"). "Open" opens a batch to change it.
-- Empty state: "No deposit batches yet. Start one when the bank statement arrives."
-- After saving: "Saved the deposit batch of Nov 21, 2026: 8 checks, $1,250.00."
+## List of deposits
 
-## One deposit batch
+- Title "Record checks" and the button "New deposit".
+- A table, "Deposits", newest deposit first: deposit date, number of checks, checks entered, bank statement amount, and how they compare ("Matches the bank statement", "$50.00 short" or "$50.00 more than the bank statement"). "Open" opens a deposit to change it.
+- Empty state: "No deposits yet. Start one when the bank statement arrives."
+- After saving: "Saved the deposit of Nov 21, 2026: 8 checks, $1,250.00."
 
-- Title "New deposit batch", then "Deposit batch: Nov 21, 2026" once the date is entered.
+## One deposit
+
+- Title "Record checks". Under it the heading "New deposit", or "Deposit of Nov 21, 2026" for a saved one.
 - Help: "Enter each check from the stack. Tab moves to the next field. Enter adds a new row."
 - Two fields at the top: "Deposit date" and "Deposit on bank statement".
 
 ### The band
 
-The band shows "Checks entered", "Bank statement" and one message. It changes as she types.
+The band is a row of its own under the two fields. It shows "Checks entered" and one message, and changes as she types. It does not repeat the bank statement amount: the field above shows it.
 
 | State                        | Message                                                                                        |
 | ---------------------------- | ---------------------------------------------------------------------------------------------- |
 | No bank statement amount yet | "Enter the deposit amount from the bank statement. The app then compares it with the checks."  |
-| The amounts are equal        | "✓ The batch matches the bank statement. You can save it."                                     |
+| The amounts are equal        | "✓ The checks match the bank statement. You can save them."                                    |
 | The checks add up to less    | "$50.00 short of the bank statement. A missing check or a typing mistake is the usual cause."  |
 | The checks add up to more    | "$50.00 more than the bank statement. A missing check or a typing mistake is the usual cause." |
 
 ### The rows
 
-One row for each check: check date, name on the check, check number, amount and account.
+One row for each check. The columns: "Date on the check", "Name on the check", "Check no.", "Amount" and "What it was for".
 
-- **Check date:** typed as month/day ("11/02"). A year can be added ("11/02/26"). With no year, the check takes the year of the deposit. If that date would be after the deposit, it is the year before: "12/28" in a deposit of Jan 5, 2027 is Dec 28, 2026 (decision D42).
-- **Name on the check:** the field offers the names of the donors the app knows. Capitals do not count.
-  - One donor has the name: the row shows "Matched".
-  - No donor has the name: the row shows "New donor", and the donor is created when the batch is saved.
-  - More than one donor has the name: the row shows a menu, "Choose which one", with each donor and a hint ("pat@example.com, last payment Nov 3, 2026"), and "New donor". The app never picks one (example D5, decision D45).
-- **Check number:** optional.
+- **Date on the check:** typed as month/day ("11/02"). A year can be added ("11/02/26"). With no year, the check takes the year of the deposit. If that date would be after the deposit, it is the year before: "12/28" in a deposit of Jan 5, 2027 is Dec 28, 2026 (decision D42).
+- **Name on the check:** the field offers the names of the donors the app knows. Capitals do not count. A label beside the name says who the check goes to:
+  - "Existing donor": one donor has the name.
+  - "Organization": that donor is stored as an organization.
+  - "New donor": no donor has the name. The donor is created when the deposit is saved. The app does not guess from the name whether a new donor is an organization.
+- **Check no.:** optional.
 - **Amount:** above zero.
-- **Account:** it starts empty, and the editor chooses it for every check. The app does not guess: a $45.00 check can be a subscription or a contribution.
-  - An income account, for a check that goes to one account.
-  - "Split…", for a check that needs more than one, such as a Patron subscription (example D4).
+- **What it was for:** see below.
 - "Remove" takes a row away. "Add a check" adds one. Enter moves to the next row and adds one after the last.
 - A row with nothing typed is ignored.
 
-Row messages, shown under the row:
+### What it was for
 
-- "Enter the check date as month/day, for example 11/02."
+A menu in plain words (example D6). It starts at "Choose…", and the editor chooses for every check. The app does not guess: a $45.00 check can be a subscription or a contribution (decision D44).
+
+| Choice                        | The check goes to                                           |
+| ----------------------------- | ----------------------------------------------------------- |
+| A contribution                | The account for a contribution from a person (420)          |
+| A contribution from a meeting | The account for a contribution from an organization (420.2) |
+| A subscription                | 400 · Subscriptions                                         |
+| A book purchase               | 465 · Sales - Backlist                                      |
+| Other account…                | Any income account, chosen from a second menu               |
+| Split… (decide in Categorize) | No account yet, for a check that needs more than one (D4)   |
+
+- Under the menu, small: the account of the choice, "420 · Contributions- Individuals". For "Split…": "Saved as "Needs your decision"."
+- The first two choices follow the accounts chosen in Settings.
+- "Other account…" shows a second menu, "Choose an account", with every income account by code and name. A saved check whose account has no plain-word choice opens as "Other account…" with that account chosen.
+
+### Two donors with one name
+
+The app never picks one (example D5, decision D45). Under the row it asks: "Two donors are named Pat Example. Which one wrote this check?"
+
+- One choice for each donor, with a hint: "pat@example.com · last paid Nov 3, 2026". A donor with no email shows only the last payment, and one with no payments "no payments yet".
+- The last choice is "A new donor".
+- Nothing is chosen at the start. Save stays disabled, and beside it: "Choose who wrote the Pat Example check first."
+- The question stays under the row after she chose, so she can change the answer.
+
+### Row messages
+
+Shown under the row:
+
+- "Enter the date on the check as month/day, for example 11/02."
 - "Enter the deposit date first."
 - "Enter the name on the check."
-- "More than one donor is named Pat Example. Choose which one this is."
 - "Enter the amount, for example 75 or 75.00."
-- "Choose an account."
+- "Choose what the check was for." Also shown while "Other account…" has no account yet.
 
 ### Saving
 
-- "Save batch" when the batch matches. "Save anyway" when it does not: the batch is saved and Home lists it under "Needs your attention".
-- Save stays disabled until the deposit date, the bank statement amount and at least one check are entered, and no row has a message.
+- "Save checks" when the checks match the bank statement. "Save anyway" when they do not: the deposit is saved and Home lists it under "Needs your attention" ("1 deposit does not match the bank statement").
+- Save stays disabled until the deposit date, the bank statement amount and at least one check are entered, and no row has a message or an open question.
+- Beside the buttons: "Checks with one choice are confirmed when saved. "Split…" checks go to Categorize."
 - A check with one account is stored as a confirmed payment with one split line.
 - A check marked "Split…" is stored as Needs your decision with the reason "This check needs a split. Enter the accounts and amounts." The editor gives it its split lines on the Categorize screen (decision D44).
 - The tax year comes from the date on the check. The month comes from the deposit date (decision D41).
-- Saving a batch again changes its checks in place. A split check keeps its lines when its amount did not change. When the amount changed, it needs a decision again.
-- Under the buttons: "A check with one account counts as categorized when you save. Choose "Split…" for a check that is part subscription and part contribution: it then waits in Categorize payments."
-- "Delete this batch" asks first: "Delete this deposit batch? The batch and its checks are removed. This cannot be undone."
-- A batch in a closed month cannot be saved, changed or deleted: "November 2026 is closed. Reopen it to change this deposit batch."
+- Saving a deposit again changes its checks in place. A split check keeps its lines when its amount did not change. When the amount changed, it needs a decision again.
+- "Cancel" leaves without saving.
+- "Delete this deposit" asks first: "Delete this deposit? The deposit and its checks are removed. This cannot be undone." The buttons are "Delete deposit" and "Keep it".
+- A deposit in a closed month cannot be saved, changed or deleted: "November 2026 is closed. Reopen it to change this deposit."
 
 ## Differences from the canvas
 
-- Not built: a suggested account from the amount, the hint that an amount looks unusual for a donor, "Attach scans", and choosing the tax year by hand.
-- On the canvas only the amount of an entered check can be changed. On the screen every field of every row can be changed.
-- The canvas has no way to remove a check or a batch. The screen has both.
+Compared with the artboard `Checks` on 3 December 2026.
+
+- The artboard has the help line "Enter the checks from one bank deposit. The total should match the deposit on your bank statement." under the title. The screen has that kind of line on the list of deposits, and "Enter each check from the stack…" on a deposit.
+- The band on the artboard says "Matches the bank statement." and "… Usually a missing check or a typing mistake." The screen keeps its own wording.
+- On the artboard the line beside Save is shown only while the question about a donor is open. The screen shows the shorter line the rest of the time.
+- The artboard hides the question once she chose. The screen keeps it, so the answer can be changed.
+- The artboard names the accounts in short ("420 Contributions"). The screen uses the names from Settings.
+- Built, not on the artboard: every field of every row can be changed, "Add a check" and "Remove", the list of deposits, "Cancel", "Delete this deposit", the messages under a row, and the closed month.
+- Not built: "Attach scans", and choosing the tax year by hand.

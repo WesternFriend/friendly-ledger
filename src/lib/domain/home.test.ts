@@ -120,7 +120,7 @@ describe('checklist and nextStep', () => {
 describe('monthLine', () => {
 	it('lists what the month holds', () => {
 		expect(monthLine(facts(11, { paypalPayments: 14, toCategorize: 12, checkBatches: 1 }))).toBe(
-			'12 to categorize, 1 deposit batch'
+			'12 to categorize, 1 deposit'
 		);
 		expect(monthLine(facts(12))).toBe('');
 	});

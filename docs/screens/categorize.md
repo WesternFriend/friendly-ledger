@@ -244,20 +244,8 @@ A confirmed payment in an open month can be opened and changed. Saving keeps it 
 
 ## Differences from the canvas
 
-The canvas artboard is "Categorize v2".
+Compared with the artboard `CategorizeV2` on 3 December 2026. The artboard now uses the built wording: the plan's short name in the heading and on the card, the reasons of `examples.md` section B, the account names from Settings, the year total under the chosen answer, and "Saved." after a confirm.
 
-- The reasons keep the exact wording of `examples.md` section B. They use the plan's short name and give only the clue, as the canvas does, but the sentences differ.
-- The canvas heading reads "This looks like a Patron subscription renewal" and its card "A Patron print subscription". The app puts the plan's short name in as it is, so it says "This looks like a renewal: Patron print subscription" and "Patron print subscription". Adding "a" or moving words would go wrong for a name the editor typed.
-- The canvas button "Next payment ›" after a confirm is part of the mockup only. The app moves to the next payment by itself.
-- "Details" holds more than on the canvas: the email, the subscription and the source label.
-- Under the chosen answer the app adds one line that the canvas does not have: the donor's total for the year.
-- Added, not on the canvas: the possible-match and organization questions, refunds, checks, the read-only states.
-- The canvas uses a real-looking name in its sample. The app's fixtures use the fake rows in `tests/fixtures/`.
-
-## Decided in the review
-
-1. The fixed quick choices are 420, 400 and 465, plus 420.2 for organizations. The list comes from Settings later.
-2. "Possible match" does not block Confirm. The donor shows as "New donor" on Home under "Possible duplicate donors".
-3. A refund is confirmed like any payment. It is suggested with the original's accounts as negative lines.
-4. The Table view comes after the one-at-a-time view and bulk confirm.
-5. 3 December 2026: "Not right" is removed, because choosing another answer does the same. The letter sentence is not on this screen: it belongs to the letter preview (decision D47).
+- "Details" on the screen also holds the source label.
+- Built, not on the artboard: the possible-match and organization questions, refunds, checks, the read-only states, the Table view and bulk confirm.
+- The app's fixtures use the fake rows in `tests/fixtures/`.

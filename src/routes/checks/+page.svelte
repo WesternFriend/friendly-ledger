@@ -15,9 +15,12 @@
 		balanceLabel,
 		batchBalance,
 		donorKey,
+		opensAsOther,
 		parseCheckAmount,
 		readCheckRow,
 		SPLIT,
+		whoFirst,
+		whoQuestion,
 		type CheckDraft,
 		type CheckEntry
 	} from '#lib/domain/checks.ts';
@@ -26,7 +29,11 @@
 
 	interface Row extends CheckDraft {
 		key: number;
+		/** True while "Other account…" is chosen: the row then shows every income account. */
+		other: boolean;
 	}
+
+	const OTHER = 'other';
 
 	interface Draft {
 		id: number | null;
@@ -63,7 +70,7 @@
 		}
 	});
 
-	// The account starts empty: the editor chooses it for every check (decision D44).
+	// The choice starts empty: the editor makes it for every check (decision D44).
 	function blankRow(): Row {
 		nextKey += 1;
 		return {
@@ -74,7 +81,8 @@
 			donorChoice: '',
 			number: '',
 			amount: '',
-			accountCode: ''
+			accountCode: '',
+			other: false
 		};
 	}
 
@@ -90,8 +98,27 @@
 			donor: entry.donorName,
 			number: entry.checkNumber ?? '',
 			amount: formatCents(entry.amountCents).replace('$', ''),
-			accountCode: entry.accountCode
+			accountCode: entry.accountCode,
+			// An account with no plain-word choice opens as "Other account…".
+			other: opensAsOther(entry.accountCode, choices?.uses ?? [])
 		};
+	}
+
+	/** What the menu "What it was for" shows for a row. */
+	function useOf(row: Row): string {
+		return row.other ? OTHER : row.accountCode;
+	}
+
+	function pickUse(row: Row, value: string) {
+		row.other = value === OTHER;
+		row.accountCode = value === OTHER ? '' : value;
+	}
+
+	/** The account under the choice: "420 · Contributions- Individuals". */
+	function accountLine(row: Row): string {
+		if (row.accountCode === SPLIT) return 'Saved as "Needs your decision".';
+		const use = (choices?.uses ?? []).find((entry) => entry.code === row.accountCode);
+		return use && !row.other ? `${use.code} · ${use.name}` : '';
 	}
 
 	async function focusRow(key: number) {
@@ -119,7 +146,7 @@
 				rows: batch.entries.map((entry) => toRow(entry))
 			};
 		} catch (problem) {
-			error = `The deposit batch could not be opened. ${describe(problem)}`;
+			error = `The deposit could not be opened. ${describe(problem)}`;
 		}
 	}
 
@@ -157,9 +184,14 @@
 		...new Map((choices?.donors ?? []).map((donor) => [donorKey(donor.name), donor.name])).values()
 	]);
 
+	/** "Existing donor", "Organization" or "New donor". Empty while she still has to choose. */
 	function donorTag(row: Row): string {
+		const matches = sameName(row.donor);
+		if (row.donor.trim() === '' || (matches.length > 1 && row.donorChoice === '')) return '';
 		if (row.donorChoice === 'new') return 'New donor';
-		return row.donorChoice !== '' || sameName(row.donor).length > 0 ? 'Matched' : 'New donor';
+		const donor = matches.find((entry) => String(entry.id) === row.donorChoice) ?? matches[0];
+		if (!donor) return 'New donor';
+		return donor.organization ? 'Organization' : 'Existing donor';
 	}
 
 	const read = $derived(
@@ -178,6 +210,10 @@
 		)
 	);
 	const hasError = $derived(read.some((row) => row.kind === 'error'));
+	/** The first check that waits for the choice between donors with one name. */
+	const openQuestion = $derived(
+		read.flatMap((row) => (row.kind === 'error' && row.who !== undefined ? [row.who] : []))[0]
+	);
 	const canSave = $derived(
 		!busy &&
 			draft !== null &&
@@ -199,11 +235,11 @@
 				entries
 			});
 			const count = entries.length === 1 ? '1 check' : `${entries.length} checks`;
-			saved = `Saved the deposit batch of ${formatDate(draft.depositDate)}: ${count}, ${formatCents(balance.totalCents)}.`;
+			saved = `Saved the deposit of ${formatDate(draft.depositDate)}: ${count}, ${formatCents(balance.totalCents)}.`;
 			draft = null;
 			await refresh();
 		} catch (problem) {
-			error = `The deposit batch was not saved. ${describe(problem)}`;
+			error = `The deposit was not saved. ${describe(problem)}`;
 		} finally {
 			busy = false;
 		}
@@ -216,11 +252,11 @@
 		error = '';
 		try {
 			await deleteBatch(appSql, id);
-			saved = `Deleted the deposit batch of ${formatDate(draft.depositDate)}.`;
+			saved = `Deleted the deposit of ${formatDate(draft.depositDate)}.`;
 			draft = null;
 			await refresh();
 		} catch (problem) {
-			error = `The deposit batch was not deleted. ${describe(problem)}`;
+			error = `The deposit was not deleted. ${describe(problem)}`;
 		} finally {
 			busy = false;
 			deleteDialog?.close();
@@ -231,11 +267,10 @@
 {#if draft}
 	<header class="top">
 		<div>
-			<h1>
-				{draft.depositDate === ''
-					? 'New deposit batch'
-					: `Deposit batch: ${formatDate(draft.depositDate)}`}
-			</h1>
+			<h1>Record checks</h1>
+			<h2>
+				{draft.id === null ? 'New deposit' : `Deposit of ${formatDate(draft.depositDate)}`}
+			</h2>
 			<p class="muted">
 				Enter each check from the stack. Tab moves to the next field. Enter adds a new row.
 			</p>
@@ -267,12 +302,6 @@
 			<span class="label">Checks entered</span>
 			<span class="figure">{formatCents(balance.totalCents)}</span>
 		</div>
-		<div>
-			<span class="label">Bank statement</span>
-			<span class="figure">
-				{expectedCents === null ? 'Not entered' : formatCents(expectedCents)}
-			</span>
-		</div>
 		<p>
 			<strong>{balance.matches === true ? '✓' : ''} {balance.title}</strong>
 			{balance.text}
@@ -287,11 +316,11 @@
 		<table class="list">
 			<thead>
 				<tr>
-					<th scope="col">Check date</th>
+					<th scope="col">Date on the check</th>
 					<th scope="col">Name on the check</th>
 					<th scope="col">Check no.</th>
 					<th scope="col" class="amount">Amount</th>
-					<th scope="col">Account</th>
+					<th scope="col">What it was for</th>
 					<th scope="col"><span class="visually-hidden">Remove</span></th>
 				</tr>
 			</thead>
@@ -327,20 +356,8 @@
 										row.donorChoice = '';
 									}}
 								/>
-								{#if sameName(row.donor).length > 1}
-									<select
-										class="which"
-										aria-label={`Check ${position}: which ${row.donor.trim()}`}
-										bind:value={row.donorChoice}
-									>
-										<option value="">Choose which one</option>
-										{#each sameName(row.donor) as donor (donor.id)}
-											<option value={String(donor.id)}>{donor.name}: {donor.hint}</option>
-										{/each}
-										<option value="new">New donor</option>
-									</select>
-								{:else if row.donor.trim() !== ''}
-									<span class={['tag', { known: donorTag(row) === 'Matched' }]}>
+								{#if donorTag(row) !== ''}
+									<span class={['tag', { known: donorTag(row) !== 'New donor' }]}>
 										{donorTag(row)}
 									</span>
 								{/if}
@@ -365,13 +382,34 @@
 							/>
 						</td>
 						<td>
-							<select aria-label={`Check ${position}: account`} bind:value={row.accountCode}>
-								<option value="">Choose an account</option>
-								{#each choices?.accounts ?? [] as account (account.code)}
-									<option value={account.code}>{account.code} · {account.name}</option>
+							<select
+								aria-label={`Check ${position}: what it was for`}
+								value={useOf(row)}
+								onchange={(event) => {
+									pickUse(row, event.currentTarget.value);
+								}}
+							>
+								<option value="">Choose…</option>
+								{#each choices?.uses ?? [] as use (use.code)}
+									<option value={use.code}>{use.label}</option>
 								{/each}
-								<option value={SPLIT}>Split…</option>
+								<option value={OTHER}>Other account…</option>
+								<option value={SPLIT}>Split… (decide in Categorize)</option>
 							</select>
+							{#if row.other}
+								<select
+									class="other"
+									aria-label={`Check ${position}: account`}
+									bind:value={row.accountCode}
+								>
+									<option value="">Choose an account</option>
+									{#each choices?.accounts ?? [] as account (account.code)}
+										<option value={account.code}>{account.code} · {account.name}</option>
+									{/each}
+								</select>
+							{:else if accountLine(row) !== ''}
+								<span class="muted account">{accountLine(row)}</span>
+							{/if}
 						</td>
 						<td>
 							<button
@@ -386,7 +424,38 @@
 							</button>
 						</td>
 					</tr>
-					{#if state?.kind === 'error'}
+					{#if sameName(row.donor).length > 1}
+						{@const namesakes = sameName(row.donor)}
+						<tr class={['who', { open: row.donorChoice === '' }]}>
+							<td colspan="6">
+								<fieldset>
+									<legend>{whoQuestion(row.donor, namesakes.length)}</legend>
+									{#each namesakes as donor (donor.id)}
+										<label>
+											<input
+												type="radio"
+												name={`who-${row.key}`}
+												value={String(donor.id)}
+												bind:group={row.donorChoice}
+											/>
+											{donor.name}
+											<span class="muted">{donor.hint}</span>
+										</label>
+									{/each}
+									<label>
+										<input
+											type="radio"
+											name={`who-${row.key}`}
+											value="new"
+											bind:group={row.donorChoice}
+										/>
+										A new donor
+									</label>
+								</fieldset>
+							</td>
+						</tr>
+					{/if}
+					{#if state?.kind === 'error' && state.who === undefined}
 						<tr class="row-error">
 							<td colspan="6">⚠ Check {position}: {state.message}</td>
 						</tr>
@@ -409,7 +478,7 @@
 			disabled={!canSave}
 			onclick={save}
 		>
-			{balance.matches === false ? 'Save anyway' : 'Save batch'}
+			{balance.matches === false ? 'Save anyway' : 'Save checks'}
 		</button>
 		<button type="button" class="button secondary" disabled={busy} onclick={() => (draft = null)}>
 			Cancel
@@ -421,20 +490,23 @@
 				disabled={busy}
 				onclick={() => deleteDialog?.showModal()}
 			>
-				Delete this batch
+				Delete this deposit
 			</button>
 		{/if}
 		<span class="muted">
-			A check with one account counts as categorized when you save. Choose "Split…" for a check that
-			is part subscription and part contribution: it then waits in Categorize payments.
+			{#if openQuestion !== undefined}
+				{whoFirst(openQuestion)}
+			{:else}
+				Checks with one choice are confirmed when saved. "Split…" checks go to Categorize.
+			{/if}
 		</span>
 	</div>
 
 	<dialog bind:this={deleteDialog} aria-labelledby="delete-heading">
-		<h2 id="delete-heading">Delete this deposit batch?</h2>
-		<p>The batch and its checks are removed. This cannot be undone.</p>
+		<h2 id="delete-heading">Delete this deposit?</h2>
+		<p>The deposit and its checks are removed. This cannot be undone.</p>
 		<div class="actions">
-			<button type="button" class="button" disabled={busy} onclick={remove}>Delete batch</button>
+			<button type="button" class="button" disabled={busy} onclick={remove}>Delete deposit</button>
 			<button type="button" class="button secondary" onclick={() => deleteDialog?.close()}>
 				Keep it
 			</button>
@@ -455,7 +527,7 @@
 			disabled={!loaded || choices === null}
 			onclick={startBatch}
 		>
-			New deposit batch
+			New deposit
 		</button>
 	</header>
 
@@ -469,10 +541,10 @@
 	{#if !loaded}
 		<p class="muted">Loading…</p>
 	{:else if batches.length === 0}
-		<p class="card">No deposit batches yet. Start one when the bank statement arrives.</p>
+		<p class="card">No deposits yet. Start one when the bank statement arrives.</p>
 	{:else}
 		<section class="card" aria-labelledby="batches-heading">
-			<h2 id="batches-heading">Deposit batches</h2>
+			<h2 id="batches-heading">Deposits</h2>
 			<table class="list">
 				<thead>
 					<tr>
@@ -500,7 +572,7 @@
 								<button
 									type="button"
 									class="button quiet"
-									aria-label={`Open the deposit batch of ${formatDate(batch.depositDate)}`}
+									aria-label={`Open the deposit of ${formatDate(batch.depositDate)}`}
 									onclick={() => openBatch(batch.id)}
 								>
 									Open
@@ -637,8 +709,57 @@
 		gap: 8px;
 	}
 
-	.which {
-		max-width: 260px;
+	.top h2 {
+		margin: 10px 0 0;
+	}
+
+	.account {
+		display: block;
+		margin-top: 3px;
+		font-size: 12px;
+	}
+
+	.other {
+		margin-top: 6px;
+	}
+
+	.who td {
+		padding-top: 0;
+	}
+
+	.who fieldset {
+		display: grid;
+		gap: 8px;
+		margin: 0;
+		padding: 12px 14px;
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+	}
+
+	.who.open fieldset {
+		background: var(--warn-bg);
+		border-color: transparent;
+	}
+
+	.who legend {
+		float: left;
+		padding: 0;
+		font-weight: 600;
+	}
+
+	.who.open legend {
+		color: var(--warn-text);
+	}
+
+	.who label {
+		display: flex;
+		gap: 10px;
+		align-items: center;
+		clear: both;
+	}
+
+	.checks .who input {
+		width: auto;
 	}
 
 	.tag {

@@ -2,10 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
 	balanceLabel,
 	batchBalance,
+	checkUses,
+	opensAsOther,
 	parseCheckAmount,
 	parseCheckDate,
 	readCheckRow,
 	SPLIT,
+	whoFirst,
+	whoQuestion,
 	type CheckDraft
 } from './checks.ts';
 
@@ -90,11 +94,11 @@ describe('readCheckRow', () => {
 	});
 
 	it.each([
-		[{ date: '11-12' }, 'Enter the check date as month/day, for example 11/02.'],
+		[{ date: '11-12' }, 'Enter the date on the check as month/day, for example 11/02.'],
 		[{ donor: '' }, 'Enter the name on the check.'],
 		[{ amount: 'seventy' }, 'Enter the amount, for example 75 or 75.00.'],
 		[{ amount: '0' }, 'Enter the amount, for example 75 or 75.00.'],
-		[{ accountCode: '' }, 'Choose an account.']
+		[{ accountCode: '' }, 'Choose what the check was for.']
 	])('%j gives "%s"', (values, message) => {
 		expect(readCheckRow(draft(values), '2026-11-21', 1)).toEqual({ kind: 'error', message });
 	});
@@ -121,8 +125,16 @@ describe('a name that more than one donor has (examples D5)', () => {
 	it('asks the editor to choose, and never picks one', () => {
 		expect(readCheckRow(draft(''), '2026-11-21', 2)).toEqual({
 			kind: 'error',
-			message: 'More than one donor is named Pat Example. Choose which one this is.'
+			message: 'More than one donor is named Pat Example. Choose which one this is.',
+			who: 'Pat Example'
 		});
+		expect(whoQuestion(' Pat Example ', 2)).toBe(
+			'Two donors are named Pat Example. Which one wrote this check?'
+		);
+		expect(whoQuestion('Pat Example', 3)).toBe(
+			'3 donors are named Pat Example. Which one wrote this check?'
+		);
+		expect(whoFirst('Pat Example')).toBe('Choose who wrote the Pat Example check first.');
 	});
 
 	it('takes the donor she chose, or a new donor', () => {
@@ -157,8 +169,8 @@ describe('batchBalance', () => {
 		expect(batchBalance(125_000, [100_000, 25_000])).toEqual({
 			totalCents: 125_000,
 			matches: true,
-			title: 'The batch matches the bank statement.',
-			text: 'You can save it.'
+			title: 'The checks match the bank statement.',
+			text: 'You can save them.'
 		});
 	});
 
@@ -179,5 +191,55 @@ describe('batchBalance', () => {
 		expect(balanceLabel(125_000, 125_000)).toBe('Matches the bank statement');
 		expect(balanceLabel(125_000, 120_000)).toBe('$50.00 short');
 		expect(balanceLabel(125_000, 130_000)).toBe('$50.00 more than the bank statement');
+	});
+});
+
+describe('checkUses (examples D6)', () => {
+	const accounts = [
+		{ code: '400', name: 'Subscriptions' },
+		{ code: '410', name: 'Ad Revenue' },
+		{ code: '420', name: 'Contributions- Individuals' },
+		{ code: '420.2', name: 'Contributions- Quaker Meetings' },
+		{ code: '465', name: 'Sales - Backlist' }
+	];
+	const settings = { contributionAccount: '420', organizationAccount: '420.2' };
+
+	it('offers the everyday choices in plain words, each with its account', () => {
+		expect(checkUses(settings, accounts)).toEqual([
+			{ label: 'A contribution', code: '420', name: 'Contributions- Individuals' },
+			{
+				label: 'A contribution from a meeting',
+				code: '420.2',
+				name: 'Contributions- Quaker Meetings'
+			},
+			{ label: 'A subscription', code: '400', name: 'Subscriptions' },
+			{ label: 'A book purchase', code: '465', name: 'Sales - Backlist' }
+		]);
+	});
+
+	it('follows the accounts chosen in Settings', () => {
+		const uses = checkUses(
+			{ contributionAccount: '420.2', organizationAccount: '420.2' },
+			accounts
+		);
+		// One account is offered once, under its first name.
+		expect(uses.map((use) => [use.label, use.code])).toEqual([
+			['A contribution', '420.2'],
+			['A subscription', '400'],
+			['A book purchase', '465']
+		]);
+	});
+
+	it('opens a check on any other account as "Other account…"', () => {
+		const uses = checkUses(settings, accounts);
+		expect(opensAsOther('410', uses)).toBe(true);
+		expect(opensAsOther('420', uses)).toBe(false);
+		expect(opensAsOther(SPLIT, uses)).toBe(false);
+		expect(opensAsOther('', uses)).toBe(false);
+	});
+
+	it('leaves out a choice whose account does not exist', () => {
+		const uses = checkUses({ contributionAccount: null, organizationAccount: '999' }, accounts);
+		expect(uses.map((use) => use.code)).toEqual(['400', '465']);
 	});
 });

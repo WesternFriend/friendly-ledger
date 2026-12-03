@@ -227,3 +227,8 @@ Status: Active.
 Why: the meeting notes say "donations of $45 or less do not receive letters". The product owner first read that as a possible minimum, then settled it: the line is about the $45 and $20 subscription payments, which have no contribution part and so get no letter. Low monthly donations still get a letter at year end. A single $25 donation gets a letter, and so do three $15 payments.
 The setting "Letters go to donors whose yearly contribution total is more than" stays at $0.00, in case the organization ever wants a minimum. The comparison is strict ("more than"), so $0.00 means any contribution. Examples E6, E7, E7a and E12. To confirm with the editor on 11 December 2026: "Does every donor get a letter, even for a single $20 donation?"
 Status: Active.
+
+**D55. 2026-12-03. Record checks asks what a check was for in plain words. The screens say "deposit", never "batch".**
+Why: the product owner compared the screen with the artboard. A menu of ten accounts by code makes her translate every check into bookkeeping. Now the menu offers "A contribution", "A contribution from a meeting", "A subscription", "A book purchase", "Other account…" and "Split… (decide in Categorize)", and shows the account under the choice. "Other account…" opens every income account, so nothing becomes impossible to enter. The first two choices use the accounts chosen in Settings. The app still suggests nothing for a check (D44).
+"Batch" is jargon, so the screens say "deposit": "New deposit", "Save checks", "1 deposit does not match the bank statement". The glossary keeps "deposit batch" for the docs and `checkBatch` for the code. Two donors with one name are asked about under the row, with nothing chosen at the start (D45). Examples D5 and D6.
+Status: Active.

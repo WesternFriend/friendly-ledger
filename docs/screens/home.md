@@ -67,11 +67,11 @@ The next step button sits under the checklist and is for the chosen month: "Next
 
 Exceptions only: things the steps of a month do not cover. Payments to categorize are not listed here, because the checklist and the button already say so. A row is shown only when its count is above zero. Each row has a title with the count, one line of help and a button.
 
-| Row                                                 | Help                                                                                       | Counts                                                                        | Button          |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- | --------------- |
-| "1 possible duplicate donor"                        | "Check whether they are the same person."                                                  | Donors with a "Possible match" that is not answered                           | "Compare"       |
-| "1 PayPal subscription is not linked to a plan"     | "Its payment is confirmed, but two plans share the price. Choose the plan on the payment." | Subscription IDs with a confirmed payment in an open month and no plan        | "Open payments" |
-| "1 deposit batch does not match the bank statement" | "A missing check or a typing mistake is the usual cause."                                  | Saved deposit batches whose checks do not add up to the bank statement amount | "Open checks"   |
+| Row                                             | Help                                                                                       | Counts                                                                        | Button          |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- | --------------- |
+| "1 possible duplicate donor"                    | "Check whether they are the same person."                                                  | Donors with a "Possible match" that is not answered                           | "Compare"       |
+| "1 PayPal subscription is not linked to a plan" | "Its payment is confirmed, but two plans share the price. Choose the plan on the payment." | Subscription IDs with a confirmed payment in an open month and no plan        | "Open payments" |
+| "1 deposit does not match the bank statement"   | "A missing check or a typing mistake is the usual cause."                                  | Saved deposit batches whose checks do not add up to the bank statement amount | "Open checks"   |
 
 A subscription whose payment is not confirmed yet is not listed: confirming the payment links it, so it needs no attention of its own.
 

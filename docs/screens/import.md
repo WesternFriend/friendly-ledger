@@ -6,7 +6,7 @@ Sources: the design canvas (layout and flow), `SPEC.md` sections 4.1, 5.5 and 5.
 
 Route: `/import`. Sidebar label: "Import".
 
-Design: artboard `Import` ("Import PayPal: preview before saving").
+Design: artboard `Import` ("Import PayPal: preview before saving"). The artboard was redone on 3 December 2026 and compared with this page: see `README.md` in this folder.
 
 ## Purpose
 
@@ -96,16 +96,13 @@ A table under step 1: file name, date imported, date range, new payments, duplic
 
 ## Differences from the canvas
 
-- The canvas says "gift" ("All gift", "Subscription + gift"). The glossary word is "contribution".
-- The canvas says "You confirm each one in Review". The screen is called "Categorize payments".
-- The canvas mentions "your rule "Donate button"". There are no stored rules in v1 (decision D26).
-- The canvas says "A backup is made before every import." Backups are postponed until after the prototype (`release.md`), so the prototype does not show this line.
-- The canvas reasons use the item title. A PayPal statement has no Item Title column, so reasons come from the amount and the PayPal type.
-- Added, not on the canvas: the Excel message, unknown Description values, refunds, new donors, rows that cannot be read.
+Compared with the artboard `Import` on 3 December 2026. The steps, the three counts, the notices, the groups and the history are the same. The open differences are in `README.md` in this folder: they wait for the work on the preview.
+
+Not on the artboard: choosing columns by hand, the file that is not a PayPal statement, the other notices, "Nothing new in this file." and an import that did not finish.
 
 ## Decided in the review
 
 1. "Possible match" donors are decided later, on the Categorize screen.
-2. The mapping from step 2 is remembered for the next import.
+2. The mapping from step 2 is remembered as a setting, for the next import.
 3. One file per import. A custom statement that covers several months is still one file.
 4. When backups are added, the line "A backup is made before every import." comes back (`release.md`).

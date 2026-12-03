@@ -271,7 +271,7 @@ Partial refunds of a split payment (for example a Patron payment) go to **Needs 
 ### D1. Batch matches the bank statement
 
 Deposit total on the bank statement: $1,250.00. Checks entered: $100, $250, $75, $40, $500, $75, $60, $150.
-Expected: total $1,250.00, message "The batch matches the bank statement." Save enabled.
+Expected: total $1,250.00, message "The checks match the bank statement." Save enabled.
 
 ### D2. Batch is short
 
@@ -285,21 +285,36 @@ Expected: tax year 2026, from the date on the check. The editor can change the y
 
 ### D4. Patron subscription paid by check
 
-A check of $90.00 from Pat Example, entered in a deposit batch with the account choice "Split…".
+A check of $90.00 from Pat Example, entered in a deposit batch with the choice "Split… (decide in Categorize)".
 Expected when the batch is saved: the check is stored with status **Needs your decision** and no lines. Reason: "This check needs a split. Enter the accounts and amounts." It is listed on the Categorize screen.
 
 The editor confirms it there with two lines: 400 Subscriptions $45.00 and 420 Contributions- Individuals $45.00. Pat's contribution total goes up by $45.00, not by $90.00.
 
 Saving the deposit batch again with the same amount keeps the two lines. Changing the amount of the check sends it back to **Needs your decision** with no lines.
 
-A check with one account (for example 420 for all of it) is stored as **Confirmed** with one line when the batch is saved.
+A check with one account (for example "A contribution", 420 for all of it) is stored as **Confirmed** with one line when the batch is saved.
 
 ### D5. Two donors with the same name
 
 Two donors are named Pat Example. A check from "Pat Example" is entered.
-Expected: the app never picks one. The row shows "More than one donor is named Pat Example. Choose which one this is." and a menu with both donors, each with a hint (the email, and the date of the last payment), and "New donor". The batch cannot be saved until the editor chooses.
+Expected: the app never picks one. Under the row it asks "Two donors are named Pat Example. Which one wrote this check?" with one choice for each donor and "A new donor". Each donor has a hint: the email and the date of the last payment ("pat@example.com · last paid Nov 12, 2026"), or "no payments yet". Nothing is chosen at the start. The deposit cannot be saved until the editor chooses, and beside the button it says "Choose who wrote the Pat Example check first."
 
-With one donor of that name, the check goes to that donor ("Matched"). With none, a donor is created when the batch is saved ("New donor").
+With one donor of that name, the check goes to that donor ("Existing donor", or "Organization" for a donor stored as an organization). With none, a donor is created when the deposit is saved ("New donor").
+
+### D6. What a check was for, in plain words
+
+The menu "What it was for" starts at "Choose…". With the accounts as set up:
+
+| Choice                        | Account                                         |
+| ----------------------------- | ----------------------------------------------- |
+| A contribution                | 420 · Contributions- Individuals                |
+| A contribution from a meeting | 420.2 · Contributions- Quaker Meetings          |
+| A subscription                | 400 · Subscriptions                             |
+| A book purchase               | 465 · Sales - Backlist                          |
+| Other account…                | She picks any income account from a second menu |
+| Split… (decide in Categorize) | None yet (D4)                                   |
+
+Expected: the account of the choice is shown under the menu. The first two follow the accounts chosen in Settings. A check saved to 410 with "Other account…" opens again as "Other account…" with 410 chosen. A check with no choice cannot be saved: "Choose what the check was for."
 
 ---
 
