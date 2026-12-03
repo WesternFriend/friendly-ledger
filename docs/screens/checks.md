@@ -112,4 +112,4 @@ Compared with the artboard `Checks` on 3 December 2026.
 - The artboard hides the question once she chose. The screen keeps it, so the answer can be changed.
 - The artboard names the accounts in short ("420 Contributions"). The screen uses the names from Settings.
 - Built, not on the artboard: every field of every row can be changed, "Add a check" and "Remove", the list of deposits, "Cancel", "Delete this deposit", the messages under a row, and the closed month.
-- Not built: "Attach scans", and choosing the tax year by hand.
+- Not built: "Attach scans", choosing the tax year by hand, and marking an amount that is unusual for a donor (outside the MVP, and no longer on the artboard).

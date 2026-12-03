@@ -276,7 +276,7 @@ Expected: total $1,250.00, message "The checks match the bank statement." Save e
 ### D2. Batch is short
 
 Same batch, but one $75.00 check typed as $25.00.
-Expected: total $1,200.00, message "$50.00 short of the bank statement." The row whose amount differs from the donor's usual check is highlighted. The editor can still save ("Save anyway"); the month shows a warning on Home until fixed.
+Expected: total $1,200.00, message "$50.00 short of the bank statement." No row is highlighted: marking an amount that is unusual for a donor is outside the MVP. The editor can still save ("Save anyway"); the month shows a warning on Home until fixed.
 
 ### D3. Check written in one year and deposited in the next
 

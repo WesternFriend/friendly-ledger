@@ -269,7 +269,9 @@
 		<div>
 			<h1>Record checks</h1>
 			<h2>
-				{draft.id === null ? 'New deposit' : `Deposit of ${formatDate(draft.depositDate)}`}
+				{draft.id === null || draft.depositDate === ''
+					? 'New deposit'
+					: `Deposit of ${formatDate(draft.depositDate)}`}
 			</h2>
 			<p class="muted">
 				Enter each check from the stack. Tab moves to the next field. Enter adds a new row.
