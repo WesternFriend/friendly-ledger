@@ -6,7 +6,7 @@ Sources: the design canvas (layout), `SPEC.md` section 7 and `glossary.md`. Wher
 
 Route: `/`. Sidebar label: "Home".
 
-Design: artboard `Main` ("Home: month chips, current month, exceptions (dark)"). Compared on 3 December 2026: the differences are listed at the end.
+Design: artboard `Main` ("Home: month chips, current month, exceptions (dark)"). Compared on 3 December 2026: in step.
 
 ## Purpose
 
@@ -79,12 +79,8 @@ Empty state, in one line: "Nothing needs your attention."
 
 ## Differences from the canvas
 
-Compared with the artboard `Main` on 3 December 2026. The layout, the checklist marks, the next step button and "Compare" are the same.
+Compared with the artboard `Main` on 3 December 2026: in step.
 
-- The artboard uses the same mark, ●, for "In progress" and "To do". The screen uses ◐ and ●, so the state does not depend on color. The artboard should follow.
-- On the artboard a screen reader hears "October, In progress" for a chip. The screen adds what waits: "October, in progress, 12 to categorize".
-- The screen shows the mark of the state beside the name of the month in the panel. The artboard shows only the word.
-- The screen adds "· After the steps above" to the step "Close month and export". The artboard does not.
-- The artboard shows a closed month with the line "This month is closed and sent to the bookkeeper. Reopen it to change a payment." Closing and reopening a month are not built.
-- The artboard shows one row under "Needs your attention". The screen has three kinds of rows and the empty state "Nothing needs your attention."
+- Designed, not built: a closed month with the line "This month is closed and sent to the bookkeeper. Reopen it to change a payment."
+- The artboard shows one row under "Needs your attention" as a sample. The three kinds of rows and the empty state above stand.
 - Not on the artboard: the panel "No payments yet", the loading state and the message when the database cannot be read.

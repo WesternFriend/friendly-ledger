@@ -103,7 +103,9 @@
 		const year = list?.year ?? new Date().getFullYear();
 		void change(row, field, row.letterDescription ?? '', async (input) => {
 			await savePlanLetterDescription(appSql, row.planId, year, input);
-			return 'Saved. The letter will say what the subscriber received.';
+			const words = input.trim();
+			// The words are quoted, so she can check the sentence where she typed it.
+			return words === '' ? 'Saved.' : `Saved. The letter will say: you received ${words}.`;
 		});
 	}
 
@@ -192,6 +194,7 @@
 											<span>On the letter: you received</span>
 											<input
 												type="text"
+												placeholder="a one-year … subscription to Western Friend"
 												value={row.letterDescription ?? ''}
 												onchange={(event) => {
 													saveDescription(row, event.currentTarget);

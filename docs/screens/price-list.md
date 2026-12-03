@@ -4,7 +4,7 @@ Status: built for the demo on 11 December 2026. On 3 December 2026 the product o
 
 Sources: `SPEC.md` sections 3.3 and 3.4, `examples.md` section I, decisions D46, D49, D50, D52 and D53, and `glossary.md`.
 
-Design: artboard `PriceList` ("Price list: price = value + contribution (dark)"). Compared on 3 December 2026: the small differences are listed at the end.
+Design: artboard `PriceList` ("Price list: price = value + contribution (dark)"). Compared on 3 December 2026: in step.
 
 Route: `/settings/prices`. Opened from Settings with "Open price list". A line at the top leads back: "Settings › Price list".
 
@@ -54,7 +54,8 @@ A letter states a value only for a plan with both parts: a value above $0.00 and
 - A plan with no contribution (Basic, Low-income, International, "One year of magazine") is on no letter. It shows no field and needs no words, also for its first price. A plan that is all contribution shows none either.
 - A change that gives a plan both parts while the field is empty is refused: "Add what the subscriber receives, for the letter. Nothing was changed." The field then appears on that row.
 - The field cannot be emptied while the plan states a value: "The letter needs these words while the plan states a value. Nothing was changed."
-- Saved: "Saved. The letter will say what the subscriber received."
+- While the field is empty it shows example text: "a one-year … subscription to Western Friend".
+- Saved, with the words quoted so she can check the sentence: "Saved. The letter will say: you received a one-year Patron print subscription to Western Friend."
 
 ## The price rule
 
@@ -112,10 +113,7 @@ The table of `SPEC.md` 3.4: group size, and the rate for print, PDF and both. No
 
 ## Differences from the canvas
 
-Compared with the artboard `PriceList` on 3 December 2026. The layout, the rule, the field for the letter and the refusals are the same.
+Compared with the artboard `PriceList` on 3 December 2026: in step.
 
-- After the words for the letter are saved, the artboard says "Saved. The letter will say: you received a year of Western Friend." The screen says "Saved. The letter will say what the subscriber received."
-- The artboard shows example text in the empty field for the letter ("a one-year … subscription to Western Friend") and "$0.00" in an empty price field. The screen shows none.
-- The artboard colors the label "States value" blue and "All contribution" green. The screen uses one plain label for all.
 - Not on the artboard: the loading state, the message when the database cannot be read, and the empty state of the group rates.
 - Not built, and not on the artboard: adding or removing a plan, changing the group rates, dated prices.
