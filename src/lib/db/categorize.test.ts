@@ -682,6 +682,48 @@ describe('a change in Settings and the payments that are not confirmed', () => {
 		).toEqual(['420']);
 	});
 
+	it('leaves every payment as it was after a price is changed and changed back', async () => {
+		const snapshot = async () => ({
+			prices: sql.all(
+				'SELECT plan_id, price_cents, value_cents, value_account, contribution_account FROM plan_prices ORDER BY plan_id'
+			),
+			payments: [
+				...(await listPayments(sql, 2026, 10)),
+				...(await listPayments(sql, 2026, 11))
+			].map((entry) => [
+				entry.id,
+				entry.status,
+				entry.suggestionCode,
+				entry.suggestionReason,
+				entry.lines
+			])
+		});
+		const before = await snapshot();
+		const choices = await loadChoices(sql);
+		// $39.00 is the price of two plans with the same parts.
+		const pdf = choices.plans.find((plan) => plan.name === 'Basic Subscription - PDF');
+		await savePlanPrice(sql, pdf?.id ?? 0, 2026, { part: 'price', input: '41' });
+		await savePlanPrice(sql, pdf?.id ?? 0, 2026, { part: 'price', input: '39' });
+		expect(await snapshot()).toEqual(before);
+	});
+
+	it('I1: splits a monthly payment once its plan has a value', async () => {
+		const choices = await loadChoices(sql);
+		const monthlyId = choices.plans.find((plan) => plan.name === 'Monthly donation ($15)')?.id ?? 0;
+		const payment = october.find(
+			(entry) => entry.grossCents === 1500 && entry.suggestedPlanId === monthlyId
+		);
+		if (!payment) throw new Error('The fixture has no $15.00 monthly payment in October.');
+		await savePlanPrice(sql, monthlyId, 2026, { part: 'value', input: '10' });
+		const after = await reload(payment.transactionId ?? '');
+		expect(after.status).toBe('suggested');
+		expect(after.lines.map((line) => [line.accountCode, line.amountCents])).toEqual([
+			['400', 1000],
+			['420', 500]
+		]);
+		expect(await shownAnswer(after)).not.toBe(OTHER);
+	});
+
 	it('suggests again for a payment whose lines came from a linked plan', async () => {
 		// The app writes "plan" lines for a renewal of a linked subscription.
 		const before = find(october, 'FAKE0000000000001');

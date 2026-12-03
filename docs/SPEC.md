@@ -83,7 +83,7 @@ Subscriptions are PayPal plans that renew yearly. Value = the part that is not a
 - **No physical items or gifts** come with any subscription or donation (confirmed). The only goods or services are the subscriptions themselves.
 - International prices are higher because of postage, not a contribution.
 - Some prices collide (39, 20). That is harmless: the colliding products have the same value and no contribution.
-- **Recurring donations are also PayPal plans** (for example a $15 monthly plan). They are 100% contribution (account 420). The plan catalog must therefore have a `kind`: `subscription` or `recurring_donation`.
+- **Recurring donations are also PayPal plans** (for example a $15 monthly plan). They start as 100% contribution (account 420). The Price list can give one a value, and it then works like Patron (decision D52). The plan catalog must therefore have a `kind`: `subscription` or `recurring_donation`.
 - There is also a one-time product, "One year of magazine" (prices to be confirmed).
 - Prices are versioned by year. A price list row has `valid_from` / `valid_to`.
 

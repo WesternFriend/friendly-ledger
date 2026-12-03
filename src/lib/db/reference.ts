@@ -285,12 +285,17 @@ async function splitAccounts(
 	split: PriceSplit
 ): Promise<[string | null, string | null]> {
 	const usual = await usualAccounts(sql);
-	const valueAccount = row?.value_account ?? usual.value;
-	const contributionAccount = row?.contribution_account ?? usual.contribution;
-	if (split.valueCents > 0 && valueAccount === null) {
+	// A part of $0.00 gets no account. Two plans with the same price and the same parts then
+	// stay the same for the suggestions, which compare the accounts too.
+	const hasValue = split.valueCents > 0;
+	const hasContribution = split.valueCents < split.priceCents;
+	const valueAccount = row?.value_account ?? (hasValue ? usual.value : null);
+	const contributionAccount =
+		row?.contribution_account ?? (hasContribution ? usual.contribution : null);
+	if (hasValue && valueAccount === null) {
 		throw new Refused('No account holds the value of a subscription. Set one up first.');
 	}
-	if (split.valueCents < split.priceCents && contributionAccount === null) {
+	if (hasContribution && contributionAccount === null) {
 		throw new Refused('No account is set for contributions. Choose one in Settings first.');
 	}
 	return [valueAccount, contributionAccount];
