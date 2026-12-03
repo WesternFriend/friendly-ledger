@@ -11,6 +11,7 @@ import {
 	saveLetterListPayments,
 	saveLetterMinimum,
 	saveOrganizationKeywords,
+	savePlanLetterDescription,
 	savePlanPrice,
 	savePlanShortName,
 	saveTextSetting
@@ -163,6 +164,45 @@ describe('savePlanPrice', () => {
 		return row;
 	};
 	const patron = () => priceOf('Patron Subscription - Print');
+	const DESCRIBED = 'a year of Western Friend';
+
+	it('I7: refuses a value for a plan with no words for the letter', async () => {
+		const monthly = await priceOf('Monthly donation ($15)');
+		expect(monthly.letterDescription).toBeNull();
+		const value = { part: 'value', input: '10' } as const;
+		await expect(savePlanPrice(sql, monthly.planId, 2026, value)).rejects.toThrow(
+			'Add what the subscriber receives, for the letter.'
+		);
+		expect(await priceOf('Monthly donation ($15)')).toMatchObject({ valueCents: 0 });
+		// A new price is fine: the plan still has no value.
+		await savePlanPrice(sql, monthly.planId, 2026, { part: 'price', input: '20' });
+
+		await savePlanLetterDescription(sql, monthly.planId, 2026, `  ${DESCRIBED} `);
+		await savePlanPrice(sql, monthly.planId, 2026, value);
+		expect(await priceOf('Monthly donation ($15)')).toMatchObject({
+			valueCents: 1000,
+			letterDescription: DESCRIBED
+		});
+	});
+
+	it('I7: keeps the words for the letter while the plan has a value', async () => {
+		const plan = await patron();
+		expect(plan.letterDescription).toBe('a one-year Patron print subscription to Western Friend');
+		await expect(savePlanLetterDescription(sql, plan.planId, 2026, ' ')).rejects.toThrow(
+			'Add what the subscriber receives, for the letter.'
+		);
+		const monthly = await priceOf('Monthly donation ($15)');
+		await savePlanLetterDescription(sql, monthly.planId, 2026, DESCRIBED);
+		await savePlanLetterDescription(sql, monthly.planId, 2026, '');
+		expect((await priceOf('Monthly donation ($15)')).letterDescription).toBeNull();
+	});
+
+	it('I7: refuses the first price of a plan with no words for the letter', async () => {
+		const magazine = await priceOf('One year of magazine');
+		await expect(
+			savePlanPrice(sql, magazine.planId, 2026, { part: 'price', input: '45' })
+		).rejects.toThrow('Add what the subscriber receives, for the letter.');
+	});
 
 	it('I4: a new price keeps half and half, and the rules use it', async () => {
 		const plan = await patron();
@@ -189,6 +229,7 @@ describe('savePlanPrice', () => {
 
 	it('I1: a monthly plan can get a value, which goes to the account for subscription value', async () => {
 		const monthly = await priceOf('Monthly donation ($15)');
+		await savePlanLetterDescription(sql, monthly.planId, 2026, DESCRIBED);
 		expect(await savePlanPrice(sql, monthly.planId, 2026, { part: 'value', input: '10' })).toBe(
 			'Saved. Value $10.00, contribution $5.00.'
 		);
@@ -230,6 +271,7 @@ describe('savePlanPrice', () => {
 	it('I6: gives a plan with no price its first one, with no contribution', async () => {
 		const magazine = await priceOf('One year of magazine');
 		expect(magazine.priceCents).toBeNull();
+		await savePlanLetterDescription(sql, magazine.planId, 2026, DESCRIBED);
 		await expect(
 			savePlanPrice(sql, magazine.planId, 2026, { part: 'value', input: '10' })
 		).rejects.toThrow('Enter a price first.');

@@ -7,7 +7,7 @@ Also in `docs/`:
 - `examples.md`: worked examples with exact expected results. Turn them into tests. If code and an example disagree, the example is right.
 - `glossary.md`: the one word to use for each idea in UI text and code names (for example "contribution", never "gift").
 - `decisions.md`: decisions already made and why. Do not reverse one without asking the human.
-- `screens/`: what each screen shows and does (fields, states, messages). Build a screen from its page here, not from the canvas alone.
+- `screens/`: what each screen shows and does (fields, states, messages). Build a screen from its page here, not from the canvas alone. `screens/README.md` lists each screen with its route, spec page and artboard.
 - `month-in-the-life.md`: who uses the app and what a normal month looks like.
 - `release.md`: checklists for releases.
 - `privacy.md`: what data may be stored and when the network may be used. Check new features against it.
@@ -31,6 +31,7 @@ Key rules:
 - Never change the Tauri `identifier` once set.
 - Suggestions are never applied silently: show a reason and let the user confirm.
 - Dark mode is the default theme. Use the color tokens from `SCAFFOLD.md` step 9, never hard-coded colors. Letters and PDFs are always light.
+- A screen has three sides that must agree: its artboard on the canvas, its page in `docs/screens/` and its route in the app. Change the spec page first, then the app. A new screen gets its own page. Update the screen's row in `docs/screens/README.md` in the same commit, and say in your report what the artboard still needs.
 - UI copy is plain language with short, direct sentences. Avoid accounting jargon without a short explanation.
 - When something in `SPEC.md` is listed as an open question, keep it configurable instead of guessing.
 - MVP boundary: a case the main flow does not need goes to "Needs your decision" with a plain reason, and the editor handles it by hand. No automation, special logic or new examples for it (other currencies, unusual refunds, group orders, unusual PayPal types). The refund code is frozen. Ask the human before starting work that is not in the build order. See "MVP boundary" in `SPEC.md`.

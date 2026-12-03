@@ -6,6 +6,8 @@ Sources: the design canvas (layout and flow), `SPEC.md` sections 4.1, 5.5 and 5.
 
 Route: `/import`. Sidebar label: "Import".
 
+Design: artboard `Import` ("Import PayPal: preview before saving").
+
 ## Purpose
 
 The editor brings one PayPal report into the app, sees what will happen before anything is saved, and can take a whole import back later.

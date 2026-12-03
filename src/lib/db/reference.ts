@@ -130,6 +130,8 @@ export interface PriceRow {
 	planName: string;
 	/** The plan's name on screen, in plain words. */
 	shortName: string;
+	/** Completes "you received ..." on a letter. null: not written yet. */
+	letterDescription: string | null;
 	kind: string;
 	/** null: the plan has no price in this year. */
 	priceCents: number | null;
@@ -158,6 +160,7 @@ export async function loadPriceList(sql: Sql, year: number): Promise<PriceList> 
 	const [prices, rates] = await Promise.all([
 		sql.select<PriceRow>(
 			`SELECT plans.id AS planId, plans.name AS planName, plans.short_name AS shortName,
+			        plans.letter_description AS letterDescription,
 			        plans.kind, plan_prices.price_cents AS priceCents,
 			        plan_prices.value_cents AS valueCents, plan_prices.value_account AS valueAccount,
 			        plan_prices.contribution_account AS contributionAccount
@@ -301,6 +304,38 @@ async function splitAccounts(
 	return [valueAccount, contributionAccount];
 }
 
+/** A plan with a value needs words for "you received ..." on the letter (decision D53). */
+export const DESCRIPTION_NEEDED = 'Add what the subscriber receives, for the letter.';
+
+async function letterDescriptionOf(sql: Sql, planId: number): Promise<string> {
+	const rows = await sql.select<{ letter_description: string | null }>(
+		'SELECT letter_description FROM plans WHERE id = ?',
+		[planId]
+	);
+	return (rows[0]?.letter_description ?? '').trim();
+}
+
+/**
+ * Saves what the subscriber receives, in the words of the letter: "a one-year print
+ * subscription to Western Friend". It can be empty only while the plan has no value.
+ */
+export async function savePlanLetterDescription(
+	sql: Sql,
+	planId: number,
+	year: number,
+	input: string
+): Promise<void> {
+	const text = input.trim();
+	const price = await storedPrice(sql, planId, year);
+	if (text === '' && (price?.value_cents ?? 0) > 0) throw new Refused(DESCRIPTION_NEEDED);
+	await sql.transaction([
+		{
+			sql: "UPDATE plans SET letter_description = ?, updated_at = datetime('now') WHERE id = ?",
+			params: [text === '' ? null : text, planId]
+		}
+	]);
+}
+
 /** One part of a price as the editor typed it. */
 export interface PriceChange {
 	part: PricePart;
@@ -324,6 +359,9 @@ export async function savePlanPrice(
 	const before = row ? { priceCents: row.price_cents, valueCents: row.value_cents } : null;
 	const change = changeSplit(before, part, cents);
 	if (!change.ok) throw new Refused(change.message);
+	if (change.split.valueCents > 0 && (await letterDescriptionOf(sql, planId)) === '') {
+		throw new Refused(DESCRIPTION_NEEDED);
+	}
 	const accounts = await splitAccounts(sql, row, change.split);
 	const params = [change.split.priceCents, change.split.valueCents, ...accounts];
 	await sql.transaction([

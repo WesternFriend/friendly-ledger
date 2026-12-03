@@ -2,7 +2,9 @@
 
 Status: built for the demo on 11 December 2026. On 3 December 2026 the product owner clicked through it and asked for one rule for every plan and a calmer table. The text below is the result. Not clicked through again yet.
 
-Sources: `SPEC.md` sections 3.3 and 3.4, `examples.md` section I, decisions D46, D49, D50 and D52, and `glossary.md`.
+Sources: `SPEC.md` sections 3.3 and 3.4, `examples.md` section I, decisions D46, D49, D50, D52 and D53, and `glossary.md`.
+
+Design: artboard `PriceList` ("Price list: price = value + contribution"). The artboard still needs the field "On the letter: you received" (see `README.md` in this folder).
 
 Route: `/settings/prices`. Opened from Settings with "Open price list". A line at the top leads back: "Settings › Price list".
 
@@ -26,13 +28,13 @@ A hint above the table: "The price is always the value plus the contribution. Na
 
 One table for all plans, so the columns line up. A heading row starts each group: "Subscriptions", "Monthly donations", "One-time products". The group only sorts the plans. It never changes what can be entered.
 
-| Column        | Shows                                                                                            |
-| ------------- | ------------------------------------------------------------------------------------------------ |
-| Plan          | The short name as a text field. Under it, small and gray: "PayPal: Patron Subscription - Print". |
-| Price         | A money field.                                                                                   |
-| Value         | A money field.                                                                                   |
-| Contribution  | A money field.                                                                                   |
-| On the letter | A short label: "States value", "All contribution" or "No letter". "No price yet" with no price.  |
+| Column        | Shows                                                                                                                                                                    |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Plan          | The short name as a text field. Under it, small and gray: "PayPal: Patron Subscription - Print". Then, for a plan with a value, the field "On the letter: you received". |
+| Price         | A money field.                                                                                                                                                           |
+| Value         | A money field.                                                                                                                                                           |
+| Contribution  | A money field.                                                                                                                                                           |
+| On the letter | A short label: "States value", "All contribution" or "No letter". "No price yet" with no price.                                                                          |
 
 The short name is the name of the plan in Categorize (decision D46). The field is wide enough for "International print and PDF subscription".
 
@@ -43,6 +45,17 @@ The short name is the name of the plan in Categorize (decision D46). The field i
 | No letter        | The contribution is $0.00               |
 | No price yet     | The plan has no price this year         |
 
+## On the letter: you received
+
+A plan with a value needs words for the letter, which says "In exchange for that payment you received a one-year Patron print subscription to Western Friend" (`SPEC.md` 4.5). Without them the sentence would end after "you received" (decision D53, example I7).
+
+- The field is under the name of the plan, with the label "On the letter: you received". Example text: "a one-year Patron print subscription to Western Friend".
+- It is shown when the value is above $0.00, when the plan has no price yet (its first price is all value), when the plan already has the words, and after a change was refused because they are missing.
+- The 12 subscription plans are set up with their words. "Monthly donation ($15)" and "One year of magazine" have none.
+- A value above $0.00 is refused while the field is empty: "Add what the subscriber receives, for the letter. Nothing was changed." This also holds for the first price of a plan. The field then appears on that row.
+- The field cannot be emptied while the plan has a value. Same message.
+- Saved: "Saved. The letter will say what the subscriber received."
+
 ## The price rule
 
 One rule for every plan (decision D52, `examples.md` section I): the price is the value plus the contribution.
@@ -50,7 +63,7 @@ One rule for every plan (decision D52, `examples.md` section I): the price is th
 - **A new value:** the price stays, and the contribution is the rest.
 - **A new contribution:** the price stays, and the value is the rest.
 - **A new price:** each part keeps its share. A plan with no contribution keeps none. A plan that is all contribution stays all contribution. Patron stays half and half: $90.00 to $100.00 gives $50.00 and $50.00. Any other share is kept in whole cents.
-- **A plan with no price this year:** the price field is empty and the two other fields are off. Entering a price gives the plan its first price, from January 1 of the year, with no contribution. She can then enter a contribution.
+- **A plan with no price this year:** the price field is empty and the two other fields are off. She first fills "On the letter: you received". Entering a price then gives the plan its first price, from January 1 of the year, with no contribution. She can then enter a contribution.
 - **Accounts:** a part that is new for a plan goes to the account that part usually goes to. A value goes to the first account with the letter role "Value" (400). A contribution goes to the account for a contribution from a person.
 
 The price list row in use on December 31 of the year is changed in place (decision D49).
@@ -79,6 +92,7 @@ A change that is refused puts the field back to what it was. The message ends wi
 | An amount below zero                  | "The value cannot be below zero." (with the field name) |
 | Text that is not an amount            | "The price must be an amount, for example 45.00."       |
 | A value or contribution with no price | "Enter a price first."                                  |
+| A value with no words for the letter  | "Add what the subscriber receives, for the letter."     |
 | An empty short name                   | "The short name cannot be empty."                       |
 | Anything else that could not be saved | "The change could not be saved."                        |
 

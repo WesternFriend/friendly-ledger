@@ -3,8 +3,10 @@
 	import { resolve } from '$app/paths';
 	import {
 		loadPriceList,
+		DESCRIPTION_NEEDED,
 		Refused,
 		SavedNotApplied,
+		savePlanLetterDescription,
 		savePlanPrice,
 		savePlanShortName,
 		type PriceList,
@@ -18,6 +20,9 @@
 	let failed = $state(false);
 	/** What the last change did, shown under the row that was changed. */
 	let saved = $state<{ planId: number; ok: boolean; text: string } | null>(null);
+
+	/** The plan that was refused because the words for the letter are missing. */
+	let asked = $state<number | null>(null);
 
 	const groups = [
 		{ kind: 'subscription', title: 'Subscriptions' },
@@ -71,6 +76,8 @@
 			}
 			field.value = before;
 			const why = error instanceof Refused ? error.message : 'The change could not be saved.';
+			// Show the field for the letter, so she can fill it in and try again.
+			if (why === DESCRIPTION_NEEDED) asked = planId;
 			saved = { planId, ok: false, text: `${why} Nothing was changed.` };
 		}
 	}
@@ -87,6 +94,23 @@
 			await savePlanShortName(appSql, row.planId, input);
 			return `Saved. The plan is now shown as "${input.trim()}".`;
 		});
+	}
+
+	function saveDescription(row: PriceRow, field: HTMLInputElement) {
+		const year = list?.year ?? new Date().getFullYear();
+		void change(row, field, row.letterDescription ?? '', async (input) => {
+			await savePlanLetterDescription(appSql, row.planId, year, input);
+			return 'Saved. The letter will say what the subscriber received.';
+		});
+	}
+
+	/**
+	 * A plan with a value needs the words. So does a plan with no price, because its first
+	 * price is all value, and a plan that was just refused for them.
+	 */
+	function showsDescription(row: PriceRow): boolean {
+		const needed = row.priceCents === null || (row.valueCents ?? 0) > 0;
+		return needed || (row.letterDescription ?? '') !== '' || asked === row.planId;
 	}
 
 	function badge(row: PriceRow): string {
@@ -157,6 +181,18 @@
 										}}
 									/>
 									<span class="muted paypal">PayPal: {row.planName}</span>
+									{#if showsDescription(row)}
+										<label class="received">
+											<span>On the letter: you received</span>
+											<input
+												type="text"
+												value={row.letterDescription ?? ''}
+												onchange={(event) => {
+													saveDescription(row, event.currentTarget);
+												}}
+											/>
+										</label>
+									{/if}
 								</td>
 								{#each parts as column (column.part)}
 									<td class="amount">
@@ -237,6 +273,19 @@
 		display: block;
 		margin-top: 2px;
 		font-size: 12px;
+	}
+
+	.received {
+		display: grid;
+		gap: 2px;
+		margin-top: 8px;
+		font-size: 12px;
+		color: var(--text-muted);
+	}
+
+	.received input {
+		width: 100%;
+		font-size: 14px;
 	}
 
 	.money {

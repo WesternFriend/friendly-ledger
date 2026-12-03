@@ -6,6 +6,8 @@ Sources: the design canvas (layout), `SPEC.md` sections 3.3 to 3.5, 7 and 10, an
 
 Route: `/settings`. Sidebar label: "Settings". The Price list at `/settings/prices` is described in `price-list.md`.
 
+Design: artboard `Settings` ("Settings: configuration"). The artboard is behind the app: see `README.md` in this folder.
+
 ## Settings
 
 Intro, one line: "Changes save automatically. They apply to new imports and to payments you haven't confirmed yet."

@@ -6,6 +6,8 @@ Sources: the design canvas (layout and flow), `SPEC.md` sections 3, 5.1, 5.2 and
 
 Route: `/categorize`. Sidebar label: "Categorize payments", with the number of payments still to do.
 
+Design: artboard `CategorizeV2` ("Categorize v2: one question, answers in plain words"). The artboard `Review` is the old design.
+
 ## Purpose
 
 The editor gives each payment its split lines: account, class and amount. The app suggests, shows why, and shows what the choice does to the donor's letter. Nothing counts until she confirms it.

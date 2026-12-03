@@ -24,7 +24,12 @@ import {
 	type PaymentView
 } from './categorize.ts';
 import { prepareImport, saveImport } from './import.ts';
-import { saveAccountSetting, saveOrganizationKeywords, savePlanPrice } from './reference.ts';
+import {
+	saveAccountSetting,
+	saveOrganizationKeywords,
+	savePlanLetterDescription,
+	savePlanPrice
+} from './reference.ts';
 import { createTestSql, type TestSql } from './test-sql.ts';
 
 const FIXTURE = path.resolve(import.meta.dirname, '../../../tests/fixtures/paypal-statement.csv');
@@ -714,6 +719,7 @@ describe('a change in Settings and the payments that are not confirmed', () => {
 			(entry) => entry.grossCents === 1500 && entry.suggestedPlanId === monthlyId
 		);
 		if (!payment) throw new Error('The fixture has no $15.00 monthly payment in October.');
+		await savePlanLetterDescription(sql, monthlyId, 2026, 'a year of Western Friend');
 		await savePlanPrice(sql, monthlyId, 2026, { part: 'value', input: '10' });
 		const after = await reload(payment.transactionId ?? '');
 		expect(after.status).toBe('suggested');

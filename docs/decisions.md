@@ -217,3 +217,7 @@ Status: Active for v1.
 **D52. 2026-12-03. One price rule for every plan: price = value + contribution. The kind of a plan only sorts the list.**
 Why: in the click-through, a $15 monthly plan refused a value of $10, because the app treated a monthly donation as always all contribution. That was a hidden rule. Now price, value and contribution can all be changed on every plan, and the only limits are that no part is below zero or above the price. A new price keeps the share of each part (Patron stays half and half), and the message shows the result. A plan with no price can get one, starting with no contribution, so a letter never overstates a contribution by default. Examples: `examples.md` section I.
 Status: Active.
+
+**D53. 2026-12-03. A plan with a value needs the words "you received ..." for the letter. Without them, a value is refused.**
+Why: since D52 any plan can have a value, and the letter of such a plan says what the donor received. "Monthly donation ($15)" and "One year of magazine" have no such words, so a letter could end after "you received". The Price list shows the field "On the letter: you received" on a plan with a value, and refuses a value while it is empty: "Add what the subscriber receives, for the letter." The rule is visible where it applies. Example I7.
+Status: Active.

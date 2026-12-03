@@ -6,6 +6,8 @@ Sources: the design canvas (layout), `SPEC.md` sections 4.3 and 5.3, and `glossa
 
 Route: `/checks`. Sidebar label: "Record checks".
 
+Design: artboard `Checks` ("Record checks: match the bank statement").
+
 ## Purpose
 
 The editor types in the checks of one bank deposit and sees at once whether they add up to the deposit on the bank statement.

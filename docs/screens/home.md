@@ -6,6 +6,8 @@ Sources: the design canvas (layout), `SPEC.md` section 7 and `glossary.md`. Wher
 
 Route: `/`. Sidebar label: "Home".
 
+Design: artboard `Main` ("Home: months of the tax year"). The artboard is behind the app: see `README.md` in this folder.
+
 ## Purpose
 
 The editor sees where each month stands and what to do next.
