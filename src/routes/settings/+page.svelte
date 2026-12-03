@@ -4,7 +4,6 @@
 	import { resolve } from '$app/paths';
 	import { appearance, saveAppearance } from '#lib/appearance.svelte.ts';
 	import {
-		LETTER_ROLES,
 		loadSettingsView,
 		Refused,
 		saveAccount,
@@ -112,16 +111,8 @@
 	}
 
 	/** Saves one account with the value of the field that changed. */
-	function saveAccountField(
-		account: AccountRow,
-		field: Field,
-		part: 'name' | 'letterRole' | 'defaultClass'
-	) {
-		const change = {
-			name: account.name,
-			letterRole: account.letterRole,
-			defaultClass: account.defaultClass
-		};
+	function saveAccountField(account: AccountRow, field: Field, part: 'name' | 'defaultClass') {
+		const change = { name: account.name, defaultClass: account.defaultClass };
 		void saveField('accounts', field, account[part] ?? '', (value) =>
 			saveAccount(appSql, account.code, {
 				...change,
@@ -156,6 +147,10 @@
 		{ key: 'letter_signer_title', label: 'Signer title' }
 	];
 
+	// A suggested contribution goes to an account that is on letters as a contribution.
+	const contributionAccounts = $derived(
+		incomeAccounts.filter((entry) => entry.letterRole.startsWith('contribution'))
+	);
 	const expenseAccounts = $derived(
 		view?.accounts.filter((entry) => entry.kind === 'expense') ?? []
 	);
@@ -170,12 +165,12 @@
 			{
 				key: 'contribution_account',
 				label: 'A contribution from a person goes to',
-				accounts: incomeAccounts
+				accounts: contributionAccounts
 			},
 			{
 				key: 'organization_account',
 				label: 'A contribution from an organization goes to',
-				accounts: incomeAccounts
+				accounts: contributionAccounts
 			}
 		]
 	);
@@ -188,9 +183,7 @@
 
 <h1>Settings</h1>
 <p class="muted intro">
-	These values were set up for Western Friend. A change is saved when you leave the field. It is
-	used from then on: payments that are already imported keep the suggestion they have. Letters are
-	the exception: they always use the values shown here.
+	Changes save automatically. They apply to new imports and to payments you haven't confirmed yet.
 </p>
 
 <section class="card" aria-labelledby="appearance-heading">
@@ -247,6 +240,9 @@
 
 	<section class="card" aria-labelledby="letters-heading">
 		<h2 id="letters-heading">Letters</h2>
+		<p class="muted">
+			A letter uses these values until it is marked as sent. A sent letter does not change.
+		</p>
 		<dl>
 			{#each letterFields as field (field.key)}
 				<dt><label for={field.key}>{field.label}</label></dt>
@@ -301,91 +297,6 @@
 		<SaveResult result={status?.section === 'letters' ? status : null} />
 	</section>
 
-	<section class="card" aria-labelledby="accounts-heading">
-		<h2 id="accounts-heading">Chart of accounts</h2>
-		<p class="muted">
-			The letter role decides how an account appears on letters. The class is the second label on
-			each split line. The code of an account cannot be changed. A new letter role also changes the
-			letters for payments you have already confirmed.
-		</p>
-		<table class="list">
-			<thead>
-				<tr>
-					<th scope="col">Code</th>
-					<th scope="col">Name</th>
-					<th scope="col">Letter role</th>
-					<th scope="col">Default class</th>
-				</tr>
-			</thead>
-			<tbody>
-				{#each incomeAccounts as account (account.code)}
-					<tr>
-						<td>{account.code}</td>
-						<td>
-							<input
-								type="text"
-								class="wide"
-								aria-label="Name of account {account.code}"
-								value={account.name}
-								onchange={(event) => {
-									saveAccountField(account, event.currentTarget, 'name');
-								}}
-							/>
-						</td>
-						<td>
-							<select
-								aria-label="Letter role of account {account.code}"
-								value={account.letterRole}
-								onchange={(event) => {
-									saveAccountField(account, event.currentTarget, 'letterRole');
-								}}
-							>
-								{#each LETTER_ROLES as role (role)}
-									<option value={role}>{letterRoles[role]}</option>
-								{/each}
-							</select>
-						</td>
-						<td>
-							<select
-								aria-label="Default class of account {account.code}"
-								value={account.defaultClass ?? ''}
-								onchange={(event) => {
-									saveAccountField(account, event.currentTarget, 'defaultClass');
-								}}
-							>
-								<option value="">None</option>
-								{#each view.classes as entry (entry.code)}
-									<option value={entry.code}>{entry.name}</option>
-								{/each}
-							</select>
-						</td>
-					</tr>
-				{/each}
-			</tbody>
-		</table>
-		<dl class="after-table">
-			{#each accountChoices as choice (choice.key)}
-				<dt><label for={choice.key}>{choice.label}</label></dt>
-				<dd>
-					<select
-						id={choice.key}
-						value={view.values[choice.key] ?? ''}
-						onchange={(event) => {
-							saveAccountChoice(choice.key, event.currentTarget);
-						}}
-					>
-						{#each choice.accounts as account (account.code)}
-							<option value={account.code}>{account.code} · {account.name}</option>
-						{/each}
-					</select>
-				</dd>
-			{/each}
-			<dt>Classes</dt>
-			<dd>{view.classes.map((entry) => entry.name).join(', ')}</dd>
-		</dl>
-		<SaveResult result={status?.section === 'accounts' ? status : null} />
-	</section>
-
 	<section class="card" aria-labelledby="plans-heading">
 		<h2 id="plans-heading">Plans and prices</h2>
 		<p>
@@ -396,115 +307,193 @@
 		<a class="button secondary" href={resolve('/settings/prices')}>Open price list</a>
 	</section>
 
-	<section class="card" aria-labelledby="subscriptions-heading">
-		<h2 id="subscriptions-heading">PayPal subscriptions</h2>
-		<p class="muted">
-			The PayPal file shows each subscriber's ID, not the plan. A subscription ID is linked when you
-			confirm one of its payments with a plan. Renewals then match automatically.
-		</p>
-		{#if view.subscriptionLinks.length === 0}
-			<p>No subscription is linked to a plan yet.</p>
-		{:else}
+	<details class="advanced">
+		<summary><h2>Advanced</h2></summary>
+		<p class="muted">Set up once for Western Friend. You will rarely need to change these.</p>
+		<section class="card" aria-labelledby="accounts-heading">
+			<h3 id="accounts-heading">Chart of accounts</h3>
+			<p class="muted">
+				The letter role decides how an account appears on letters. The class is the second label on
+				each split line. The code and the letter role of an account cannot be changed here.
+			</p>
 			<table class="list">
 				<thead>
 					<tr>
-						<th scope="col">Subscription ID</th>
-						<th scope="col">Donor</th>
-						<th scope="col">Plan</th>
-						<th scope="col"><span class="visually-hidden">PayPal</span></th>
+						<th scope="col">Code</th>
+						<th scope="col">Name</th>
+						<th scope="col">Letter role</th>
+						<th scope="col">Default class</th>
 					</tr>
 				</thead>
 				<tbody>
-					{#each view.subscriptionLinks as link (link.subscriptionId)}
+					{#each incomeAccounts as account (account.code)}
 						<tr>
-							<td>{link.subscriptionId}</td>
-							<td>{link.donorName ?? 'No donor'}</td>
-							<td>{link.planName}</td>
+							<td>{account.code}</td>
 							<td>
-								<button
-									type="button"
-									class="button quiet"
-									onclick={() => {
-										void openUrl(`${SUBSCRIPTION_URL}${encodeURIComponent(link.subscriptionId)}`);
+								<input
+									type="text"
+									class="wide"
+									aria-label="Name of account {account.code}"
+									value={account.name}
+									onchange={(event) => {
+										saveAccountField(account, event.currentTarget, 'name');
+									}}
+								/>
+							</td>
+							<td>
+								{letterRoles[account.letterRole] ?? account.letterRole}
+							</td>
+							<td>
+								<select
+									aria-label="Default class of account {account.code}"
+									value={account.defaultClass ?? ''}
+									onchange={(event) => {
+										saveAccountField(account, event.currentTarget, 'defaultClass');
 									}}
 								>
-									Open in PayPal ↗
-								</button>
+									<option value="">None</option>
+									{#each view.classes as entry (entry.code)}
+										<option value={entry.code}>{entry.name}</option>
+									{/each}
+								</select>
 							</td>
 						</tr>
 					{/each}
 				</tbody>
 			</table>
-		{/if}
-	</section>
-
-	<section class="card" aria-labelledby="types-heading">
-		<h2 id="types-heading">PayPal types</h2>
-		<p class="muted">
-			What each value of the Description column means. "Not seen yet" marks a value that has not
-			been checked against a real PayPal file.
-		</p>
-		<table class="list">
-			<thead>
-				<tr>
-					<th scope="col">Description in the PayPal file</th>
-					<th scope="col">Meaning</th>
-					<th scope="col">Checked</th>
-				</tr>
-			</thead>
-			<tbody>
-				{#each view.paypalTypes as type (type.description)}
-					<tr>
-						<td>{type.description}</td>
-						<td>{typeRoles[type.role] ?? type.role}</td>
-						<td>{type.confirmed ? 'Yes' : 'Not seen yet'}</td>
-					</tr>
-				{/each}
-			</tbody>
-		</table>
-	</section>
-
-	<section class="card" aria-labelledby="keywords-heading">
-		<h2 id="keywords-heading">Organization keywords</h2>
-		<p class="muted">
-			A payer whose name holds one of these words gets the question "Is this an organization?"
-		</p>
-		{#if view.organizationKeywords.length === 0}
-			<p>No words yet. The app will not ask whether a payer is an organization.</p>
-		{:else}
-			<ul class="words">
-				{#each view.organizationKeywords as word (word)}
-					<li>
-						{word}
-						<button
-							type="button"
-							class="button quiet"
-							aria-label="Remove {word}"
-							onclick={() => {
-								removeKeyword(word);
+			<dl class="after-table">
+				{#each accountChoices as choice (choice.key)}
+					<dt><label for={choice.key}>{choice.label}</label></dt>
+					<dd>
+						<select
+							id={choice.key}
+							value={view.values[choice.key] ?? ''}
+							onchange={(event) => {
+								saveAccountChoice(choice.key, event.currentTarget);
 							}}
 						>
-							Remove
-						</button>
-					</li>
+							{#each choice.accounts as account (account.code)}
+								<option value={account.code}>{account.code} · {account.name}</option>
+							{/each}
+						</select>
+					</dd>
 				{/each}
-			</ul>
-		{/if}
-		<form
-			class="add"
-			onsubmit={(event) => {
-				event.preventDefault();
-				void addKeyword();
-			}}
-		>
-			<label for="new-keyword">New word</label>
-			<input id="new-keyword" type="text" bind:value={newKeyword} />
-			<button type="submit" class="button secondary" disabled={newKeyword.trim() === ''}>
-				Add word
-			</button>
-		</form>
-		<SaveResult result={status?.section === 'keywords' ? status : null} />
-	</section>
+				<dt>Classes</dt>
+				<dd>{view.classes.map((entry) => entry.name).join(', ')}</dd>
+			</dl>
+			<SaveResult result={status?.section === 'accounts' ? status : null} />
+		</section>
+
+		<section class="card" aria-labelledby="keywords-heading">
+			<h3 id="keywords-heading">Organization keywords</h3>
+			<p class="muted">
+				A payer whose name holds one of these words gets the question "Is this an organization?"
+			</p>
+			{#if view.organizationKeywords.length === 0}
+				<p>No words yet. The app will not ask whether a payer is an organization.</p>
+			{:else}
+				<ul class="words">
+					{#each view.organizationKeywords as word (word)}
+						<li>
+							{word}
+							<button
+								type="button"
+								class="button quiet"
+								aria-label="Remove {word}"
+								onclick={() => {
+									removeKeyword(word);
+								}}
+							>
+								Remove
+							</button>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+			<form
+				class="add"
+				onsubmit={(event) => {
+					event.preventDefault();
+					void addKeyword();
+				}}
+			>
+				<label for="new-keyword">New word</label>
+				<input id="new-keyword" type="text" bind:value={newKeyword} />
+				<button type="submit" class="button secondary" disabled={newKeyword.trim() === ''}>
+					Add word
+				</button>
+			</form>
+			<SaveResult result={status?.section === 'keywords' ? status : null} />
+		</section>
+
+		<section class="card" aria-labelledby="subscriptions-heading">
+			<h3 id="subscriptions-heading">PayPal subscriptions</h3>
+			<p class="muted">
+				The PayPal file shows each subscriber's ID, not the plan. A subscription ID is linked when
+				you confirm one of its payments with a plan. Renewals then match automatically.
+			</p>
+			{#if view.subscriptionLinks.length === 0}
+				<p>No subscription is linked to a plan yet.</p>
+			{:else}
+				<table class="list">
+					<thead>
+						<tr>
+							<th scope="col">Subscription ID</th>
+							<th scope="col">Donor</th>
+							<th scope="col">Plan</th>
+							<th scope="col"><span class="visually-hidden">PayPal</span></th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each view.subscriptionLinks as link (link.subscriptionId)}
+							<tr>
+								<td>{link.subscriptionId}</td>
+								<td>{link.donorName ?? 'No donor'}</td>
+								<td>{link.planName}</td>
+								<td>
+									<button
+										type="button"
+										class="button quiet"
+										onclick={() => {
+											void openUrl(`${SUBSCRIPTION_URL}${encodeURIComponent(link.subscriptionId)}`);
+										}}
+									>
+										Open in PayPal ↗
+									</button>
+								</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			{/if}
+		</section>
+
+		<section class="card" aria-labelledby="types-heading">
+			<h3 id="types-heading">PayPal types</h3>
+			<p class="muted">
+				What each value of the Description column means. "Not seen yet" marks a value that has not
+				been checked against a real PayPal file.
+			</p>
+			<table class="list">
+				<thead>
+					<tr>
+						<th scope="col">Description in the PayPal file</th>
+						<th scope="col">Meaning</th>
+						<th scope="col">Checked</th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each view.paypalTypes as type (type.description)}
+						<tr>
+							<td>{type.description}</td>
+							<td>{typeRoles[type.role] ?? type.role}</td>
+							<td>{type.confirmed ? 'Yes' : 'Not seen yet'}</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</section>
+	</details>
 {:else}
 	<p class="muted">Loading…</p>
 {/if}
@@ -514,8 +503,28 @@
 		margin: 0 0 20px;
 	}
 
-	.card {
+	.card,
+	.advanced {
 		max-width: 860px;
+	}
+
+	.advanced {
+		margin-top: 24px;
+	}
+
+	.advanced summary {
+		padding: 8px 0;
+		cursor: pointer;
+	}
+
+	.advanced summary h2 {
+		display: inline;
+		margin: 0;
+	}
+
+	.advanced h3 {
+		margin: 0 0 8px;
+		font-size: 17px;
 	}
 
 	dl {

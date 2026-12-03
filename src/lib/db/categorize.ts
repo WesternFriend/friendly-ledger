@@ -545,25 +545,52 @@ export async function restorePayment(sql: Sql, paymentId: number): Promise<void>
 	await sql.transaction([setStatus(paymentId, 'needs_decision')]);
 }
 
+/** What the editor answered for the payment's donor, or null when she has not been asked. */
+function answeredType(payment: PaymentView): DonorType | null {
+	return payment.donor?.typeConfirmed ? payment.donor.type : null;
+}
+
+/**
+ * Suggests again for every PayPal payment that is not confirmed, after a price, an account or
+ * a keyword changed in Settings. Left alone: confirmed payments, payments marked as not
+ * income, payments in a closed month, refunds, checks, and a payment with a line the editor
+ * entered herself.
+ */
+export async function resuggestOpenPayments(sql: Sql): Promise<void> {
+	const statements = await resuggestStatements(sql, 'all', null);
+	if (statements.length > 0) await sql.transaction(statements);
+}
+
 /**
  * Works out the suggestion again for payments that are not confirmed yet: all of one donor's,
- * or one payment. `donorType` is the editor's answer, or null when she has not been asked.
+ * one payment, or all of them. `donorType` is the editor's answer, or null when she has not
+ * been asked. With 'all' it is read from each payment's donor.
  * Checks are left alone: the app suggests nothing for a check.
  */
 async function resuggestStatements(
 	sql: Sql,
-	which: { donorId: number } | { paymentId: number },
+	which: { donorId: number } | { paymentId: number } | 'all',
 	donorType: DonorType | null
 ): Promise<Statement[]> {
-	const [column, id] =
-		'donorId' in which ? ['payments.donor_id', which.donorId] : ['payments.id', which.paymentId];
+	// 'all' leaves a payment alone when the editor entered one of its lines herself.
+	let filter: [string, number[]] = [
+		`NOT EXISTS (SELECT 1 FROM allocations WHERE allocations.payment_id = payments.id
+		             AND allocations.source <> 'suggested')`,
+		[]
+	];
+	if (which !== 'all') {
+		filter =
+			'donorId' in which
+				? ['payments.donor_id = ?', [which.donorId]]
+				: ['payments.id = ?', [which.paymentId]];
+	}
 	const [payments, rules, roles] = await Promise.all([
 		loadViews(
 			sql,
-			`${column} = ? AND payments.status IN ('suggested', 'needs_decision')
+			`${filter[0]} AND payments.status IN ('suggested', 'needs_decision')
 			 AND payments.source = 'paypal' AND payments.refund_of_payment_id IS NULL AND payments.gross_cents > 0
 			 AND (payments.month_id IS NULL OR payments.month_id NOT IN (SELECT id FROM months WHERE status = 'closed'))`,
-			[id]
+			filter[1]
 		),
 		loadRules(sql),
 		loadDescriptionRoles(sql)
@@ -584,7 +611,7 @@ async function resuggestStatements(
 				subscriptionId: payment.subscriptionId,
 				linkedPlanId: payment.linkedPlanId,
 				payerName: payment.payerName,
-				donorType
+				donorType: which === 'all' ? answeredType(payment) : donorType
 			},
 			rules
 		);

@@ -23,7 +23,7 @@ import {
 	type PaymentView
 } from './categorize.ts';
 import { prepareImport, saveImport } from './import.ts';
-import { saveAccountSetting, savePlanPrice } from './reference.ts';
+import { saveAccountSetting, saveOrganizationKeywords, savePlanPrice } from './reference.ts';
 import { createTestSql, type TestSql } from './test-sql.ts';
 
 const FIXTURE = path.resolve(import.meta.dirname, '../../../tests/fixtures/paypal-statement.csv');
@@ -589,7 +589,7 @@ describe('"Change" on the donor line', () => {
 	});
 });
 
-describe('a change in Settings and a payment that is already imported', () => {
+describe('a change in Settings and the payments that are not confirmed', () => {
 	/** The answer Categorize shows as chosen for a payment, built the way the screen builds it. */
 	async function shownAnswer(payment: PaymentView): Promise<string | null> {
 		const choices = await loadChoices(sql);
@@ -608,34 +608,67 @@ describe('a change in Settings and a payment that is already imported', () => {
 		return chosenAnswer(answers, payment.lines);
 	}
 
-	const patron = () =>
-		october.find((entry) => entry.grossCents === 9000 && entry.lines.length === 2);
-
-	it('keeps the lines and the reason of a suggestion after the price of its plan changes', async () => {
-		const before = patron();
-		if (!before) throw new Error('The fixture has no Patron payment in October.');
-		expect(await shownAnswer(before)).not.toBe(OTHER);
-		const planId = before.suggestedPlanId ?? 0;
-		await savePlanPrice(sql, planId, 2026, '96', '48');
-		const after = await reload(before.transactionId ?? '');
-		expect(after.lines).toEqual(before.lines);
-		expect(after.suggestionReason).toBe(before.suggestionReason);
-		expect(after.status).toBe('suggested');
-		// No answer card has these lines any more, so the screen shows them under "Something else".
-		expect(await shownAnswer(after)).toBe(OTHER);
-	});
-
-	it('keeps the lines of a suggested contribution after the account for contributions changes', async () => {
-		const before = october.find(
+	function suggestedContribution(): PaymentView {
+		const found = october.find(
 			(entry) =>
-				entry.status === 'suggested' &&
+				entry.suggestionCode === 'one_time' &&
 				entry.lines.length === 1 &&
 				entry.lines[0]?.accountCode === '420'
 		);
-		if (!before) throw new Error('The fixture has no suggested contribution in October.');
+		if (!found) throw new Error('The fixture has no suggested contribution in October.');
+		return found;
+	}
+
+	it('suggests again after the price of a plan changes', async () => {
+		// B1: $90.00, suggested as the Patron print subscription.
+		const before = find(october, 'FAKE0000000000001');
+		await savePlanPrice(sql, before.suggestedPlanId ?? 0, 2026, '96', '48');
+		const after = await reload('FAKE0000000000001');
+		// $90.00 is no longer a price, so the app asks instead of keeping the old split.
+		expect(after).toMatchObject({ status: 'needs_decision', lines: [] });
+		expect(after.suggestionCode).not.toBe('price_match');
+		expect(await shownAnswer(after)).toBeNull();
+
+		await savePlanPrice(sql, before.suggestedPlanId ?? 0, 2026, '90', '45');
+		const back = await reload('FAKE0000000000001');
+		expect(back).toMatchObject({ status: 'suggested', suggestionCode: 'price_match' });
+		expect(back.lines).toEqual(before.lines);
+	});
+
+	it('moves a suggested contribution to the new account, with an answer that fits', async () => {
+		const before = suggestedContribution();
 		await saveAccountSetting(sql, 'contribution_account', '420.31');
 		const after = await reload(before.transactionId ?? '');
-		expect(after.lines).toEqual(before.lines);
-		expect(await shownAnswer(after)).toBe(OTHER);
+		expect(after.status).toBe('suggested');
+		expect(after.lines.map((line) => line.accountCode)).toEqual(['420.31']);
+		expect(await shownAnswer(after)).not.toBe(OTHER);
+	});
+
+	it('leaves a confirmed payment and a line the editor entered as they are', async () => {
+		const confirmed = find(october, 'FAKE0000000000001');
+		const edited = suggestedContribution();
+		await confirmPayments(sql, [
+			{ paymentId: confirmed.id, lines: confirmed.lines, linkPlanId: null }
+		]);
+		sql.run(`UPDATE allocations SET source = 'user' WHERE payment_id = ${edited.id}`);
+		await savePlanPrice(sql, confirmed.suggestedPlanId ?? 0, 2026, '96', '48');
+		await saveAccountSetting(sql, 'contribution_account', '420.31');
+		const kept = await reload('FAKE0000000000001');
+		expect(kept.status).toBe('confirmed');
+		expect(kept.lines.map((line) => [line.accountCode, line.amountCents])).toEqual([
+			['400', 4500],
+			['420', 4500]
+		]);
+		expect(
+			(await reload(edited.transactionId ?? '')).lines.map((line) => line.accountCode)
+		).toEqual(['420']);
+	});
+
+	it('asks about a payer after a keyword that fits the name is added', async () => {
+		const before = suggestedContribution();
+		const word = (before.payerName ?? '').split(' ').at(-1) ?? '';
+		await saveOrganizationKeywords(sql, ['Meeting', word]);
+		const after = await reload(before.transactionId ?? '');
+		expect(after).toMatchObject({ status: 'needs_decision', suggestionCode: 'organization' });
 	});
 });

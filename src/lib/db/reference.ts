@@ -1,8 +1,9 @@
 // What the Settings and Price list screens show and save. The values start as the seed data
-// (docs/SPEC.md section 10). A change here is used from then on: a payment that is already
-// imported keeps the suggestion it has.
+// (docs/SPEC.md section 10). After a change of a price, an account or a keyword, the app
+// suggests again for the payments that are not confirmed (docs/decisions.md, D50).
 
 import { toCents } from '#lib/domain/money.ts';
+import { resuggestOpenPayments } from './categorize.ts';
 import type { Sql, Statement } from './sql.ts';
 
 /** A change the app refuses. The message is written for the editor and is shown as it is. */
@@ -216,12 +217,12 @@ export async function saveOrganizationKeywords(sql: Sql, words: readonly string[
 		if (word !== '' && !known) kept.push(word);
 	}
 	await sql.transaction([setSetting('organization_keywords', JSON.stringify(kept))]);
+	await resuggestOpenPayments(sql);
 }
 
 /**
  * Changes the price and the value of a plan in the price list of the year. The contribution is
- * the rest. The row in use on December 31 is changed in place: payments that are already
- * imported keep the suggestion they have.
+ * the rest. The row in use on December 31 is changed in place (docs/decisions.md, D49).
  */
 export async function savePlanPrice(
 	sql: Sql,
@@ -261,29 +262,21 @@ export async function savePlanPrice(
 			params: [priceCents, valueCents, contributionAccount, row.id]
 		}
 	]);
+	await resuggestOpenPayments(sql);
 }
-
-export const LETTER_ROLES = [
-	'contribution',
-	'contribution_org',
-	'contribution_matching_org',
-	'value',
-	'none'
-] as const;
 
 export interface AccountChange {
 	name: string;
-	letterRole: string;
 	defaultClass: string | null;
 }
 
-/** Changes the name, the letter role and the default class of an account. Never its code. */
+/**
+ * Changes the name and the default class of an account. Never its code, and never its letter
+ * role: a new role would change every letter of the year (docs/decisions.md, D51).
+ */
 export async function saveAccount(sql: Sql, code: string, change: AccountChange): Promise<void> {
 	const name = change.name.trim();
 	if (name === '') throw new Refused('The name of an account cannot be empty.');
-	if (!LETTER_ROLES.some((role) => role === change.letterRole)) {
-		throw new Refused('Choose a letter role from the list.');
-	}
 	if (change.defaultClass !== null) {
 		const classes = await sql.select<{ code: string }>(
 			'SELECT code FROM classes WHERE code = ? AND active = 1',
@@ -293,17 +286,20 @@ export async function saveAccount(sql: Sql, code: string, change: AccountChange)
 	}
 	await sql.transaction([
 		{
-			sql: `UPDATE accounts SET name = ?, letter_role = ?, default_class = ?,
-			        updated_at = datetime('now') WHERE code = ?`,
-			params: [name, change.letterRole, change.defaultClass, code]
+			sql: `UPDATE accounts SET name = ?, default_class = ?, updated_at = datetime('now')
+			      WHERE code = ?`,
+			params: [name, change.defaultClass, code]
 		}
 	]);
+	await resuggestOpenPayments(sql);
 }
 
+// Fees go to an expense account. A suggested contribution goes to an account that is on
+// letters as a contribution, so a choice here cannot take contributions off the letters.
 const ACCOUNT_SETTINGS = {
-	paypal_fee_account: 'expense',
-	contribution_account: 'income',
-	organization_account: 'income'
+	paypal_fee_account: "kind = 'expense'",
+	contribution_account: "kind = 'income' AND letter_role LIKE 'contribution%'",
+	organization_account: "kind = 'income' AND letter_role LIKE 'contribution%'"
 } as const;
 
 export type AccountSetting = keyof typeof ACCOUNT_SETTINGS;
@@ -315,9 +311,10 @@ export async function saveAccountSetting(
 	code: string
 ): Promise<void> {
 	const accounts = await sql.select<{ code: string }>(
-		'SELECT code FROM accounts WHERE code = ? AND active = 1 AND kind = ?',
-		[code, ACCOUNT_SETTINGS[key]]
+		`SELECT code FROM accounts WHERE code = ? AND active = 1 AND ${ACCOUNT_SETTINGS[key]}`,
+		[code]
 	);
 	if (accounts.length === 0) throw new Refused('Choose an account from the list.');
 	await sql.transaction([setSetting(key, code)]);
+	if (key !== 'paypal_fee_account') await resuggestOpenPayments(sql);
 }

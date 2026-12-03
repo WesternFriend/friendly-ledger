@@ -241,7 +241,7 @@ There must be **two versions**:
 
 The words for what the donor received ("a one-year Patron print subscription to Western Friend") come from the plan's `letter_description`, so the template names no plan.
 
-The required sentences are locked in the template editor. Everything else (heading, closing paragraph, signer) is editable in Settings. Optional setting: list each payment under the total (off by default).
+The required sentences are locked in the template editor. Everything else (heading, closing paragraph, signer) is editable in Settings. A letter uses the current values only until it is marked as sent. A sent letter keeps its snapshot, so a later change of signer, name, EIN or wording never rewrites a letter that was mailed. Optional setting: list each payment under the total (off by default).
 
 ## 5. Matching and suggestion logic
 

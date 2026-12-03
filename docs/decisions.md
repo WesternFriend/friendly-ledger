@@ -200,3 +200,16 @@ Status: Active.
 **D48. 2026-12-03. A payment stores the code and the values of its suggestion, not the reason sentence.**
 Why: with the sentence stored, every change of wording needed a new import, and a renamed plan left old sentences behind. Now the payment keeps the suggestion code and its values as JSON (plan IDs, amounts, dates), and one function builds the sentence when a screen shows it. A new wording or a new short name shows on every payment at once.
 Status: Active.
+
+**D49. 2026-12-03. A price is changed in place. There are no dated price rows in the app yet, and no "Copy to 2027".**
+Why: the 2026 prices are fixed, and a price change in the middle of a year is rare. The Price list changes the row in use on December 31 of the year. The table can hold dated rows (`valid_from`, `valid_to`), so a price that changes on a date can be added later.
+Known limit: after a price change, the app no longer knows the old price. A payment from before the change that is not confirmed yet goes to "Needs your decision". To build before the 2027 prices are entered.
+Status: Active for v1.
+
+**D50. 2026-12-03. After a change of a price, an account or a keyword in Settings, the app suggests again for every payment that is not confirmed.**
+Why: without this, an open suggestion kept its old split and Categorize showed it under "Something else…", which was confusing. Now the open payments always match Settings. Confirmed payments, payments marked as not income, closed months and split lines the editor entered stay untouched. Refunds and checks are not suggested again. Every new suggestion still shows its reason and waits for her to confirm (D7).
+Status: Active.
+
+**D51. 2026-12-03. Letter roles are shown in Settings and cannot be changed there. The menus for the contribution accounts offer only accounts with a contribution role.**
+Why: the letter role of an account is read when a letter is built. Changing the role of 420 would change every letter of the year in one click, confirmed payments included. In the same way, sending contributions to an account that is not on letters would take them off the letters with no warning. Letter roles are set up once, in the seed data.
+Status: Active for v1.

@@ -206,12 +206,8 @@ describe('savePlanPrice', () => {
 });
 
 describe('the chart of accounts', () => {
-	it('changes the name, the letter role and the class of an account', async () => {
-		await saveAccount(sql, '410', {
-			name: ' Advertising ',
-			letterRole: 'none',
-			defaultClass: 'web'
-		});
+	it('changes the name and the class of an account, and never its letter role', async () => {
+		await saveAccount(sql, '410', { name: ' Advertising ', defaultClass: 'web' });
 		const view = await loadSettingsView(sql);
 		expect(view.accounts.find((account) => account.code === '410')).toMatchObject({
 			name: 'Advertising',
@@ -220,12 +216,9 @@ describe('the chart of accounts', () => {
 		});
 	});
 
-	it('refuses an empty name, an unknown role and an unknown class', async () => {
-		const change = { name: 'Ad Revenue', letterRole: 'none', defaultClass: null };
+	it('refuses an empty name and an unknown class', async () => {
+		const change = { name: 'Ad Revenue', defaultClass: null };
 		await expect(saveAccount(sql, '410', { ...change, name: '' })).rejects.toBeInstanceOf(Refused);
-		await expect(saveAccount(sql, '410', { ...change, letterRole: 'gift' })).rejects.toBeInstanceOf(
-			Refused
-		);
 		await expect(
 			saveAccount(sql, '410', { ...change, defaultClass: 'radio' })
 		).rejects.toBeInstanceOf(Refused);
@@ -243,5 +236,16 @@ describe('the chart of accounts', () => {
 		await expect(saveAccountSetting(sql, 'paypal_fee_account', '420')).rejects.toBeInstanceOf(
 			Refused
 		);
+	});
+
+	it('refuses an account that is not on letters as a contribution', async () => {
+		// 410 Ad Revenue has the letter role "none", and 400 Subscriptions has "value".
+		for (const code of ['410', '400']) {
+			await expect(saveAccountSetting(sql, 'contribution_account', code)).rejects.toThrow(
+				'Choose an account from the list.'
+			);
+		}
+		await saveAccountSetting(sql, 'organization_account', '420.33');
+		expect((await loadRules(sql)).organizationAccount).toBe('420.33');
 	});
 });

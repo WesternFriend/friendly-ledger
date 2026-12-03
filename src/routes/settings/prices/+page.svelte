@@ -60,7 +60,7 @@
 				ok: true,
 				text: follows
 					? 'Saved. The value changed with the price, because this plan has no contribution.'
-					: 'Saved. Payments that are already imported keep the suggestion they have.'
+					: 'Saved. Payments you have not confirmed yet now use this price.'
 			};
 		} catch (error) {
 			price.value = priceBefore;
@@ -119,9 +119,9 @@
 	</p>
 	<p class="muted">
 		You can change the short name, the price and the value of a plan. A change is saved when you
-		leave the field. The contribution is the price minus the value. The app uses a new price from
-		then on: payments that are already imported keep the suggestion they have. For a plan with no
-		contribution, the value changes with the price.
+		leave the field. The contribution is the price minus the value. A new price applies to new
+		imports and to payments you haven't confirmed yet. For a plan with no contribution, the value
+		changes with the price.
 	</p>
 
 	<section class="card" aria-labelledby="prices-heading">
