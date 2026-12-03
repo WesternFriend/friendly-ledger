@@ -12,67 +12,23 @@
 	} from '#lib/db/reference.ts';
 	import { appSql } from '#lib/db/sql.ts';
 	import { formatCents } from '#lib/domain/money.ts';
+	import { letterBadge, type PricePart } from '#lib/domain/prices.ts';
 
 	let list = $state.raw<PriceList | null>(null);
 	let failed = $state(false);
-	/** What the last change did, for the message under the tables. */
-	let saved = $state<{ ok: boolean; text: string } | null>(null);
-
-	async function saveShortName(row: PriceRow, field: HTMLInputElement) {
-		const name = field.value.trim();
-		if (name === row.shortName) return;
-		try {
-			await savePlanShortName(appSql, row.planId, name);
-			list = await loadPriceList(appSql, list?.year ?? new Date().getFullYear());
-			saved = { ok: true, text: `Saved. The plan is now shown as "${name}".` };
-		} catch {
-			field.value = row.shortName;
-			saved = {
-				ok: false,
-				text: 'The short name could not be saved. It cannot be empty. Nothing was changed.'
-			};
-		}
-	}
-
-	/**
-	 * Saves the price and the value of a plan together, from the two fields of its row. When the
-	 * change is refused, both fields go back to what they were.
-	 */
-	async function savePrice(row: PriceRow, field: HTMLInputElement) {
-		const cells = field.closest('tr')?.querySelectorAll<HTMLInputElement>('input.money');
-		const [price, value] = cells ?? [];
-		if (!list || !price || !value) return;
-		const priceBefore = formatCents(row.priceCents ?? 0);
-		const valueBefore = formatCents(row.valueCents ?? 0);
-		if (price.value.trim() === priceBefore && value.value.trim() === valueBefore) return;
-		// null: only the price was changed, so a plan with no contribution keeps none.
-		const valueInput = value.value.trim() === valueBefore ? null : value.value;
-		try {
-			const follows = await savePlanPrice(appSql, row.planId, list.year, price.value, valueInput);
-			list = await loadPriceList(appSql, list.year);
-			saved = {
-				ok: true,
-				text: follows
-					? 'Saved. The value changed with the price, because this plan has no contribution.'
-					: 'Saved. Payments you have not confirmed yet now use this price.'
-			};
-		} catch (error) {
-			if (error instanceof SavedNotApplied) {
-				list = await loadPriceList(appSql, list.year);
-				saved = { ok: false, text: error.message };
-				return;
-			}
-			price.value = priceBefore;
-			value.value = valueBefore;
-			const why = error instanceof Refused ? error.message : 'The price could not be saved.';
-			saved = { ok: false, text: `${why} Nothing was changed.` };
-		}
-	}
+	/** What the last change did, shown under the row that was changed. */
+	let saved = $state<{ planId: number; ok: boolean; text: string } | null>(null);
 
 	const groups = [
 		{ kind: 'subscription', title: 'Subscriptions' },
 		{ kind: 'recurring_donation', title: 'Monthly donations' },
 		{ kind: 'one_time', title: 'One-time products' }
+	];
+
+	const parts: { part: PricePart; label: string }[] = [
+		{ part: 'price', label: 'Price' },
+		{ part: 'value', label: 'Value' },
+		{ part: 'contribution', label: 'Contribution' }
 	];
 
 	onMount(async () => {
@@ -83,18 +39,63 @@
 		}
 	});
 
+	/** The amount a field shows. Empty for a plan with no price yet. */
+	function shown(row: PriceRow, part: PricePart): string {
+		if (row.priceCents === null) return '';
+		const value = row.valueCents ?? 0;
+		const cents = { price: row.priceCents, value, contribution: row.priceCents - value };
+		return formatCents(cents[part]);
+	}
+
+	/**
+	 * Runs one change of a row and says under that row what happened. A change that is refused
+	 * puts the field back to what it was.
+	 */
+	async function change(
+		row: PriceRow,
+		field: HTMLInputElement,
+		before: string,
+		action: (input: string) => Promise<string>
+	) {
+		if (!list || field.value.trim() === before) return;
+		const { planId } = row;
+		try {
+			const text = await action(field.value);
+			list = await loadPriceList(appSql, list.year);
+			saved = { planId, ok: true, text };
+		} catch (error) {
+			if (error instanceof SavedNotApplied) {
+				list = await loadPriceList(appSql, list.year);
+				saved = { planId, ok: false, text: error.message };
+				return;
+			}
+			field.value = before;
+			const why = error instanceof Refused ? error.message : 'The change could not be saved.';
+			saved = { planId, ok: false, text: `${why} Nothing was changed.` };
+		}
+	}
+
+	function savePart(row: PriceRow, part: PricePart, field: HTMLInputElement) {
+		const year = list?.year ?? new Date().getFullYear();
+		void change(row, field, shown(row, part), (input) =>
+			savePlanPrice(appSql, row.planId, year, { part, input })
+		);
+	}
+
+	function saveShortName(row: PriceRow, field: HTMLInputElement) {
+		void change(row, field, row.shortName, async (input) => {
+			await savePlanShortName(appSql, row.planId, input);
+			return `Saved. The plan is now shown as "${input.trim()}".`;
+		});
+	}
+
+	function badge(row: PriceRow): string {
+		if (row.priceCents === null) return 'No price yet';
+		return letterBadge({ priceCents: row.priceCents, valueCents: row.valueCents ?? 0 });
+	}
+
 	function money(cents: number | null): string {
 		return cents === null ? 'No rate' : formatCents(cents);
-	}
-
-	function contribution(row: PriceRow): number {
-		return (row.priceCents ?? 0) - (row.valueCents ?? 0);
-	}
-
-	function note(row: PriceRow): string {
-		const part = contribution(row);
-		if (part > 0 && (row.valueCents ?? 0) > 0) return 'The letter states the value.';
-		return part > 0 ? 'All of it is a contribution.' : 'No contribution, so no letter.';
 	}
 
 	function tier(min: number, max: number | null): string {
@@ -117,84 +118,77 @@
 		subscription works this way: it is a Basic subscription plus a contribution.
 	</p>
 	<p class="muted">
-		You can change the short name, the price and the value of a plan. A change is saved when you
-		leave the field. The contribution is the price minus the value. A new price applies to new
-		imports and to payments you haven't confirmed yet. For a plan with no contribution, the value
-		changes with the price.
+		Changes save automatically. They apply to new imports and to payments you haven't confirmed yet.
 	</p>
 
 	<section class="card" aria-labelledby="prices-heading">
 		<h2 id="prices-heading">Plans</h2>
-		<p class="muted">Short name: write it so it fits in a sentence, for example: the ___ price.</p>
-		{#each groups as group (group.kind)}
-			{@const rows = list.prices.filter((row) => row.kind === group.kind)}
-			{#if rows.length > 0}
-				<table class="list">
-					<caption>{group.title}</caption>
-					<thead>
-						<tr>
-							<th scope="col">Plan, as PayPal names it</th>
-							<th scope="col">Short name</th>
-							<th scope="col" class="amount">Price</th>
-							<th scope="col" class="amount">Value</th>
-							<th scope="col" class="amount">Contribution</th>
-							<th scope="col">Note</th>
-						</tr>
-					</thead>
+		<p class="muted">
+			The price is always the value plus the contribution. Name: write it so it fits in a sentence,
+			for example: the ___ price.
+		</p>
+		<table class="list plans">
+			<thead>
+				<tr>
+					<th scope="col">Plan</th>
+					{#each parts as column (column.part)}
+						<th scope="col" class="amount">{column.label}</th>
+					{/each}
+					<th scope="col">On the letter</th>
+				</tr>
+			</thead>
+			{#each groups as group (group.kind)}
+				{@const rows = list.prices.filter((row) => row.kind === group.kind)}
+				{#if rows.length > 0}
 					<tbody>
-						{#each rows as row (row.planName)}
+						<tr class="group">
+							<th scope="colgroup" colspan="5">{group.title}</th>
+						</tr>
+						{#each rows as row (row.planId)}
 							<tr>
-								<td>{row.planName}</td>
 								<td>
 									<input
 										type="text"
 										class="short"
-										aria-label="Short name of {row.planName}"
+										aria-label="Name of {row.planName}"
 										value={row.shortName}
 										onchange={(event) => {
-											void saveShortName(row, event.currentTarget);
+											saveShortName(row, event.currentTarget);
 										}}
 									/>
+									<span class="muted paypal">PayPal: {row.planName}</span>
 								</td>
-								{#if row.priceCents === null}
-									<td colspan="4" class="muted">No price for {list.year} yet.</td>
-								{:else}
+								{#each parts as column (column.part)}
 									<td class="amount">
 										<input
 											type="text"
 											inputmode="decimal"
 											class="money"
-											aria-label="Price of {row.shortName}"
-											value={formatCents(row.priceCents)}
+											aria-label="{column.label} of {row.shortName}"
+											value={shown(row, column.part)}
+											disabled={row.priceCents === null && column.part !== 'price'}
 											onchange={(event) => {
-												void savePrice(row, event.currentTarget);
+												savePart(row, column.part, event.currentTarget);
 											}}
 										/>
 									</td>
-									<td class="amount">
-										<input
-											type="text"
-											inputmode="decimal"
-											class="money"
-											aria-label="Value of {row.shortName}"
-											value={formatCents(row.valueCents ?? 0)}
-											onchange={(event) => {
-												void savePrice(row, event.currentTarget);
-											}}
-										/>
-									</td>
-									<td class="amount">{formatCents(contribution(row))}</td>
-									<td>{note(row)}</td>
-								{/if}
+								{/each}
+								<td><span class="badge">{badge(row)}</span></td>
 							</tr>
+							{#if saved?.planId === row.planId}
+								<tr class="result">
+									<td colspan="5">
+										<p class={['notice', saved.ok ? 'ok' : 'error']}>{saved.text}</p>
+									</td>
+								</tr>
+							{/if}
 						{/each}
 					</tbody>
-				</table>
-			{/if}
-		{/each}
-		<div role="status">
-			{#if saved}<p class={['notice', saved.ok ? 'ok' : 'error']}>{saved.text}</p>{/if}
-		</div>
+				{/if}
+			{/each}
+		</table>
+		<!-- The message under the row, repeated here for a screen reader. -->
+		<div role="status" class="visually-hidden">{saved?.text ?? ''}</div>
 	</section>
 
 	<section class="card" aria-labelledby="group-heading">
@@ -236,12 +230,51 @@
 <style>
 	.short {
 		width: 100%;
-		min-width: 220px;
+		min-width: 340px;
+	}
+
+	.paypal {
+		display: block;
+		margin-top: 2px;
+		font-size: 12px;
 	}
 
 	.money {
 		width: 96px;
 		text-align: right;
+	}
+
+	.money:disabled {
+		background: var(--surface-2);
+		border-color: var(--border);
+	}
+
+	.plans td {
+		vertical-align: top;
+	}
+
+	.plans .group th {
+		padding-top: 16px;
+		color: var(--text);
+		background: transparent;
+	}
+
+	.badge {
+		display: inline-block;
+		padding: 4px 10px;
+		font-size: 13px;
+		white-space: nowrap;
+		background: var(--surface-2);
+		border: 1px solid var(--border);
+		border-radius: 999px;
+	}
+
+	.result td {
+		padding-top: 0;
+	}
+
+	.result .notice {
+		margin: 0;
 	}
 
 	.crumb {
@@ -251,16 +284,10 @@
 
 	.card,
 	.notice {
-		max-width: 900px;
+		max-width: 980px;
 	}
 
-	.notice {
+	h1 + .notice {
 		margin-top: 12px;
-	}
-
-	caption {
-		padding: 12px 0 6px;
-		font-weight: 600;
-		text-align: left;
 	}
 </style>

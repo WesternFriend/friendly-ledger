@@ -640,14 +640,14 @@ describe('a change in Settings and the payments that are not confirmed', () => {
 	it('suggests again after the price of a plan changes', async () => {
 		// B1: $90.00, suggested as the Patron print subscription.
 		const before = find(october, 'FAKE0000000000001');
-		await savePlanPrice(sql, before.suggestedPlanId ?? 0, 2026, '96', '48');
+		await savePlanPrice(sql, before.suggestedPlanId ?? 0, 2026, { part: 'price', input: '96' });
 		const after = await reload('FAKE0000000000001');
 		// $90.00 is no longer a price, so the app asks instead of keeping the old split.
 		expect(after).toMatchObject({ status: 'needs_decision', lines: [] });
 		expect(after.suggestionCode).not.toBe('price_match');
 		expect(await shownAnswer(after)).toBeNull();
 
-		await savePlanPrice(sql, before.suggestedPlanId ?? 0, 2026, '90', '45');
+		await savePlanPrice(sql, before.suggestedPlanId ?? 0, 2026, { part: 'price', input: '90' });
 		const back = await reload('FAKE0000000000001');
 		expect(back).toMatchObject({ status: 'suggested', suggestionCode: 'price_match' });
 		expect(back.lines).toEqual(before.lines);
@@ -669,7 +669,7 @@ describe('a change in Settings and the payments that are not confirmed', () => {
 			{ paymentId: confirmed.id, lines: confirmed.lines, linkPlanId: null }
 		]);
 		sql.run(`UPDATE allocations SET source = 'user' WHERE payment_id = ${edited.id}`);
-		await savePlanPrice(sql, confirmed.suggestedPlanId ?? 0, 2026, '96', '48');
+		await savePlanPrice(sql, confirmed.suggestedPlanId ?? 0, 2026, { part: 'price', input: '96' });
 		await saveAccountSetting(sql, 'contribution_account', '420.31');
 		const kept = await reload('FAKE0000000000001');
 		expect(kept.status).toBe('confirmed');
@@ -686,7 +686,7 @@ describe('a change in Settings and the payments that are not confirmed', () => {
 		// The app writes "plan" lines for a renewal of a linked subscription.
 		const before = find(october, 'FAKE0000000000001');
 		sql.run(`UPDATE allocations SET source = 'plan' WHERE payment_id = ${before.id}`);
-		await savePlanPrice(sql, before.suggestedPlanId ?? 0, 2026, '96', '48');
+		await savePlanPrice(sql, before.suggestedPlanId ?? 0, 2026, { part: 'price', input: '96' });
 		expect(await reload('FAKE0000000000001')).toMatchObject({
 			status: 'needs_decision',
 			lines: []

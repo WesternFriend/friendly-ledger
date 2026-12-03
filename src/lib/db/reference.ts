@@ -3,6 +3,7 @@
 // suggests again for the payments that are not confirmed (docs/decisions.md, D50).
 
 import { toCents } from '#lib/domain/money.ts';
+import { changeSplit, savedText, type PricePart, type PriceSplit } from '#lib/domain/prices.ts';
 import { resuggestOpenPayments } from './categorize.ts';
 import type { Sql, Statement } from './sql.ts';
 
@@ -30,6 +31,12 @@ function setSetting(key: string, value: string): Statement {
 		params: [key, value]
 	};
 }
+
+const PART_NAMES: Record<PricePart, string> = {
+	price: 'The price',
+	value: 'The value',
+	contribution: 'The contribution'
+};
 
 /** A money field of a form, as cents. Refuses text that is not an amount, and amounts below zero. */
 function amountOf(input: string, name: string): number {
@@ -179,7 +186,7 @@ export async function savePlanShortName(
 	shortName: string
 ): Promise<void> {
 	const name = shortName.trim();
-	if (name === '') throw new Error('The short name cannot be empty.');
+	if (name === '') throw new Refused('The short name cannot be empty.');
 	await sql.transaction([
 		{
 			sql: "UPDATE plans SET short_name = ?, updated_at = datetime('now') WHERE id = ?",
@@ -234,63 +241,101 @@ export async function saveOrganizationKeywords(sql: Sql, words: readonly string[
 	await suggestAgain(sql);
 }
 
+interface StoredPrice {
+	id: number;
+	price_cents: number;
+	value_cents: number;
+	value_account: string | null;
+	contribution_account: string | null;
+}
+
+/** The price row of a plan in use on December 31 of the year, if there is one. */
+async function storedPrice(sql: Sql, planId: number, year: number): Promise<StoredPrice | null> {
+	const day = `${year}-12-31`;
+	const rows = await sql.select<StoredPrice>(
+		`SELECT id, price_cents, value_cents, value_account, contribution_account FROM plan_prices
+		 WHERE plan_id = ? AND valid_from <= ? AND (valid_to IS NULL OR valid_to >= ?)
+		 ORDER BY valid_from DESC LIMIT 1`,
+		[planId, day, day]
+	);
+	return rows[0] ?? null;
+}
+
+/** The accounts a part usually goes to: the first value account, and the contribution setting. */
+async function usualAccounts(
+	sql: Sql
+): Promise<{ value: string | null; contribution: string | null }> {
+	const [settings, valueAccounts] = await Promise.all([
+		sql.select<{ value: string }>("SELECT value FROM settings WHERE key = 'contribution_account'"),
+		sql.select<{ code: string }>(
+			`SELECT code FROM accounts WHERE active = 1 AND kind = 'income' AND letter_role = 'value'
+			 ORDER BY code LIMIT 1`
+		)
+	]);
+	return { value: valueAccounts[0]?.code ?? null, contribution: settings[0]?.value ?? null };
+}
+
 /**
- * Changes the price and the value of a plan in the price list of the year. The contribution is
- * the rest. The row in use on December 31 is changed in place (docs/decisions.md, D49).
- *
- * `valueInput` is null when only the price was changed. A plan with no contribution (value
- * equal to price) then stays that way: its value changes with the price. Any other plan keeps
- * its value. Returns true when the value followed the price.
+ * The accounts of a split. A part that is new for the plan takes the account that part
+ * usually goes to. Refuses a part that has no account to go to.
+ */
+async function splitAccounts(
+	sql: Sql,
+	row: StoredPrice | null,
+	split: PriceSplit
+): Promise<[string | null, string | null]> {
+	const usual = await usualAccounts(sql);
+	const valueAccount = row?.value_account ?? usual.value;
+	const contributionAccount = row?.contribution_account ?? usual.contribution;
+	if (split.valueCents > 0 && valueAccount === null) {
+		throw new Refused('No account holds the value of a subscription. Set one up first.');
+	}
+	if (split.valueCents < split.priceCents && contributionAccount === null) {
+		throw new Refused('No account is set for contributions. Choose one in Settings first.');
+	}
+	return [valueAccount, contributionAccount];
+}
+
+/** One part of a price as the editor typed it. */
+export interface PriceChange {
+	part: PricePart;
+	input: string;
+}
+
+/**
+ * Changes one part of a plan's price in the price list of the year: the price, the value or
+ * the contribution (docs/examples.md section I). The row in use on December 31 is changed in
+ * place (docs/decisions.md, D49). A plan with no price that year gets its first one, from
+ * January 1. Returns the message for the editor, with the new value and contribution.
  */
 export async function savePlanPrice(
 	sql: Sql,
 	planId: number,
 	year: number,
-	priceInput: string,
-	valueInput: string | null
-): Promise<boolean> {
-	const priceCents = amountOf(priceInput, 'The price');
-	if (priceCents === 0) throw new Refused('The price cannot be zero.');
-	const day = `${year}-12-31`;
-	const [rows, settings] = await Promise.all([
-		sql.select<{
-			id: number;
-			price_cents: number;
-			value_cents: number;
-			value_account: string | null;
-			contribution_account: string | null;
-		}>(
-			`SELECT id, price_cents, value_cents, value_account, contribution_account FROM plan_prices
-			 WHERE plan_id = ? AND valid_from <= ? AND (valid_to IS NULL OR valid_to >= ?)
-			 ORDER BY valid_from DESC LIMIT 1`,
-			[planId, day, day]
-		),
-		sql.select<{ value: string }>("SELECT value FROM settings WHERE key = 'contribution_account'")
-	]);
-	const row = rows[0];
-	if (!row) throw new Refused(`This plan has no price for ${year} yet.`);
-	const follows = valueInput === null && row.value_cents === row.price_cents;
-	let valueCents = follows ? priceCents : row.value_cents;
-	if (valueInput !== null) valueCents = amountOf(valueInput, 'The value');
-	if (valueCents > priceCents) {
-		throw new Refused('The value cannot be more than the price. Lower the value first.');
-	}
-	if (valueCents > 0 && row.value_account === null) {
-		throw new Refused('All of this plan is a contribution, so its value stays at zero.');
-	}
-	const contributionAccount = row.contribution_account ?? settings[0]?.value ?? null;
-	if (valueCents < priceCents && contributionAccount === null) {
-		throw new Refused('No account is set for contributions. Choose one in Settings first.');
-	}
+	{ part, input }: PriceChange
+): Promise<string> {
+	const cents = amountOf(input, PART_NAMES[part]);
+	const row = await storedPrice(sql, planId, year);
+	const before = row ? { priceCents: row.price_cents, valueCents: row.value_cents } : null;
+	const change = changeSplit(before, part, cents);
+	if (!change.ok) throw new Refused(change.message);
+	const accounts = await splitAccounts(sql, row, change.split);
+	const params = [change.split.priceCents, change.split.valueCents, ...accounts];
 	await sql.transaction([
-		{
-			sql: `UPDATE plan_prices SET price_cents = ?, value_cents = ?, contribution_account = ?,
-			        updated_at = datetime('now') WHERE id = ?`,
-			params: [priceCents, valueCents, contributionAccount, row.id]
-		}
+		row
+			? {
+					sql: `UPDATE plan_prices SET price_cents = ?, value_cents = ?, value_account = ?,
+					        contribution_account = ?, updated_at = datetime('now') WHERE id = ?`,
+					params: [...params, row.id]
+				}
+			: {
+					sql: `INSERT INTO plan_prices (price_cents, value_cents, value_account,
+					        contribution_account, plan_id, valid_from) VALUES (?, ?, ?, ?, ?, ?)`,
+					params: [...params, planId, `${year}-01-01`]
+				}
 	]);
 	await suggestAgain(sql);
-	return follows;
+	return savedText(before, change.split, part);
 }
 
 export interface AccountChange {

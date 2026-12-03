@@ -213,3 +213,7 @@ Status: Active.
 **D51. 2026-12-03. Letter roles are shown in Settings and cannot be changed there. The menus for the contribution accounts offer only accounts with a contribution role.**
 Why: the letter role of an account is read when a letter is built. Changing the role of 420 would change every letter of the year in one click, confirmed payments included. In the same way, sending contributions to an account that is not on letters would take them off the letters with no warning. Letter roles are set up once, in the seed data.
 Status: Active for v1.
+
+**D52. 2026-12-03. One price rule for every plan: price = value + contribution. The kind of a plan only sorts the list.**
+Why: in the click-through, a $15 monthly plan refused a value of $10, because the app treated a monthly donation as always all contribution. That was a hidden rule. Now price, value and contribution can all be changed on every plan, and the only limits are that no part is below zero or above the price. A new price keeps the share of each part (Patron stays half and half), and the message shows the result. A plan with no price can get one, starting with no contribution, so a letter never overstates a contribution by default. Examples: `examples.md` section I.
+Status: Active.

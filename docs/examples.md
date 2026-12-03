@@ -391,3 +391,40 @@ Expected: not matched automatically (date more than 5 days from any PayPal row).
 ### H3. Read only
 
 After the setup import, the editor's spreadsheet file is unchanged (same bytes, same modified time).
+
+## I. Price list
+
+The rule is the same for every plan: price = value + contribution. The kind of a plan (subscription, monthly donation, one-time product) only sorts the list. Tests: `src/lib/domain/prices.test.ts` and `src/lib/db/reference.test.ts`.
+
+### I1. A monthly plan gets a value
+
+"Monthly donation ($15)": price $15.00, value $0.00, contribution $15.00. The editor enters the value 10.
+Expected: value $10.00, contribution $5.00, price $15.00. The value goes to account 400. On the letter: "States value". Message: "Saved. Value $10.00, contribution $5.00."
+
+### I2. A new contribution
+
+Patron print: price $90.00, value $45.00. The editor enters the contribution 30.
+Expected: value $60.00, contribution $30.00, price $90.00.
+
+### I3. A part above the price
+
+"Monthly donation ($15)": the editor enters the value 20.
+Expected: refused. "The value can be at most the price, $15.00. Nothing was changed." The field shows $0.00 again.
+
+### I4. A new price keeps the share
+
+| Plan                     | Before                            | New price | Expected                          | Message ends with           |
+| ------------------------ | --------------------------------- | --------- | --------------------------------- | --------------------------- |
+| Patron print             | value $45.00, contribution $45.00 | $100.00   | value $50.00, contribution $50.00 | "(still half and half)."    |
+| Basic print              | value $45.00, contribution $0.00  | $50.00    | value $50.00, contribution $0.00  | "(still no contribution)."  |
+| Monthly $15 contribution | value $0.00, contribution $15.00  | $20.00    | value $0.00, contribution $20.00  | "(still all contribution)." |
+
+### I5. Another share
+
+A plan with price $15.00 and value $10.00 gets the price $20.00.
+Expected: value $13.33, contribution $6.67. The value is rounded to whole cents, and the contribution is the rest. Message: "Saved. Value $13.33, contribution $6.67 (same share as before)."
+
+### I6. The first price of a plan
+
+"One year of magazine" has no price for 2026. The editor enters the price 45.
+Expected: a price from January 1, 2026: price $45.00, value $45.00, contribution $0.00, value account 400. On the letter: "No letter". Before a price exists, a value is refused: "Enter a price first."

@@ -155,69 +155,92 @@ describe('saveOrganizationKeywords', () => {
 });
 
 describe('savePlanPrice', () => {
-	const patron = async () =>
-		(await loadPriceList(sql, 2026)).prices.find(
-			(row) => row.planName === 'Patron Subscription - Print'
+	const priceOf = async (planName: string) => {
+		const row = (await loadPriceList(sql, 2026)).prices.find(
+			(entry) => entry.planName === planName
 		);
+		if (!row) throw new Error(`No plan ${planName}`);
+		return row;
+	};
+	const patron = () => priceOf('Patron Subscription - Print');
 
-	it('changes the price and the value, and the rules use them', async () => {
+	it('I4: a new price keeps half and half, and the rules use it', async () => {
 		const plan = await patron();
-		await savePlanPrice(sql, plan?.planId ?? 0, 2026, '$96.00', '48');
-		expect(await patron()).toMatchObject({ priceCents: 9600, valueCents: 4800 });
+		expect(await savePlanPrice(sql, plan.planId, 2026, { part: 'price', input: '$100.00' })).toBe(
+			'Saved. Value $50.00, contribution $50.00 (still half and half).'
+		);
+		expect(await patron()).toMatchObject({ priceCents: 10000, valueCents: 5000 });
 		const rules = await loadRules(sql);
-		expect(rules.planPrices.find((price) => price.planId === plan?.planId)).toMatchObject({
-			priceCents: 9600,
-			valueCents: 4800,
+		expect(rules.planPrices.find((price) => price.planId === plan.planId)).toMatchObject({
+			priceCents: 10000,
+			valueCents: 5000,
 			validFrom: '2026-01-01'
 		});
 	});
 
-	it('gives a plan with a new contribution the account for contributions', async () => {
-		const list = await loadPriceList(sql, 2026);
-		const basic = list.prices.find((row) => row.planName === 'Basic Subscription - Print');
-		await savePlanPrice(sql, basic?.planId ?? 0, 2026, '50', '45');
-		const after = (await loadPriceList(sql, 2026)).prices.find(
-			(row) => row.planId === basic?.planId
-		);
-		expect(after).toMatchObject({ priceCents: 5000, valueCents: 4500, contributionAccount: '420' });
+	it('I4: a plan with no contribution keeps none when its price changes', async () => {
+		const basic = await priceOf('Basic Subscription - Print');
+		await savePlanPrice(sql, basic.planId, 2026, { part: 'price', input: '50' });
+		expect(await priceOf('Basic Subscription - Print')).toMatchObject({
+			priceCents: 5000,
+			valueCents: 5000
+		});
 	});
 
-	it('moves the value with the price for a plan with no contribution', async () => {
-		const list = await loadPriceList(sql, 2026);
-		const basic = list.prices.find((row) => row.planName === 'Basic Subscription - Print');
-		expect(await savePlanPrice(sql, basic?.planId ?? 0, 2026, '50', null)).toBe(true);
-		const after = (await loadPriceList(sql, 2026)).prices.find(
-			(row) => row.planId === basic?.planId
+	it('I1: a monthly plan can get a value, which goes to the account for subscription value', async () => {
+		const monthly = await priceOf('Monthly donation ($15)');
+		expect(await savePlanPrice(sql, monthly.planId, 2026, { part: 'value', input: '10' })).toBe(
+			'Saved. Value $10.00, contribution $5.00.'
 		);
-		expect(after).toMatchObject({ priceCents: 5000, valueCents: 5000 });
+		expect(await priceOf('Monthly donation ($15)')).toMatchObject({
+			priceCents: 1500,
+			valueCents: 1000,
+			valueAccount: '400',
+			contributionAccount: '420'
+		});
 	});
 
-	it('keeps the value of a plan with a contribution when only its price changes', async () => {
-		const plan = await patron();
-		expect(await savePlanPrice(sql, plan?.planId ?? 0, 2026, '96', null)).toBe(false);
-		expect(await patron()).toMatchObject({ priceCents: 9600, valueCents: 4500 });
+	it('I2: a new contribution takes the account for contributions', async () => {
+		const basic = await priceOf('Basic Subscription - Print');
+		await savePlanPrice(sql, basic.planId, 2026, { part: 'contribution', input: '5' });
+		expect(await priceOf('Basic Subscription - Print')).toMatchObject({
+			priceCents: 4500,
+			valueCents: 4000,
+			contributionAccount: '420'
+		});
 	});
 
-	it('refuses a value above the price, a price of zero and text', async () => {
-		const id = (await patron())?.planId ?? 0;
-		await expect(savePlanPrice(sql, id, 2026, '90', '91')).rejects.toThrow(
-			'The value cannot be more than the price. Lower the value first.'
+	it('I3: refuses a part above the price, a price of zero and text', async () => {
+		const { planId } = await patron();
+		await expect(savePlanPrice(sql, planId, 2026, { part: 'value', input: '91' })).rejects.toThrow(
+			'The value can be at most the price, $90.00.'
 		);
-		await expect(savePlanPrice(sql, id, 2026, '0', '0')).rejects.toThrow('cannot be zero');
-		await expect(savePlanPrice(sql, id, 2026, 'abc', '45')).rejects.toBeInstanceOf(Refused);
+		await expect(savePlanPrice(sql, planId, 2026, { part: 'price', input: '0' })).rejects.toThrow(
+			'cannot be zero'
+		);
+		await expect(savePlanPrice(sql, planId, 2026, { part: 'price', input: 'abc' })).rejects.toThrow(
+			'The price must be an amount, for example 45.00.'
+		);
+		await expect(
+			savePlanPrice(sql, planId, 2026, { part: 'contribution', input: '-1' })
+		).rejects.toBeInstanceOf(Refused);
 		expect(await patron()).toMatchObject({ priceCents: 9000, valueCents: 4500 });
 	});
 
-	it('refuses a value for a plan that is all contribution, and a plan with no price', async () => {
-		const list = await loadPriceList(sql, 2026);
-		const monthly = list.prices.find((row) => row.kind === 'recurring_donation');
-		const magazine = list.prices.find((row) => row.planName === 'One year of magazine');
-		await expect(savePlanPrice(sql, monthly?.planId ?? 0, 2026, '15', '5')).rejects.toThrow(
-			'its value stays at zero'
+	it('I6: gives a plan with no price its first one, with no contribution', async () => {
+		const magazine = await priceOf('One year of magazine');
+		expect(magazine.priceCents).toBeNull();
+		await expect(
+			savePlanPrice(sql, magazine.planId, 2026, { part: 'value', input: '10' })
+		).rejects.toThrow('Enter a price first.');
+		expect(await savePlanPrice(sql, magazine.planId, 2026, { part: 'price', input: '45' })).toBe(
+			'Saved. Value $45.00, contribution $0.00.'
 		);
-		await expect(savePlanPrice(sql, magazine?.planId ?? 0, 2026, '45', '45')).rejects.toThrow(
-			'no price for 2026'
-		);
+		expect(await priceOf('One year of magazine')).toMatchObject({
+			priceCents: 4500,
+			valueCents: 4500,
+			valueAccount: '400'
+		});
 	});
 });
 
