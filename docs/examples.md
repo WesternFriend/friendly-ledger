@@ -429,15 +429,24 @@ Expected: value $13.33, contribution $6.67. The value is rounded to whole cents,
 
 ### I6. The first price of a plan
 
-"One year of magazine" has no price for 2026, and its words for the letter are filled in (I7). The editor enters the price 45.
+"One year of magazine" has no price for 2026, and nothing in "On the letter: you received". The editor enters the price 45.
 Expected: a price from January 1, 2026: price $45.00, value $45.00, contribution $0.00, value account 400. On the letter: "No letter". Before a price exists, a value is refused: "Enter a price first."
 
-### I7. A value needs words for the letter
+### I7. A plan that states a value needs words for the letter
 
-"Monthly donation ($15)" has nothing in "On the letter: you received". The editor enters the value 10.
-Expected: refused. "Add what the subscriber receives, for the letter. Nothing was changed." The value stays $0.00, and the field "On the letter: you received" appears on the row. A new price of $20.00 is still accepted, because the plan has no value.
+A letter states a value only for a plan with both parts: a value above $0.00 and a contribution above $0.00. Today these are the three Patron plans. Only such a plan needs the words, and only its row shows the field "On the letter: you received".
+
+"Monthly donation ($15)" has no words. The editor enters the value 10, which would leave a contribution of $5.00.
+Expected: refused. "Add what the subscriber receives, for the letter. Nothing was changed." The value stays $0.00, and the field "On the letter: you received" appears on the row. A new price of $20.00 is still accepted, because the plan stays all contribution.
 
 She fills the field with "a year of Western Friend" and enters the value 10 again.
 Expected: value $10.00, contribution $5.00.
 
-Also refused with the same message: emptying the field of Patron print, which has a value, and a first price for "One year of magazine" while its field is empty.
+Accepted with no words, because the plan is then on no letter:
+
+- "Monthly donation ($15)" gets the value 15: value $15.00, contribution $0.00.
+- "One year of magazine" gets its first price (I6).
+
+Entering a contribution of 5 on either of them afterwards is refused with the message above.
+
+Emptying the field of Patron print is refused: "The letter needs these words while the plan states a value. Nothing was changed."

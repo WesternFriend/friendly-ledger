@@ -14,7 +14,7 @@
 	} from '#lib/db/reference.ts';
 	import { appSql } from '#lib/db/sql.ts';
 	import { formatCents } from '#lib/domain/money.ts';
-	import { letterBadge, type PricePart } from '#lib/domain/prices.ts';
+	import { letterBadge, statesValue, type PricePart } from '#lib/domain/prices.ts';
 
 	let list = $state.raw<PriceList | null>(null);
 	let failed = $state(false);
@@ -84,9 +84,12 @@
 
 	function savePart(row: PriceRow, part: PricePart, field: HTMLInputElement) {
 		const year = list?.year ?? new Date().getFullYear();
-		void change(row, field, shown(row, part), (input) =>
-			savePlanPrice(appSql, row.planId, year, { part, input })
-		);
+		void change(row, field, shown(row, part), async (input) => {
+			const text = await savePlanPrice(appSql, row.planId, year, { part, input });
+			// The amounts are saved, so the row itself now says whether it needs the words.
+			if (asked === row.planId) asked = null;
+			return text;
+		});
 	}
 
 	function saveShortName(row: PriceRow, field: HTMLInputElement) {
@@ -105,12 +108,15 @@
 	}
 
 	/**
-	 * A plan with a value needs the words. So does a plan with no price, because its first
-	 * price is all value, and a plan that was just refused for them.
+	 * Only a plan whose letter states a value needs the words: one with a value and a
+	 * contribution. So does a plan that was just refused for them.
 	 */
 	function showsDescription(row: PriceRow): boolean {
-		const needed = row.priceCents === null || (row.valueCents ?? 0) > 0;
-		return needed || (row.letterDescription ?? '') !== '' || asked === row.planId;
+		if (asked === row.planId) return true;
+		return (
+			row.priceCents !== null &&
+			statesValue({ priceCents: row.priceCents, valueCents: row.valueCents ?? 0 })
+		);
 	}
 
 	function badge(row: PriceRow): string {

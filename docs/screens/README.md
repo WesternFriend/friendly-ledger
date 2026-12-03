@@ -17,18 +17,18 @@ The canvas is kept outside this repository. `docs/design/design.html` is an expo
 
 Checked on 3 December 2026.
 
-| Screen           | Route              | Spec page       | Artboard        | State                                                                               |
-| ---------------- | ------------------ | --------------- | --------------- | ----------------------------------------------------------------------------------- |
-| Home             | `/`                | `home.md`       | `Main`          | Canvas behind: it shows month cards. The app has month chips and one month panel.   |
-| Import           | `/import`          | `import.md`     | `Import`        | Differences listed in the spec page.                                                |
-| Categorize       | `/categorize`      | `categorize.md` | `CategorizeV2`  | In step for the one-at-a-time view. `Review` is the old design and can be archived. |
-| Record checks    | `/checks`          | `checks.md`     | `Checks`        | Differences listed in the spec page.                                                |
-| Settings         | `/settings`        | `settings.md`   | `Settings`      | Canvas behind: the app has fields that save, and the "Advanced" heading.            |
-| Price list       | `/settings/prices` | `price-list.md` | `PriceList`     | Canvas behind by one field: "On the letter: you received".                          |
-| Donors           | `/donors`          | None yet        | None yet        | Not built. The route is a placeholder.                                              |
-| Year-end letters | `/letters`         | None yet        | `Letters`       | Not built. The route is a placeholder.                                              |
-| Letter preview   | None yet           | None yet        | `LetterPreview` | Not built.                                                                          |
-| Close month      | `/close`           | None yet        | `CloseMonth`    | Not built. The route is a placeholder.                                              |
-| First-time setup | `/setup`           | None yet        | `SetupImport`   | Not built. The route is a placeholder.                                              |
+| Screen           | Route              | Spec page       | Artboard        | State                                                                                                                         |
+| ---------------- | ------------------ | --------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Home             | `/`                | `home.md`       | `Main`          | Compared. The artboard uses one mark for "In progress" and "To do", and shows closing, which is not built. See the spec page. |
+| Import           | `/import`          | `import.md`     | `Import`        | Differences listed in the spec page.                                                                                          |
+| Categorize       | `/categorize`      | `categorize.md` | `CategorizeV2`  | In step for the one-at-a-time view. The old design, `Review`, is on the Archive page of the canvas.                           |
+| Record checks    | `/checks`          | `checks.md`     | `Checks`        | Differences listed in the spec page.                                                                                          |
+| Settings         | `/settings`        | `settings.md`   | `Settings`      | Canvas behind: the app has fields that save, and the "Advanced" heading.                                                      |
+| Price list       | `/settings/prices` | `price-list.md` | `PriceList`     | In step, apart from one message, example text in two fields and the colors of the labels. See the spec page.                  |
+| Donors           | `/donors`          | None yet        | None yet        | Not built. The route is a placeholder.                                                                                        |
+| Year-end letters | `/letters`         | None yet        | `Letters`       | Not built. The route is a placeholder.                                                                                        |
+| Letter preview   | None yet           | None yet        | `LetterPreview` | Not built.                                                                                                                    |
+| Close month      | `/close`           | None yet        | `CloseMonth`    | Not built. The route is a placeholder.                                                                                        |
+| First-time setup | `/setup`           | None yet        | `SetupImport`   | Not built. The route is a placeholder.                                                                                        |
 
 When a screen changes, update its row in the same commit.

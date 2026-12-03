@@ -6,7 +6,7 @@ Sources: the design canvas (layout), `SPEC.md` section 7 and `glossary.md`. Wher
 
 Route: `/`. Sidebar label: "Home".
 
-Design: artboard `Main` ("Home: months of the tax year"). The artboard is behind the app: see `README.md` in this folder.
+Design: artboard `Main` ("Home: month chips, current month, exceptions (dark)"). Compared on 3 December 2026: the differences are listed at the end.
 
 ## Purpose
 
@@ -79,7 +79,12 @@ Empty state, in one line: "Nothing needs your attention."
 
 ## Differences from the canvas
 
-- The canvas shows the months as cards and groups the closed months into one card. The screen shows twelve chips and one panel.
-- Not built: the totals by account, the backup status, the year-end letters card and the time estimate.
-- The canvas sends "Link plans" to Settings and "Compare" to Donors. Both are answered on the payment in Categorize, so the buttons go there. "Compare" keeps its name.
-- The canvas says "gift". The screen says "contribution" (`glossary.md`).
+Compared with the artboard `Main` on 3 December 2026. The layout, the checklist marks, the next step button and "Compare" are the same.
+
+- The artboard uses the same mark, ●, for "In progress" and "To do". The screen uses ◐ and ●, so the state does not depend on color. The artboard should follow.
+- On the artboard a screen reader hears "October, In progress" for a chip. The screen adds what waits: "October, in progress, 12 to categorize".
+- The screen shows the mark of the state beside the name of the month in the panel. The artboard shows only the word.
+- The screen adds "· After the steps above" to the step "Close month and export". The artboard does not.
+- The artboard shows a closed month with the line "This month is closed and sent to the bookkeeper. Reopen it to change a payment." Closing and reopening a month are not built.
+- The artboard shows one row under "Needs your attention". The screen has three kinds of rows and the empty state "Nothing needs your attention."
+- Not on the artboard: the panel "No payments yet", the loading state and the message when the database cannot be read.

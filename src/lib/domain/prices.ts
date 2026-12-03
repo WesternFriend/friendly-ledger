@@ -69,8 +69,16 @@ export function savedText(before: PriceSplit | null, after: PriceSplit, part: Pr
 	return part === 'price' && before ? `${result} (${shareText(after)}).` : `${result}.`;
 }
 
+/**
+ * A letter states a value only for a plan with both parts: a value and a contribution. A plan
+ * with no contribution is on no letter, and a plan that is all contribution gave nothing back.
+ */
+export function statesValue(split: PriceSplit): boolean {
+	return split.valueCents > 0 && split.valueCents < split.priceCents;
+}
+
 /** What the split means for a letter, in two words. */
 export function letterBadge(split: PriceSplit): string {
-	if (split.valueCents === split.priceCents) return 'No letter';
-	return split.valueCents === 0 ? 'All contribution' : 'States value';
+	if (statesValue(split)) return 'States value';
+	return split.valueCents === 0 ? 'All contribution' : 'No letter';
 }

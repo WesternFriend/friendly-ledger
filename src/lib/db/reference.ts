@@ -3,7 +3,13 @@
 // suggests again for the payments that are not confirmed (docs/decisions.md, D50).
 
 import { toCents } from '#lib/domain/money.ts';
-import { changeSplit, savedText, type PricePart, type PriceSplit } from '#lib/domain/prices.ts';
+import {
+	changeSplit,
+	savedText,
+	statesValue,
+	type PricePart,
+	type PriceSplit
+} from '#lib/domain/prices.ts';
 import { resuggestOpenPayments } from './categorize.ts';
 import type { Sql, Statement } from './sql.ts';
 
@@ -307,8 +313,12 @@ async function splitAccounts(
 	return [valueAccount, contributionAccount];
 }
 
-/** A plan with a value needs words for "you received ..." on the letter (decision D53). */
+/**
+ * A plan whose letter states a value needs words for "you received ..." (decision D53): a
+ * plan with both a value and a contribution.
+ */
 export const DESCRIPTION_NEEDED = 'Add what the subscriber receives, for the letter.';
+export const DESCRIPTION_IN_USE = 'The letter needs these words while the plan states a value.';
 
 async function letterDescriptionOf(sql: Sql, planId: number): Promise<string> {
 	const rows = await sql.select<{ letter_description: string | null }>(
@@ -320,7 +330,7 @@ async function letterDescriptionOf(sql: Sql, planId: number): Promise<string> {
 
 /**
  * Saves what the subscriber receives, in the words of the letter: "a one-year print
- * subscription to Western Friend". It can be empty only while the plan has no value.
+ * subscription to Western Friend". It cannot be emptied while the plan states a value.
  */
 export async function savePlanLetterDescription(
 	sql: Sql,
@@ -330,7 +340,9 @@ export async function savePlanLetterDescription(
 ): Promise<void> {
 	const text = input.trim();
 	const price = await storedPrice(sql, planId, year);
-	if (text === '' && (price?.value_cents ?? 0) > 0) throw new Refused(DESCRIPTION_NEEDED);
+	const stated =
+		price !== null && statesValue({ priceCents: price.price_cents, valueCents: price.value_cents });
+	if (text === '' && stated) throw new Refused(DESCRIPTION_IN_USE);
 	await sql.transaction([
 		{
 			sql: "UPDATE plans SET letter_description = ?, updated_at = datetime('now') WHERE id = ?",
@@ -362,7 +374,7 @@ export async function savePlanPrice(
 	const before = row ? { priceCents: row.price_cents, valueCents: row.value_cents } : null;
 	const change = changeSplit(before, part, cents);
 	if (!change.ok) throw new Refused(change.message);
-	if (change.split.valueCents > 0 && (await letterDescriptionOf(sql, planId)) === '') {
+	if (statesValue(change.split) && (await letterDescriptionOf(sql, planId)) === '') {
 		throw new Refused(DESCRIPTION_NEEDED);
 	}
 	const accounts = await splitAccounts(sql, row, change.split);

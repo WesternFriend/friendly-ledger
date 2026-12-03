@@ -1,7 +1,7 @@
 // docs/examples.md section I: the price list.
 
 import { describe, expect, it } from 'vitest';
-import { changeSplit, letterBadge, savedText, type PriceSplit } from './prices.ts';
+import { changeSplit, letterBadge, savedText, statesValue, type PriceSplit } from './prices.ts';
 
 const patron: PriceSplit = { priceCents: 9000, valueCents: 4500 };
 const basic: PriceSplit = { priceCents: 4500, valueCents: 4500 };
@@ -92,5 +92,11 @@ describe('changeSplit', () => {
 		expect(letterBadge(patron)).toBe('States value');
 		expect(letterBadge(basic)).toBe('No letter');
 		expect(letterBadge(monthly)).toBe('All contribution');
+	});
+
+	it('I7: a letter states a value only for a plan with a value and a contribution', () => {
+		expect(statesValue(patron)).toBe(true);
+		expect(statesValue(basic)).toBe(false);
+		expect(statesValue(monthly)).toBe(false);
 	});
 });
