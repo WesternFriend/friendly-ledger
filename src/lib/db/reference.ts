@@ -1,7 +1,32 @@
-// What the Settings and Price list screens show. Read-only for now: the values come from the
-// seed data (docs/SPEC.md section 10) and from what the editor did in Categorize.
+// What the Settings and Price list screens show and save. The values start as the seed data
+// (docs/SPEC.md section 10). A change here is used from then on: a payment that is already
+// imported keeps the suggestion it has.
 
-import type { Sql } from './sql.ts';
+import { toCents } from '#lib/domain/money.ts';
+import type { Sql, Statement } from './sql.ts';
+
+/** A change the app refuses. The message is written for the editor and is shown as it is. */
+export class Refused extends Error {}
+
+function setSetting(key: string, value: string): Statement {
+	return {
+		sql: `INSERT INTO settings (key, value) VALUES (?, ?)
+		      ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')`,
+		params: [key, value]
+	};
+}
+
+/** A money field of a form, as cents. Refuses text that is not an amount, and amounts below zero. */
+function amountOf(input: string, name: string): number {
+	let cents: number;
+	try {
+		cents = toCents(input);
+	} catch {
+		throw new Refused(`${name} must be an amount, for example 45.00.`);
+	}
+	if (cents < 0) throw new Refused(`${name} cannot be below zero.`);
+	return cents;
+}
 
 export interface AccountRow {
 	code: string;
@@ -146,4 +171,152 @@ export async function savePlanShortName(
 			params: [name, planId]
 		}
 	]);
+}
+
+const TEXT_SETTINGS = {
+	org_legal_name: 'The legal name',
+	org_publication_name: 'The publication name',
+	org_ein: 'The EIN',
+	letter_signer_name: 'The signer',
+	letter_signer_title: 'The signer title'
+} as const;
+
+export type TextSetting = keyof typeof TEXT_SETTINGS;
+
+const EIN_PATTERN = /^\d{2}-\d{7}$/;
+
+/** Saves one line of text of the organization or the letters. */
+export async function saveTextSetting(sql: Sql, key: TextSetting, input: string): Promise<void> {
+	const value = input.trim();
+	if (value === '') throw new Refused(`${TEXT_SETTINGS[key]} cannot be empty.`);
+	if (key === 'org_ein' && !EIN_PATTERN.test(value)) {
+		throw new Refused('The EIN has two digits, a hyphen and seven digits, for example 12-3456789.');
+	}
+	await sql.transaction([setSetting(key, value)]);
+}
+
+/** Saves the smallest yearly contribution that gets a letter. "0" means every contribution. */
+export async function saveLetterMinimum(sql: Sql, input: string): Promise<void> {
+	const cents = amountOf(input, 'The minimum');
+	await sql.transaction([setSetting('letter_min_contribution_cents', String(cents))]);
+}
+
+export async function saveLetterListPayments(sql: Sql, listed: boolean): Promise<void> {
+	await sql.transaction([setSetting('letter_list_payments', listed ? 'true' : 'false')]);
+}
+
+/**
+ * Saves the words that make the app ask "Is this an organization?". Spaces around a word and
+ * a word that is already in the list (capitals ignored) are dropped.
+ */
+export async function saveOrganizationKeywords(sql: Sql, words: readonly string[]): Promise<void> {
+	const kept: string[] = [];
+	for (const word of words.map((entry) => entry.trim())) {
+		const known = kept.some((entry) => entry.toLowerCase() === word.toLowerCase());
+		if (word !== '' && !known) kept.push(word);
+	}
+	await sql.transaction([setSetting('organization_keywords', JSON.stringify(kept))]);
+}
+
+/**
+ * Changes the price and the value of a plan in the price list of the year. The contribution is
+ * the rest. The row in use on December 31 is changed in place: payments that are already
+ * imported keep the suggestion they have.
+ */
+export async function savePlanPrice(
+	sql: Sql,
+	planId: number,
+	year: number,
+	priceInput: string,
+	valueInput: string
+): Promise<void> {
+	const priceCents = amountOf(priceInput, 'The price');
+	const valueCents = amountOf(valueInput, 'The value');
+	if (priceCents === 0) throw new Refused('The price cannot be zero.');
+	if (valueCents > priceCents) throw new Refused('The value cannot be more than the price.');
+	const day = `${year}-12-31`;
+	const [rows, settings] = await Promise.all([
+		sql.select<{ id: number; value_account: string | null; contribution_account: string | null }>(
+			`SELECT id, value_account, contribution_account FROM plan_prices
+			 WHERE plan_id = ? AND valid_from <= ? AND (valid_to IS NULL OR valid_to >= ?)
+			 ORDER BY valid_from DESC LIMIT 1`,
+			[planId, day, day]
+		),
+		sql.select<{ value: string }>("SELECT value FROM settings WHERE key = 'contribution_account'")
+	]);
+	const row = rows[0];
+	if (!row) throw new Refused(`This plan has no price for ${year} yet.`);
+	if (valueCents > 0 && row.value_account === null) {
+		throw new Refused('All of this plan is a contribution, so its value stays at zero.');
+	}
+	const contributionAccount = row.contribution_account ?? settings[0]?.value ?? null;
+	if (valueCents < priceCents && contributionAccount === null) {
+		throw new Refused('No account is set for contributions. Choose one in Settings first.');
+	}
+	await sql.transaction([
+		{
+			sql: `UPDATE plan_prices SET price_cents = ?, value_cents = ?, contribution_account = ?,
+			        updated_at = datetime('now') WHERE id = ?`,
+			params: [priceCents, valueCents, contributionAccount, row.id]
+		}
+	]);
+}
+
+export const LETTER_ROLES = [
+	'contribution',
+	'contribution_org',
+	'contribution_matching_org',
+	'value',
+	'none'
+] as const;
+
+export interface AccountChange {
+	name: string;
+	letterRole: string;
+	defaultClass: string | null;
+}
+
+/** Changes the name, the letter role and the default class of an account. Never its code. */
+export async function saveAccount(sql: Sql, code: string, change: AccountChange): Promise<void> {
+	const name = change.name.trim();
+	if (name === '') throw new Refused('The name of an account cannot be empty.');
+	if (!LETTER_ROLES.some((role) => role === change.letterRole)) {
+		throw new Refused('Choose a letter role from the list.');
+	}
+	if (change.defaultClass !== null) {
+		const classes = await sql.select<{ code: string }>(
+			'SELECT code FROM classes WHERE code = ? AND active = 1',
+			[change.defaultClass]
+		);
+		if (classes.length === 0) throw new Refused('Choose a class from the list.');
+	}
+	await sql.transaction([
+		{
+			sql: `UPDATE accounts SET name = ?, letter_role = ?, default_class = ?,
+			        updated_at = datetime('now') WHERE code = ?`,
+			params: [name, change.letterRole, change.defaultClass, code]
+		}
+	]);
+}
+
+const ACCOUNT_SETTINGS = {
+	paypal_fee_account: 'expense',
+	contribution_account: 'income',
+	organization_account: 'income'
+} as const;
+
+export type AccountSetting = keyof typeof ACCOUNT_SETTINGS;
+
+/** Saves which account PayPal fees or a suggested contribution go to. */
+export async function saveAccountSetting(
+	sql: Sql,
+	key: AccountSetting,
+	code: string
+): Promise<void> {
+	const accounts = await sql.select<{ code: string }>(
+		'SELECT code FROM accounts WHERE code = ? AND active = 1 AND kind = ?',
+		[code, ACCOUNT_SETTINGS[key]]
+	);
+	if (accounts.length === 0) throw new Refused('Choose an account from the list.');
+	await sql.transaction([setSetting(key, code)]);
 }

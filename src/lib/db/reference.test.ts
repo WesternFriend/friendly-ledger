@@ -1,7 +1,20 @@
 // The Settings and Price list queries against the seeded database (docs/SPEC.md section 10).
 
 import { beforeEach, describe, expect, it } from 'vitest';
-import { loadPriceList, loadSettingsView, savePlanShortName } from './reference.ts';
+import { loadRules } from './rules.ts';
+import {
+	loadPriceList,
+	loadSettingsView,
+	Refused,
+	saveAccount,
+	saveAccountSetting,
+	saveLetterListPayments,
+	saveLetterMinimum,
+	saveOrganizationKeywords,
+	savePlanPrice,
+	savePlanShortName,
+	saveTextSetting
+} from './reference.ts';
 import { createTestSql, type TestSql } from './test-sql.ts';
 
 let sql: TestSql;
@@ -102,5 +115,133 @@ describe('savePlanShortName', () => {
 
 	it('refuses an empty name', async () => {
 		await expect(savePlanShortName(sql, 1, '  ')).rejects.toThrow('cannot be empty');
+	});
+});
+
+describe('the organization and the letters', () => {
+	it('saves a line of text without the spaces around it', async () => {
+		await saveTextSetting(sql, 'letter_signer_name', '  Robin Example ');
+		expect((await loadSettingsView(sql)).values.letter_signer_name).toBe('Robin Example');
+	});
+
+	it('refuses an empty text and an EIN in another shape', async () => {
+		await expect(saveTextSetting(sql, 'org_legal_name', ' ')).rejects.toThrow(
+			'The legal name cannot be empty.'
+		);
+		await expect(saveTextSetting(sql, 'org_ein', '123456789')).rejects.toBeInstanceOf(Refused);
+		await saveTextSetting(sql, 'org_ein', '12-3456789');
+		expect((await loadSettingsView(sql)).values.org_ein).toBe('12-3456789');
+	});
+
+	it('saves the minimum as cents', async () => {
+		await saveLetterMinimum(sql, '$250');
+		expect((await loadSettingsView(sql)).values.letter_min_contribution_cents).toBe('25000');
+		await expect(saveLetterMinimum(sql, 'ten')).rejects.toThrow('must be an amount');
+		await expect(saveLetterMinimum(sql, '-5')).rejects.toThrow('cannot be below zero');
+	});
+
+	it('saves whether each payment is listed', async () => {
+		await saveLetterListPayments(sql, true);
+		expect((await loadSettingsView(sql)).values.letter_list_payments).toBe('true');
+	});
+});
+
+describe('saveOrganizationKeywords', () => {
+	it('drops spaces, empty words and repeats, and the rules use the new list', async () => {
+		await saveOrganizationKeywords(sql, [' Meeting', 'meeting', '', 'Committee']);
+		expect((await loadSettingsView(sql)).organizationKeywords).toEqual(['Meeting', 'Committee']);
+		expect((await loadRules(sql)).organizationKeywords).toEqual(['Meeting', 'Committee']);
+	});
+});
+
+describe('savePlanPrice', () => {
+	const patron = async () =>
+		(await loadPriceList(sql, 2026)).prices.find(
+			(row) => row.planName === 'Patron Subscription - Print'
+		);
+
+	it('changes the price and the value, and the rules use them', async () => {
+		const plan = await patron();
+		await savePlanPrice(sql, plan?.planId ?? 0, 2026, '$96.00', '48');
+		expect(await patron()).toMatchObject({ priceCents: 9600, valueCents: 4800 });
+		const rules = await loadRules(sql);
+		expect(rules.planPrices.find((price) => price.planId === plan?.planId)).toMatchObject({
+			priceCents: 9600,
+			valueCents: 4800,
+			validFrom: '2026-01-01'
+		});
+	});
+
+	it('gives a plan with a new contribution the account for contributions', async () => {
+		const list = await loadPriceList(sql, 2026);
+		const basic = list.prices.find((row) => row.planName === 'Basic Subscription - Print');
+		await savePlanPrice(sql, basic?.planId ?? 0, 2026, '50', '45');
+		const after = (await loadPriceList(sql, 2026)).prices.find(
+			(row) => row.planId === basic?.planId
+		);
+		expect(after).toMatchObject({ priceCents: 5000, valueCents: 4500, contributionAccount: '420' });
+	});
+
+	it('refuses a value above the price, a price of zero and text', async () => {
+		const id = (await patron())?.planId ?? 0;
+		await expect(savePlanPrice(sql, id, 2026, '90', '91')).rejects.toThrow(
+			'The value cannot be more than the price.'
+		);
+		await expect(savePlanPrice(sql, id, 2026, '0', '0')).rejects.toThrow('cannot be zero');
+		await expect(savePlanPrice(sql, id, 2026, 'abc', '45')).rejects.toBeInstanceOf(Refused);
+		expect(await patron()).toMatchObject({ priceCents: 9000, valueCents: 4500 });
+	});
+
+	it('refuses a value for a plan that is all contribution, and a plan with no price', async () => {
+		const list = await loadPriceList(sql, 2026);
+		const monthly = list.prices.find((row) => row.kind === 'recurring_donation');
+		const magazine = list.prices.find((row) => row.planName === 'One year of magazine');
+		await expect(savePlanPrice(sql, monthly?.planId ?? 0, 2026, '15', '5')).rejects.toThrow(
+			'its value stays at zero'
+		);
+		await expect(savePlanPrice(sql, magazine?.planId ?? 0, 2026, '45', '45')).rejects.toThrow(
+			'no price for 2026'
+		);
+	});
+});
+
+describe('the chart of accounts', () => {
+	it('changes the name, the letter role and the class of an account', async () => {
+		await saveAccount(sql, '410', {
+			name: ' Advertising ',
+			letterRole: 'none',
+			defaultClass: 'web'
+		});
+		const view = await loadSettingsView(sql);
+		expect(view.accounts.find((account) => account.code === '410')).toMatchObject({
+			name: 'Advertising',
+			letterRole: 'none',
+			defaultClass: 'web'
+		});
+	});
+
+	it('refuses an empty name, an unknown role and an unknown class', async () => {
+		const change = { name: 'Ad Revenue', letterRole: 'none', defaultClass: null };
+		await expect(saveAccount(sql, '410', { ...change, name: '' })).rejects.toBeInstanceOf(Refused);
+		await expect(saveAccount(sql, '410', { ...change, letterRole: 'gift' })).rejects.toBeInstanceOf(
+			Refused
+		);
+		await expect(
+			saveAccount(sql, '410', { ...change, defaultClass: 'radio' })
+		).rejects.toBeInstanceOf(Refused);
+	});
+
+	it('saves where contributions go, and the rules use it', async () => {
+		await saveAccountSetting(sql, 'contribution_account', '420.31');
+		expect((await loadRules(sql)).contributionAccount).toBe('420.31');
+	});
+
+	it('refuses an unknown account, and an income account for the fees', async () => {
+		await expect(saveAccountSetting(sql, 'organization_account', '999')).rejects.toBeInstanceOf(
+			Refused
+		);
+		await expect(saveAccountSetting(sql, 'paypal_fee_account', '420')).rejects.toBeInstanceOf(
+			Refused
+		);
 	});
 });

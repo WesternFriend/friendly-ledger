@@ -3,6 +3,8 @@
 	import { resolve } from '$app/paths';
 	import {
 		loadPriceList,
+		Refused,
+		savePlanPrice,
 		savePlanShortName,
 		type PriceList,
 		type PriceRow
@@ -12,7 +14,7 @@
 
 	let list = $state.raw<PriceList | null>(null);
 	let failed = $state(false);
-	/** What the last change of a short name did, for the message under the table. */
+	/** What the last change did, for the message under the tables. */
 	let saved = $state<{ ok: boolean; text: string } | null>(null);
 
 	async function saveShortName(row: PriceRow, field: HTMLInputElement) {
@@ -28,6 +30,32 @@
 				ok: false,
 				text: 'The short name could not be saved. It cannot be empty. Nothing was changed.'
 			};
+		}
+	}
+
+	/**
+	 * Saves the price and the value of a plan together, from the two fields of its row. When the
+	 * change is refused, both fields go back to what they were.
+	 */
+	async function savePrice(row: PriceRow, field: HTMLInputElement) {
+		const cells = field.closest('tr')?.querySelectorAll<HTMLInputElement>('input.money');
+		const [price, value] = cells ?? [];
+		if (!list || !price || !value) return;
+		const priceBefore = formatCents(row.priceCents ?? 0);
+		const valueBefore = formatCents(row.valueCents ?? 0);
+		if (price.value.trim() === priceBefore && value.value.trim() === valueBefore) return;
+		try {
+			await savePlanPrice(appSql, row.planId, list.year, price.value, value.value);
+			list = await loadPriceList(appSql, list.year);
+			saved = {
+				ok: true,
+				text: `Saved. Payments that are already imported keep the suggestion they have.`
+			};
+		} catch (error) {
+			price.value = priceBefore;
+			value.value = valueBefore;
+			const why = error instanceof Refused ? error.message : 'The price could not be saved.';
+			saved = { ok: false, text: `${why} Nothing was changed.` };
 		}
 	}
 
@@ -79,8 +107,9 @@
 		subscription works this way: it is a Basic subscription plus a contribution.
 	</p>
 	<p class="muted">
-		You can change the short name of a plan: it is the name the app shows in Categorize. The prices
-		can only be read here. Changing them in the app comes later.
+		You can change the short name, the price and the value of a plan. A change is saved when you
+		leave the field. The contribution is the price minus the value. The app uses a new price from
+		then on: payments that are already imported keep the suggestion they have.
 	</p>
 
 	<section class="card" aria-labelledby="prices-heading">
@@ -119,8 +148,30 @@
 								{#if row.priceCents === null}
 									<td colspan="4" class="muted">No price for {list.year} yet.</td>
 								{:else}
-									<td class="amount">{formatCents(row.priceCents)}</td>
-									<td class="amount">{formatCents(row.valueCents ?? 0)}</td>
+									<td class="amount">
+										<input
+											type="text"
+											inputmode="decimal"
+											class="money"
+											aria-label="Price of {row.shortName}"
+											value={formatCents(row.priceCents)}
+											onchange={(event) => {
+												void savePrice(row, event.currentTarget);
+											}}
+										/>
+									</td>
+									<td class="amount">
+										<input
+											type="text"
+											inputmode="decimal"
+											class="money"
+											aria-label="Value of {row.shortName}"
+											value={formatCents(row.valueCents ?? 0)}
+											onchange={(event) => {
+												void savePrice(row, event.currentTarget);
+											}}
+										/>
+									</td>
 									<td class="amount">{formatCents(contribution(row))}</td>
 									<td>{note(row)}</td>
 								{/if}
@@ -175,6 +226,11 @@
 	.short {
 		width: 100%;
 		min-width: 220px;
+	}
+
+	.money {
+		width: 96px;
+		text-align: right;
 	}
 
 	.crumb {
