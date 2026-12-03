@@ -98,7 +98,7 @@ A table under step 1, with the heading "Earlier imports": file name, date import
 
 Compared with the artboard `Import` on 3 December 2026: the artboard and this page are in step.
 
-The screen is behind this page until the work on the Import screen is done. It still shows the line about Excel only before the first import, lists new subscriptions and new donors as two rows of the groups, has no count in the heading of the groups, has no line under "84 payments imported.", and names the history "Import history".
+The screen is behind this page until the work on the Import screen is done. It still lists new subscriptions and new donors as two rows of the groups, has no count in the heading of the groups, has no line under "84 payments imported.", and names the history "Import history".
 
 Not on the artboard: choosing columns by hand, the file that is not a PayPal statement, the other notices, "Nothing new in this file." and an import that did not finish.
 

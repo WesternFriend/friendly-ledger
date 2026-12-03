@@ -190,11 +190,9 @@
 		<button type="button" class="button" disabled={busy} onclick={openPicker}>
 			Choose PayPal file
 		</button>
-		{#if historyLoaded && history.length === 0}
-			<p class="muted hint">
-				Use the file as downloaded from PayPal. Opening and saving it in Excel can change it.
-			</p>
-		{/if}
+		<p class="muted hint">
+			Use the file as downloaded from PayPal. Opening and saving it in Excel can change it.
+		</p>
 	</section>
 {:else if step.name === 'not-a-statement'}
 	<section class="card" aria-labelledby="columns-heading">

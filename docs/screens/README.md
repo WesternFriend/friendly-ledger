@@ -20,7 +20,7 @@ Checked on 3 December 2026.
 | Screen           | Route              | Spec page       | Artboard        | State                                                                                                       |
 | ---------------- | ------------------ | --------------- | --------------- | ----------------------------------------------------------------------------------------------------------- |
 | Home             | `/`                | `home.md`       | `Main`          | In step. Designed, not built: a closed month with "Reopen it".                                              |
-| Import           | `/import`          | `import.md`     | `Import`        | Artboard and spec page in step. App behind: five changes wait for the work on the Import screen. See below. |
+| Import           | `/import`          | `import.md`     | `Import`        | Artboard and spec page in step. App behind: four changes wait for the work on the Import screen. See below. |
 | Categorize       | `/categorize`      | `categorize.md` | `CategorizeV2`  | In step. The old design, `Review`, is on the Archive page of the canvas.                                    |
 | Record checks    | `/checks`          | `checks.md`     | `Checks`        | In step (D55). Two small wording differences are in the spec page.                                          |
 | Settings         | `/settings`        | `settings.md`   | `Settings`      | In step. The wording the product owner chose to keep is in the spec page.                                   |
@@ -33,11 +33,10 @@ Checked on 3 December 2026.
 
 ## Open differences
 
-Import, compared on 3 December 2026. The artboard and the spec page agree. The app is behind in five places, which wait for the work on the Import screen:
+Import, compared on 3 December 2026. The artboard and the spec page agree. The app is behind in four places, which wait for the work on the Import screen:
 
 | The spec page and the artboard say                                                                                                    | The app still does                                                    |
 | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| The line about Excel is shown every time on the step "Choose file".                                                                   | Shows it only until the first import is done.                         |
 | New donors and new PayPal subscriptions are one line under the groups: "Also in this file: …". The groups add up to the new payments. | Lists "New subscriptions" and "New donors" as two rows of the groups. |
 | The heading has the count: "What the app suggests for the 84 new payments".                                                           | "What the app suggests for the new payments".                         |
 | After the import: "75 have a suggestion. 9 need your decision."                                                                       | Only "84 payments imported."                                          |
