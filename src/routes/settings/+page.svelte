@@ -271,7 +271,11 @@
 					with the total.
 				</span>
 			</dd>
-			<dt><label for="letter-minimum">Minimum yearly contribution for a letter</label></dt>
+			<dt>
+				<label for="letter-minimum">
+					Letters go to donors whose yearly contribution total is more than
+				</label>
+			</dt>
 			<dd>
 				<input
 					id="letter-minimum"

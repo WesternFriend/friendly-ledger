@@ -134,7 +134,7 @@ describe('the organization and the letters', () => {
 		expect((await loadSettingsView(sql)).values.org_ein).toBe('12-3456789');
 	});
 
-	it('saves the minimum as cents', async () => {
+	it('saves the amount a letter needs more than, as cents', async () => {
 		await saveLetterMinimum(sql, '$250');
 		expect((await loadSettingsView(sql)).values.letter_min_contribution_cents).toBe('25000');
 		await expect(saveLetterMinimum(sql, 'ten')).rejects.toThrow('must be an amount');

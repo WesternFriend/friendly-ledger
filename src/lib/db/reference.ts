@@ -220,9 +220,12 @@ export async function saveTextSetting(sql: Sql, key: TextSetting, input: string)
 	await sql.transaction([setSetting(key, value)]);
 }
 
-/** Saves the smallest yearly contribution that gets a letter. "0" means every contribution. */
+/**
+ * Saves the amount a donor's yearly contribution total must be more than to get a letter.
+ * "0" means every donor with a contribution (docs/decisions.md, D54).
+ */
 export async function saveLetterMinimum(sql: Sql, input: string): Promise<void> {
-	const cents = amountOf(input, 'The minimum');
+	const cents = amountOf(input, 'The total');
 	await sql.transaction([setSetting('letter_min_contribution_cents', String(cents))]);
 }
 

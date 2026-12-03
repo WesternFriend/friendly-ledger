@@ -45,7 +45,7 @@ Status: Active.
 
 **D9. 2026-12-02. A donor gets a letter when their contribution total for the year is more than zero. Letters are annual and cumulative.**
 Why: plain subscriptions are not contributions. Monthly donors should get one letter with their total. The editor's notes also mention "$45 or less": that is a setting (minimum yearly contribution), default $0 until confirmed.
-Status: Active, threshold value open.
+Status: Active. The threshold is settled in D54: there is none.
 
 **D10. 2026-12-02. Automatic backups, 3-2-1 rule.**
 Why: with local-only data (D1), a lost or broken laptop would lose the year's records. Backups run before migrations, before imports, and after sessions, to an external drive and an iCloud Drive folder.
@@ -220,4 +220,9 @@ Status: Active.
 
 **D53. 2026-12-03. A plan with a value needs the words "you received ..." for the letter. Without them, a value is refused.**
 Why: since D52 any plan can have a value, and the letter of such a plan says what the donor received. "Monthly donation ($15)" and "One year of magazine" have no such words, so a letter could end after "you received". The Price list shows the field "On the letter: you received" on a plan with a value, and refuses a value while it is empty: "Add what the subscriber receives, for the letter." The rule is visible where it applies. Example I7.
+Status: Active.
+
+**D54. 2026-12-03. Every donor with any contribution in the tax year gets one letter with the yearly total. There is no minimum.**
+Why: the meeting notes say "donations of $45 or less do not receive letters". The product owner first read that as a possible minimum, then settled it: the line is about the $45 and $20 subscription payments, which have no contribution part and so get no letter. Low monthly donations still get a letter at year end. A single $25 donation gets a letter, and so do three $15 payments.
+The setting "Letters go to donors whose yearly contribution total is more than" stays at $0.00, in case the organization ever wants a minimum. The comparison is strict ("more than"), so $0.00 means any contribution. Examples E6, E7, E7a and E12. To confirm with the editor on 11 December 2026: "Does every donor get a letter, even for a single $20 donation?"
 Status: Active.

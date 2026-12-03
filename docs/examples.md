@@ -305,25 +305,27 @@ With one donor of that name, the check goes to that donor ("Matched"). With none
 
 ## E. Who gets a letter
 
-Setting "Minimum yearly contribution for a letter" = $0 unless stated.
+Setting "Letters go to donors whose yearly contribution total is more than" = $0.00 unless stated. The rule is "more than" (decision D54).
 
-| #   | Donor's 2026 payments                         | Contribution total | Letter? | Version                     |
-| --- | --------------------------------------------- | ------------------ | ------- | --------------------------- |
-| E1  | One Basic Print subscription, $45             | $0                 | No      | -                           |
-| E2  | One Low-income Print subscription, $20        | $0                 | No      | -                           |
-| E3  | One International Print subscription, $65     | $0                 | No      | -                           |
-| E4  | One Patron Print subscription, $90            | $45                | Yes     | 2 (includes a subscription) |
-| E5  | $15 monthly donation, 12 payments             | $180               | Yes     | 1 (contributions only)      |
-| E6  | One $25 donation                              | $25                | Yes     | 1                           |
-| E7  | One $25 donation, with the minimum set to $45 | $25                | **No**  | -                           |
-| E8  | Patron Print $90 + one $250 donation          | $295               | Yes     | 2                           |
-| E9  | One $21 book purchase                         | $0                 | No      | -                           |
-| E10 | $100 donation, fully refunded                 | $0                 | No      | -                           |
-| E11 | One Patron PDF subscription, $78 (under $100) | $39                | Yes     | 2 (includes a subscription) |
+| #   | Donor's 2026 payments                                     | Contribution total | Letter? | Version                     |
+| --- | --------------------------------------------------------- | ------------------ | ------- | --------------------------- |
+| E1  | One Basic Print subscription, $45                         | $0                 | No      | -                           |
+| E2  | One Low-income Print subscription, $20                    | $0                 | No      | -                           |
+| E3  | One International Print subscription, $65                 | $0                 | No      | -                           |
+| E4  | One Patron Print subscription, $90                        | $45                | Yes     | 2 (includes a subscription) |
+| E5  | $15 monthly donation, 12 payments                         | $180               | Yes     | 1 (contributions only)      |
+| E6  | One $25 donation                                          | $25                | Yes     | 1                           |
+| E7  | One $25 donation, with the setting at $45                 | $25                | **No**  | -                           |
+| E7a | $15 monthly donation, 3 payments, with the setting at $45 | $45                | **No**  | -                           |
+| E12 | $15 monthly donation, 3 payments                          | $45                | Yes     | 1                           |
+| E8  | Patron Print $90 + one $250 donation                      | $295               | Yes     | 2                           |
+| E9  | One $21 book purchase                                     | $0                 | No      | -                           |
+| E10 | $100 donation, fully refunded                             | $0                 | No      | -                           |
+| E11 | One Patron PDF subscription, $78 (under $100)             | $39                | Yes     | 2 (includes a subscription) |
 
 E11: version 2 is used whenever a payment has both a value part and a contribution part, whatever the amount. There is no $75 test in the code.
 
-E7 depends on an open question. The default ($0) must not change behavior until the editor confirms the value.
+E7 and E7a show the setting at work. It stays at $0.00: Western Friend has no minimum (decision D54). E7a: exactly $45.00 is not more than $45.00.
 
 ---
 

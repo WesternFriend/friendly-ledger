@@ -57,7 +57,8 @@ Checks are slightly more frequent than PayPal payments (the readership skews old
 - Monthly donors (for example $15 or $45 per month) get one letter with their total.
 - All letters are sent once, at year end (target: by January 31).
 - The letter goes to the **payer**, even for gift subscriptions delivered to someone else.
-- The meeting notes also say "donations of $45 or less do not receive letters". This may mean a minimum yearly contribution total. Add a setting **"Minimum yearly contribution for a letter"** (default $0, so it changes nothing until confirmed) and confirm the value with the editor.
+- There is no minimum: every donor with any contribution gets a letter (decision D54). The meeting notes say "donations of $45 or less do not receive letters". That line is about the $45 and $20 subscription payments, which have no contribution part.
+- The setting **"Letters go to donors whose yearly contribution total is more than"** stays at $0.00, in case the organization ever wants a minimum. The comparison is "more than": with $0.00, any contribution gets a letter, and with $45.00, a total of exactly $45.00 would get none.
 - The current letters state the contribution amount only, not the subscription amount.
 
 ### 3.3 Subscriptions and prices (2026)
@@ -335,7 +336,7 @@ The schema is in `src-tauri/migrations/0002_schema.sql`, and the seed data (sect
 - `import_batches`: id, kind (`paypal_csv` | `coded_sheet`), file_name, imported_at, row_counts (JSON). Undo = delete the batch's payments if none are in a closed month or sent letter. Donors keep the ID of the batch that created them (`import_batch_id`), and a new donor with the same name as another keeps that donor's ID (`possible_match_donor_id`) until the editor answers. `type_confirmed` on a donor records that she has said whether it is a person or an organization.
 - `months`: id, year, month, status (`open` | `closed`), closed_at.
 - `letters`: id, donor_id, tax_year, version, status (`draft` | `ready` | `sent` | `corrected`), sent_at, method, snapshot (frozen rendered content), corrects_letter_id.
-- `settings`: key/value for organization details, signer, letter template parts, time zone, PayPal fee account, minimum yearly contribution for a letter, organization keywords, appearance, backup folder.
+- `settings`: key/value for organization details, signer, letter template parts, time zone, PayPal fee account, the yearly contribution total a letter needs more than, organization keywords, appearance, backup folder.
 
 ## 7. Screens (v1)
 
@@ -385,7 +386,7 @@ Seed on first run (and keep editable): the chart of accounts in 3.5, the price l
 
 ## 11. Open questions (do not guess; leave configurable)
 
-1. Minimum yearly contribution for a letter: $0 or $45? (see 3.2)
+1. Confirm with the editor: every donor with any contribution gets a letter (no minimum). The question to ask: "Does every donor get a letter, even for a single $20 donation?" (see 3.2)
 2. Exact letterhead content (the editor will send heading and address details).
 3. How does the editor address envelopes today: from her address database (labels or mail merge), or with window envelopes? If window envelopes, the address on the letter becomes important and the address import may move up (see 4.4).
 4. Which account receives PayPal fees (620.9 or 620.1).

@@ -16,7 +16,7 @@ At the top, in order:
 
 1. **Appearance:** Dark, Light or Match macOS. This choice is saved.
 2. **Organization:** legal name, publication name and EIN as text fields. The time zone for payment dates can only be read: it decides the tax year of every payment.
-3. **Letters:** the note "A letter uses these values until it is marked as sent. A sent letter does not change." Then signer and signer title as text fields, who gets a letter (text only), the minimum yearly contribution for a letter as a money field, and a checkbox for listing each payment under the total.
+3. **Letters:** the note "A letter uses these values until it is marked as sent. A sent letter does not change." Then signer and signer title as text fields, who gets a letter (text only), the money field "Letters go to donors whose yearly contribution total is more than" ($0.00 as set up, which means every donor with a contribution; decision D54), and a checkbox for listing each payment under the total.
 4. **Plans and prices:** how many plans there are, and "Open price list".
 
 Then one heading, "Advanced", which is closed until she opens it. Under it: "Set up once for Western Friend. You will rarely need to change these."
@@ -34,8 +34,8 @@ There is no Save button. A field is saved when she leaves it, and a menu or chec
 | ------------------------------------- | ---------------------------------------------------------------------------- |
 | An empty name, signer or title        | "The legal name cannot be empty." (with the name of the field)               |
 | An EIN in another shape               | "The EIN has two digits, a hyphen and seven digits, for example 12-3456789." |
-| A minimum that is not an amount       | "The minimum must be an amount, for example 45.00."                          |
-| An amount below zero                  | "The minimum cannot be below zero."                                          |
+| A total that is not an amount         | "The total must be an amount, for example 45.00."                            |
+| An amount below zero                  | "The total cannot be below zero."                                            |
 | An empty account name                 | "The name of an account cannot be empty."                                    |
 | Anything else that could not be saved | "The change could not be saved."                                             |
 
