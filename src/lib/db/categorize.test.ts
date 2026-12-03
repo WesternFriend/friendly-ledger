@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { answersFor, chosenAnswer, OTHER } from '#lib/domain/answers.ts';
 import { subscriptionSentence } from '#lib/domain/letter.ts';
 import { similarKey } from '#lib/domain/suggestions.ts';
 import {
@@ -22,6 +23,7 @@ import {
 	type PaymentView
 } from './categorize.ts';
 import { prepareImport, saveImport } from './import.ts';
+import { saveAccountSetting, savePlanPrice } from './reference.ts';
 import { createTestSql, type TestSql } from './test-sql.ts';
 
 const FIXTURE = path.resolve(import.meta.dirname, '../../../tests/fixtures/paypal-statement.csv');
@@ -584,5 +586,56 @@ describe('"Change" on the donor line', () => {
 			'A refund of this payment is in a closed month. Reopen that month first.'
 		);
 		expect((await reload('FAKE0000000000004')).donor?.id).toBe(margaret.id);
+	});
+});
+
+describe('a change in Settings and a payment that is already imported', () => {
+	/** The answer Categorize shows as chosen for a payment, built the way the screen builds it. */
+	async function shownAnswer(payment: PaymentView): Promise<string | null> {
+		const choices = await loadChoices(sql);
+		const answers = answersFor({
+			totalCents: payment.grossCents,
+			dateLocal: payment.dateLocal,
+			suggestionCode: payment.suggestionCode,
+			refundLines: null,
+			organization: false,
+			accounts: choices.accounts,
+			plans: choices.plans,
+			planPrices: choices.planPrices,
+			contributionAccount: choices.contributionAccount,
+			organizationAccount: choices.organizationAccount
+		});
+		return chosenAnswer(answers, payment.lines);
+	}
+
+	const patron = () =>
+		october.find((entry) => entry.grossCents === 9000 && entry.lines.length === 2);
+
+	it('keeps the lines and the reason of a suggestion after the price of its plan changes', async () => {
+		const before = patron();
+		if (!before) throw new Error('The fixture has no Patron payment in October.');
+		expect(await shownAnswer(before)).not.toBe(OTHER);
+		const planId = before.suggestedPlanId ?? 0;
+		await savePlanPrice(sql, planId, 2026, '96', '48');
+		const after = await reload(before.transactionId ?? '');
+		expect(after.lines).toEqual(before.lines);
+		expect(after.suggestionReason).toBe(before.suggestionReason);
+		expect(after.status).toBe('suggested');
+		// No answer card has these lines any more, so the screen shows them under "Something else".
+		expect(await shownAnswer(after)).toBe(OTHER);
+	});
+
+	it('keeps the lines of a suggested contribution after the account for contributions changes', async () => {
+		const before = october.find(
+			(entry) =>
+				entry.status === 'suggested' &&
+				entry.lines.length === 1 &&
+				entry.lines[0]?.accountCode === '420'
+		);
+		if (!before) throw new Error('The fixture has no suggested contribution in October.');
+		await saveAccountSetting(sql, 'contribution_account', '420.31');
+		const after = await reload(before.transactionId ?? '');
+		expect(after.lines).toEqual(before.lines);
+		expect(await shownAnswer(after)).toBe(OTHER);
 	});
 });

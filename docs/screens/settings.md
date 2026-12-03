@@ -8,7 +8,7 @@ Routes: `/settings` and `/settings/prices`. Sidebar label: "Settings".
 
 ## Settings
 
-Intro: "These values were set up for Western Friend. A change is saved when you leave the field. It is used from then on: payments that are already imported keep the suggestion they have."
+Intro: "These values were set up for Western Friend. A change is saved when you leave the field. It is used from then on: payments that are already imported keep the suggestion they have. Letters are the exception: they always use the values shown here."
 
 Sections, in order:
 
@@ -36,9 +36,14 @@ There is no Save button. A field is saved when she leaves it, and a menu or chec
 
 ### What a change affects
 
-- A payment that is already imported keeps its suggestion and its split lines. A confirmed payment never changes.
-- The answers offered in Categorize are built when the payment is shown, so they use the new prices, accounts and keywords at once.
+Tests in `src/lib/db/categorize.test.ts` hold the first two points.
+
+- A payment that is already imported keeps its split lines and its reason. The split lines of a confirmed payment never change.
+- The answers offered in Categorize are built when the payment is shown, so they use the new prices, accounts and keywords at once. After a price or account change, the lines of an open suggestion fit none of the new answers. Categorize then shows them under "Something else…", with the new answers beside them.
+- When she answers "Is this an organization?", the app suggests again for that donor's open payments, with the values of that moment.
 - The next import uses the new values.
+- Letters are built when they are shown. A new letter role, signer, name or EIN therefore changes the letters for confirmed payments too. The Chart of accounts section says: "A new letter role also changes the letters for payments you have already confirmed."
+- The menus for the contribution accounts accept any income account, also one with the letter role "Not on letters". Contributions suggested to such an account are not on a letter.
 
 ## Price list
 
@@ -47,7 +52,8 @@ Title: "2026 price list", for this year. A note explains price, value and contri
 - **Plans**, grouped as Subscriptions, Monthly donations and One-time products: the plan as PayPal names it, its short name, price, value, contribution and a note.
   - The short name is a text field. It is the name of the plan in Categorize (decision D46). A change is saved when she leaves the field, with the message "Saved. The plan is now shown as "Patron print"." An empty name is refused. A hint above the tables says: "Write it so it fits in a sentence, for example: the ___ price."
   - The price and the value are money fields. The contribution is the price minus the value, and is not a field. Both are saved together when she leaves either field, with the message "Saved. Payments that are already imported keep the suggestion they have." The price list row in use on December 31 of the year is changed in place.
-  - Refused, with "Nothing was changed.": "The price cannot be zero.", "The value cannot be more than the price.", "The price must be an amount, for example 45.00." and, for a plan that is all contribution, "All of this plan is a contribution, so its value stays at zero."
+  - A plan with no contribution (value equal to price) stays that way when only its price is changed: the value changes with the price, and the message says "Saved. The value changed with the price, because this plan has no contribution."
+  - Refused, with "Nothing was changed.": "The price cannot be zero.", "The value cannot be more than the price. Lower the value first.", "The price must be an amount, for example 45.00." and, for a plan that is all contribution, "All of this plan is a contribution, so its value stays at zero."
   - A plan that gets a contribution for the first time uses the account for a contribution from a person.
   - A plan with a value and a contribution: "The letter states the value."
   - A plan that is all contribution: "All of it is a contribution."

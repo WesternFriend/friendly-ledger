@@ -185,7 +185,7 @@ describe('savePlanPrice', () => {
 	it('refuses a value above the price, a price of zero and text', async () => {
 		const id = (await patron())?.planId ?? 0;
 		await expect(savePlanPrice(sql, id, 2026, '90', '91')).rejects.toThrow(
-			'The value cannot be more than the price.'
+			'The value cannot be more than the price. Lower the value first.'
 		);
 		await expect(savePlanPrice(sql, id, 2026, '0', '0')).rejects.toThrow('cannot be zero');
 		await expect(savePlanPrice(sql, id, 2026, 'abc', '45')).rejects.toBeInstanceOf(Refused);

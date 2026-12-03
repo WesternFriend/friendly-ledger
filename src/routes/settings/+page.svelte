@@ -189,7 +189,8 @@
 <h1>Settings</h1>
 <p class="muted intro">
 	These values were set up for Western Friend. A change is saved when you leave the field. It is
-	used from then on: payments that are already imported keep the suggestion they have.
+	used from then on: payments that are already imported keep the suggestion they have. Letters are
+	the exception: they always use the values shown here.
 </p>
 
 <section class="card" aria-labelledby="appearance-heading">
@@ -304,7 +305,8 @@
 		<h2 id="accounts-heading">Chart of accounts</h2>
 		<p class="muted">
 			The letter role decides how an account appears on letters. The class is the second label on
-			each split line. The code of an account cannot be changed.
+			each split line. The code of an account cannot be changed. A new letter role also changes the
+			letters for payments you have already confirmed.
 		</p>
 		<table class="list">
 			<thead>

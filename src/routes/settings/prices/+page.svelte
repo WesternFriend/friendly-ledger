@@ -44,12 +44,23 @@
 		const priceBefore = formatCents(row.priceCents ?? 0);
 		const valueBefore = formatCents(row.valueCents ?? 0);
 		if (price.value.trim() === priceBefore && value.value.trim() === valueBefore) return;
+		// A plan with no contribution stays that way when only its price changes.
+		const follows =
+			field === price && row.valueCents === row.priceCents && value.value.trim() === valueBefore;
 		try {
-			await savePlanPrice(appSql, row.planId, list.year, price.value, value.value);
+			await savePlanPrice(
+				appSql,
+				row.planId,
+				list.year,
+				price.value,
+				follows ? price.value : value.value
+			);
 			list = await loadPriceList(appSql, list.year);
 			saved = {
 				ok: true,
-				text: `Saved. Payments that are already imported keep the suggestion they have.`
+				text: follows
+					? 'Saved. The value changed with the price, because this plan has no contribution.'
+					: 'Saved. Payments that are already imported keep the suggestion they have.'
 			};
 		} catch (error) {
 			price.value = priceBefore;
@@ -109,7 +120,8 @@
 	<p class="muted">
 		You can change the short name, the price and the value of a plan. A change is saved when you
 		leave the field. The contribution is the price minus the value. The app uses a new price from
-		then on: payments that are already imported keep the suggestion they have.
+		then on: payments that are already imported keep the suggestion they have. For a plan with no
+		contribution, the value changes with the price.
 	</p>
 
 	<section class="card" aria-labelledby="prices-heading">

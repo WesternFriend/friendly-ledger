@@ -233,7 +233,8 @@ export async function savePlanPrice(
 	const priceCents = amountOf(priceInput, 'The price');
 	const valueCents = amountOf(valueInput, 'The value');
 	if (priceCents === 0) throw new Refused('The price cannot be zero.');
-	if (valueCents > priceCents) throw new Refused('The value cannot be more than the price.');
+	if (valueCents > priceCents)
+		throw new Refused('The value cannot be more than the price. Lower the value first.');
 	const day = `${year}-12-31`;
 	const [rows, settings] = await Promise.all([
 		sql.select<{ id: number; value_account: string | null; contribution_account: string | null }>(
