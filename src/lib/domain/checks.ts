@@ -121,7 +121,7 @@ export function checkUses(
 ): CheckUse[] {
 	const wanted: [string, string | null][] = [
 		['A contribution', settings.contributionAccount],
-		['A contribution from a meeting', settings.organizationAccount],
+		['A contribution from a meeting or organization', settings.organizationAccount],
 		['A subscription', SUBSCRIPTION_ACCOUNT],
 		['A book purchase', BOOKS_ACCOUNT]
 	];

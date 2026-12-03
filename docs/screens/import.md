@@ -6,7 +6,7 @@ Sources: the design canvas (layout and flow), `SPEC.md` sections 4.1, 5.5 and 5.
 
 Route: `/import`. Sidebar label: "Import".
 
-Design: artboard `Import` ("Import PayPal: preview before saving"). The artboard was redone on 3 December 2026 and compared with this page: see `README.md` in this folder.
+Design: artboard `Import` ("Import PayPal: preview before saving"). Compared on 3 December 2026: in step with this page. The screen is behind: see the end.
 
 ## Purpose
 
@@ -19,8 +19,8 @@ The screen is one flow with four steps, shown as a row at the top: **1. Choose f
 ### 1. Choose file
 
 - One button, "Choose PayPal file", opens the macOS file picker for `.csv` files. The app reads the file and never moves, changes or deletes it.
-- Under the button, shown until the first import is done: "Use the file as downloaded from PayPal. Opening and saving it in Excel can change it."
-- Below it: the import history (see "Import history").
+- Under the button, every time: "Use the file as downloaded from PayPal. Opening and saving it in Excel can change it." She can open any month's file in Excel before she imports it, so the line does not go away after the first import.
+- Below it: the earlier imports (see "Earlier imports").
 - Empty state, when nothing was ever imported: "No imports yet. Download the month's report from PayPal, then choose the file here."
 
 ### 2. Check columns
@@ -59,7 +59,7 @@ Notices, shown only when they apply:
 | A row cannot be read (bad date or amount)                     | "2 rows could not be read", with the row numbers and the reason. Import stays possible for the other rows.                                      |
 | The seeded Description values are still unconfirmed           | No notice. This is a setting, not a problem with the file.                                                                                      |
 
-"What the app suggests for the new payments", with the line "You confirm each one in Categorize payments." One row per group, with a count:
+"What the app suggests for the 84 new payments" (with the real count), with the line "You confirm each one in Categorize payments." One row per group, with a count. The counts of the groups add up to the new payments:
 
 | Group                         | Meaning                                                                                          |
 | ----------------------------- | ------------------------------------------------------------------------------------------------ |
@@ -68,8 +68,8 @@ Notices, shown only when they apply:
 | Subscription and contribution | Patron subscriptions, split from the price list                                                  |
 | Refunds                       | Linked to the original payment when it is found                                                  |
 | Needs your decision           | No safe suggestion. The most common reasons are listed with counts                               |
-| New subscriptions             | Subscription IDs not linked to a plan yet. "You look each one up in PayPal once."                |
-| New donors                    | Payers the app has not seen before, and "Possible match" cases                                   |
+
+Under the groups, one line for what else the file brings. It is not a group, because these payments are already counted above: "Also in this file: 6 new donors (1 possible match), and 3 new PayPal subscriptions. You look each subscription up in PayPal once." A part with a count of zero is left out, and the line is not shown when both are zero.
 
 Buttons: "Back", and the main button "Import 84 payments" (with the real count). When there are no new payments, the main button is disabled and the text says "Nothing new in this file."
 
@@ -78,11 +78,11 @@ Empty rows at the end of the file are skipped without a message.
 ### 4. Import
 
 - Everything is saved in one step: the import batch, the payments, their suggested split lines, and the new donors. If anything fails, nothing is saved, and the screen says "The import did not finish. Nothing was saved." with the reason in plain words.
-- Then: "84 payments imported." with two buttons: "Categorize payments" (main) and "Import another file". An "Undo" message for the import is shown.
+- Then: "84 payments imported." and under it "75 have a suggestion. 9 need your decision." Then two buttons: "Categorize payments" (main) and "Import another file". An "Undo" message for the import is shown.
 
-## Import history
+## Earlier imports
 
-A table under step 1: file name, date imported, date range, new payments, duplicates skipped, and "Undo".
+A table under step 1, with the heading "Earlier imports": file name, date imported, date range, new payments, duplicates skipped, and "Undo".
 
 - Undo asks first: "Undo this import? Its 84 payments will be removed." If some are confirmed: "4 payments are confirmed. Their categorization will be lost." It also removes the donors and subscription links the import created (`SPEC.md` 5.6). An import never changes a payment of another import, so undo returns the app to the state before it.
 - Undo is not offered when a payment of the batch is in a closed month or a sent letter. The row says why: "This import has payments in a closed month."
@@ -96,7 +96,9 @@ A table under step 1: file name, date imported, date range, new payments, duplic
 
 ## Differences from the canvas
 
-Compared with the artboard `Import` on 3 December 2026. The steps, the three counts, the notices, the groups and the history are the same. The open differences are in `README.md` in this folder: they wait for the work on the preview.
+Compared with the artboard `Import` on 3 December 2026: the artboard and this page are in step.
+
+The screen is behind this page until the work on the Import screen is done. It still shows the line about Excel only before the first import, lists new subscriptions and new donors as two rows of the groups, has no count in the heading of the groups, has no line under "84 payments imported.", and names the history "Import history".
 
 Not on the artboard: choosing columns by hand, the file that is not a PayPal statement, the other notices, "Nothing new in this file." and an import that did not finish.
 

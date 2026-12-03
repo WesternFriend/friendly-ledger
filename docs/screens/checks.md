@@ -57,14 +57,14 @@ One row for each check. The columns: "Date on the check", "Name on the check", "
 
 A menu in plain words (example D6). It starts at "Choose…", and the editor chooses for every check. The app does not guess: a $45.00 check can be a subscription or a contribution (decision D44).
 
-| Choice                        | The check goes to                                           |
-| ----------------------------- | ----------------------------------------------------------- |
-| A contribution                | The account for a contribution from a person (420)          |
-| A contribution from a meeting | The account for a contribution from an organization (420.2) |
-| A subscription                | 400 · Subscriptions                                         |
-| A book purchase               | 465 · Sales - Backlist                                      |
-| Other account…                | Any income account, chosen from a second menu               |
-| Split… (decide in Categorize) | No account yet, for a check that needs more than one (D4)   |
+| Choice                                        | The check goes to                                           |
+| --------------------------------------------- | ----------------------------------------------------------- |
+| A contribution                                | The account for a contribution from a person (420)          |
+| A contribution from a meeting or organization | The account for a contribution from an organization (420.2) |
+| A subscription                                | 400 · Subscriptions                                         |
+| A book purchase                               | 465 · Sales - Backlist                                      |
+| Other account…                                | Any income account, chosen from a second menu               |
+| Split… (decide in Categorize)                 | No account yet, for a check that needs more than one (D4)   |
 
 - Under the menu, small: the account of the choice, "420 · Contributions- Individuals". For "Split…": "Saved as "Needs your decision"."
 - The first two choices follow the accounts chosen in Settings.
@@ -107,9 +107,8 @@ Shown under the row:
 Compared with the artboard `Checks` on 3 December 2026.
 
 - The artboard has the help line "Enter the checks from one bank deposit. The total should match the deposit on your bank statement." under the title. The screen has that kind of line on the list of deposits, and "Enter each check from the stack…" on a deposit.
-- The band on the artboard says "Matches the bank statement." and "… Usually a missing check or a typing mistake." The screen keeps its own wording.
+- When the checks do not match, the band on the artboard ends with "Usually a missing check or a typing mistake." The screen says "A missing check or a typing mistake is the usual cause."
 - On the artboard the line beside Save is shown only while the question about a donor is open. The screen shows the shorter line the rest of the time.
-- The artboard hides the question once she chose. The screen keeps it, so the answer can be changed.
 - The artboard names the accounts in short ("420 Contributions"). The screen uses the names from Settings.
 - Built, not on the artboard: every field of every row can be changed, "Add a check" and "Remove", the list of deposits, "Cancel", "Delete this deposit", the messages under a row, and the closed month.
 - Not built: "Attach scans", choosing the tax year by hand, and marking an amount that is unusual for a donor (outside the MVP, and no longer on the artboard).

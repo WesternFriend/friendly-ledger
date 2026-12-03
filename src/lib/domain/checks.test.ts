@@ -208,7 +208,7 @@ describe('checkUses (examples D6)', () => {
 		expect(checkUses(settings, accounts)).toEqual([
 			{ label: 'A contribution', code: '420', name: 'Contributions- Individuals' },
 			{
-				label: 'A contribution from a meeting',
+				label: 'A contribution from a meeting or organization',
 				code: '420.2',
 				name: 'Contributions- Quaker Meetings'
 			},

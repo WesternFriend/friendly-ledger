@@ -305,14 +305,14 @@ With one donor of that name, the check goes to that donor ("Existing donor", or 
 
 The menu "What it was for" starts at "Choose…". With the accounts as set up:
 
-| Choice                        | Account                                         |
-| ----------------------------- | ----------------------------------------------- |
-| A contribution                | 420 · Contributions- Individuals                |
-| A contribution from a meeting | 420.2 · Contributions- Quaker Meetings          |
-| A subscription                | 400 · Subscriptions                             |
-| A book purchase               | 465 · Sales - Backlist                          |
-| Other account…                | She picks any income account from a second menu |
-| Split… (decide in Categorize) | None yet (D4)                                   |
+| Choice                                        | Account                                         |
+| --------------------------------------------- | ----------------------------------------------- |
+| A contribution                                | 420 · Contributions- Individuals                |
+| A contribution from a meeting or organization | 420.2 · Contributions- Quaker Meetings          |
+| A subscription                                | 400 · Subscriptions                             |
+| A book purchase                               | 465 · Sales - Backlist                          |
+| Other account…                                | She picks any income account from a second menu |
+| Split… (decide in Categorize)                 | None yet (D4)                                   |
 
 Expected: the account of the choice is shown under the menu. The first two follow the accounts chosen in Settings. A check saved to 410 with "Other account…" opens again as "Other account…" with 410 chosen. A check with no choice cannot be saved: "Choose what the check was for."
 

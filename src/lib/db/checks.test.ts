@@ -427,7 +427,7 @@ describe('deleteBatch and loadCheckChoices', () => {
 		// D6: the everyday choices in plain words, with the accounts set in Settings.
 		expect(choices.uses.map((use) => [use.label, use.code])).toEqual([
 			['A contribution', '420'],
-			['A contribution from a meeting', '420.2'],
+			['A contribution from a meeting or organization', '420.2'],
 			['A subscription', '400'],
 			['A book purchase', '465']
 		]);
