@@ -6,6 +6,7 @@
 	import {
 		loadSettingsView,
 		Refused,
+		SavedNotApplied,
 		saveAccount,
 		saveAccountSetting,
 		saveLetterListPayments,
@@ -80,6 +81,11 @@
 			status = { section, ok: true, text: 'Saved.' };
 			return true;
 		} catch (error) {
+			if (error instanceof SavedNotApplied) {
+				view = await loadSettingsView(appSql);
+				status = { section, ok: false, text: error.message };
+				return true;
+			}
 			const why = error instanceof Refused ? error.message : 'The change could not be saved.';
 			status = { section, ok: false, text: `${why} Nothing was changed.` };
 			return false;

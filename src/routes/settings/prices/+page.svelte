@@ -4,6 +4,7 @@
 	import {
 		loadPriceList,
 		Refused,
+		SavedNotApplied,
 		savePlanPrice,
 		savePlanShortName,
 		type PriceList,
@@ -44,17 +45,10 @@
 		const priceBefore = formatCents(row.priceCents ?? 0);
 		const valueBefore = formatCents(row.valueCents ?? 0);
 		if (price.value.trim() === priceBefore && value.value.trim() === valueBefore) return;
-		// A plan with no contribution stays that way when only its price changes.
-		const follows =
-			field === price && row.valueCents === row.priceCents && value.value.trim() === valueBefore;
+		// null: only the price was changed, so a plan with no contribution keeps none.
+		const valueInput = value.value.trim() === valueBefore ? null : value.value;
 		try {
-			await savePlanPrice(
-				appSql,
-				row.planId,
-				list.year,
-				price.value,
-				follows ? price.value : value.value
-			);
+			const follows = await savePlanPrice(appSql, row.planId, list.year, price.value, valueInput);
 			list = await loadPriceList(appSql, list.year);
 			saved = {
 				ok: true,
@@ -63,6 +57,11 @@
 					: 'Saved. Payments you have not confirmed yet now use this price.'
 			};
 		} catch (error) {
+			if (error instanceof SavedNotApplied) {
+				list = await loadPriceList(appSql, list.year);
+				saved = { ok: false, text: error.message };
+				return;
+			}
 			price.value = priceBefore;
 			value.value = valueBefore;
 			const why = error instanceof Refused ? error.message : 'The price could not be saved.';

@@ -572,10 +572,11 @@ async function resuggestStatements(
 	which: { donorId: number } | { paymentId: number } | 'all',
 	donorType: DonorType | null
 ): Promise<Statement[]> {
-	// 'all' leaves a payment alone when the editor entered one of its lines herself.
+	// 'all' leaves a payment alone when one of its lines is the editor's own: entered by her,
+	// or imported from her spreadsheet. Lines from a price or a linked plan are the app's.
 	let filter: [string, number[]] = [
 		`NOT EXISTS (SELECT 1 FROM allocations WHERE allocations.payment_id = payments.id
-		             AND allocations.source <> 'suggested')`,
+		             AND allocations.source IN ('user', 'imported'))`,
 		[]
 	];
 	if (which !== 'all') {

@@ -42,7 +42,8 @@ There is no Save button. A field is saved when she leaves it, and a menu or chec
 Decision D50. Tests in `src/lib/db/categorize.test.ts` hold the first three points.
 
 - After a change of a price, a value, an account name or class, a contribution account or a keyword, the app suggests again for every PayPal payment that is not confirmed. Categorize therefore always matches Settings.
-- Left as they are: confirmed payments, payments marked as not income, payments in a closed month, and a payment with a split line she entered herself.
+- Left as they are: confirmed payments, payments marked as not income, payments in a closed month, and a payment with a split line she entered herself or imported from her spreadsheet.
+- When the value was saved but the payments could not be updated, the section says: "The change was saved, but the payments you have not confirmed could not be updated. Close the app, open it again and save this value once more." The field keeps the new value.
 - A suggestion can turn into a question. A $90.00 payment suggested as the Patron print subscription goes to "Needs your decision" when that price becomes $96.00, because $90.00 is no longer a price.
 - Refunds and checks are not suggested again. A refund keeps the lines taken from its payment, and the app suggests nothing for a check.
 - The next import uses the new values.

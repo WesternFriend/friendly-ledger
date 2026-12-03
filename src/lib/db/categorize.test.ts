@@ -19,6 +19,7 @@ import {
 	loadChoices,
 	markNotIncome,
 	restorePayment,
+	resuggestOpenPayments,
 	undoConfirm,
 	type PaymentView
 } from './categorize.ts';
@@ -619,6 +620,23 @@ describe('a change in Settings and the payments that are not confirmed', () => {
 		return found;
 	}
 
+	it('changes nothing when Settings did not change', async () => {
+		const snapshot = async () =>
+			[...(await listPayments(sql, 2026, 10)), ...(await listPayments(sql, 2026, 11))].map(
+				(entry) => ({
+					id: entry.id,
+					status: entry.status,
+					code: entry.suggestionCode,
+					reason: entry.suggestionReason,
+					plan: entry.suggestedPlanId,
+					lines: entry.lines
+				})
+			);
+		const before = await snapshot();
+		await resuggestOpenPayments(sql);
+		expect(await snapshot()).toEqual(before);
+	});
+
 	it('suggests again after the price of a plan changes', async () => {
 		// B1: $90.00, suggested as the Patron print subscription.
 		const before = find(october, 'FAKE0000000000001');
@@ -662,6 +680,17 @@ describe('a change in Settings and the payments that are not confirmed', () => {
 		expect(
 			(await reload(edited.transactionId ?? '')).lines.map((line) => line.accountCode)
 		).toEqual(['420']);
+	});
+
+	it('suggests again for a payment whose lines came from a linked plan', async () => {
+		// The app writes "plan" lines for a renewal of a linked subscription.
+		const before = find(october, 'FAKE0000000000001');
+		sql.run(`UPDATE allocations SET source = 'plan' WHERE payment_id = ${before.id}`);
+		await savePlanPrice(sql, before.suggestedPlanId ?? 0, 2026, '96', '48');
+		expect(await reload('FAKE0000000000001')).toMatchObject({
+			status: 'needs_decision',
+			lines: []
+		});
 	});
 
 	it('asks about a payer after a keyword that fits the name is added', async () => {

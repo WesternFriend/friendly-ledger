@@ -182,6 +182,22 @@ describe('savePlanPrice', () => {
 		expect(after).toMatchObject({ priceCents: 5000, valueCents: 4500, contributionAccount: '420' });
 	});
 
+	it('moves the value with the price for a plan with no contribution', async () => {
+		const list = await loadPriceList(sql, 2026);
+		const basic = list.prices.find((row) => row.planName === 'Basic Subscription - Print');
+		expect(await savePlanPrice(sql, basic?.planId ?? 0, 2026, '50', null)).toBe(true);
+		const after = (await loadPriceList(sql, 2026)).prices.find(
+			(row) => row.planId === basic?.planId
+		);
+		expect(after).toMatchObject({ priceCents: 5000, valueCents: 5000 });
+	});
+
+	it('keeps the value of a plan with a contribution when only its price changes', async () => {
+		const plan = await patron();
+		expect(await savePlanPrice(sql, plan?.planId ?? 0, 2026, '96', null)).toBe(false);
+		expect(await patron()).toMatchObject({ priceCents: 9600, valueCents: 4500 });
+	});
+
 	it('refuses a value above the price, a price of zero and text', async () => {
 		const id = (await patron())?.planId ?? 0;
 		await expect(savePlanPrice(sql, id, 2026, '90', '91')).rejects.toThrow(

@@ -9,6 +9,20 @@ import type { Sql, Statement } from './sql.ts';
 /** A change the app refuses. The message is written for the editor and is shown as it is. */
 export class Refused extends Error {}
 
+/** The value was saved, but suggesting again for the open payments failed. */
+export class SavedNotApplied extends Error {}
+
+const SAVED_NOT_APPLIED =
+	'The change was saved, but the payments you have not confirmed could not be updated. Close the app, open it again and save this value once more.';
+
+async function suggestAgain(sql: Sql): Promise<void> {
+	try {
+		await resuggestOpenPayments(sql);
+	} catch {
+		throw new SavedNotApplied(SAVED_NOT_APPLIED);
+	}
+}
+
 function setSetting(key: string, value: string): Statement {
 	return {
 		sql: `INSERT INTO settings (key, value) VALUES (?, ?)
@@ -217,29 +231,36 @@ export async function saveOrganizationKeywords(sql: Sql, words: readonly string[
 		if (word !== '' && !known) kept.push(word);
 	}
 	await sql.transaction([setSetting('organization_keywords', JSON.stringify(kept))]);
-	await resuggestOpenPayments(sql);
+	await suggestAgain(sql);
 }
 
 /**
  * Changes the price and the value of a plan in the price list of the year. The contribution is
  * the rest. The row in use on December 31 is changed in place (docs/decisions.md, D49).
+ *
+ * `valueInput` is null when only the price was changed. A plan with no contribution (value
+ * equal to price) then stays that way: its value changes with the price. Any other plan keeps
+ * its value. Returns true when the value followed the price.
  */
 export async function savePlanPrice(
 	sql: Sql,
 	planId: number,
 	year: number,
 	priceInput: string,
-	valueInput: string
-): Promise<void> {
+	valueInput: string | null
+): Promise<boolean> {
 	const priceCents = amountOf(priceInput, 'The price');
-	const valueCents = amountOf(valueInput, 'The value');
 	if (priceCents === 0) throw new Refused('The price cannot be zero.');
-	if (valueCents > priceCents)
-		throw new Refused('The value cannot be more than the price. Lower the value first.');
 	const day = `${year}-12-31`;
 	const [rows, settings] = await Promise.all([
-		sql.select<{ id: number; value_account: string | null; contribution_account: string | null }>(
-			`SELECT id, value_account, contribution_account FROM plan_prices
+		sql.select<{
+			id: number;
+			price_cents: number;
+			value_cents: number;
+			value_account: string | null;
+			contribution_account: string | null;
+		}>(
+			`SELECT id, price_cents, value_cents, value_account, contribution_account FROM plan_prices
 			 WHERE plan_id = ? AND valid_from <= ? AND (valid_to IS NULL OR valid_to >= ?)
 			 ORDER BY valid_from DESC LIMIT 1`,
 			[planId, day, day]
@@ -248,6 +269,12 @@ export async function savePlanPrice(
 	]);
 	const row = rows[0];
 	if (!row) throw new Refused(`This plan has no price for ${year} yet.`);
+	const follows = valueInput === null && row.value_cents === row.price_cents;
+	let valueCents = follows ? priceCents : row.value_cents;
+	if (valueInput !== null) valueCents = amountOf(valueInput, 'The value');
+	if (valueCents > priceCents) {
+		throw new Refused('The value cannot be more than the price. Lower the value first.');
+	}
 	if (valueCents > 0 && row.value_account === null) {
 		throw new Refused('All of this plan is a contribution, so its value stays at zero.');
 	}
@@ -262,7 +289,8 @@ export async function savePlanPrice(
 			params: [priceCents, valueCents, contributionAccount, row.id]
 		}
 	]);
-	await resuggestOpenPayments(sql);
+	await suggestAgain(sql);
+	return follows;
 }
 
 export interface AccountChange {
@@ -291,7 +319,7 @@ export async function saveAccount(sql: Sql, code: string, change: AccountChange)
 			params: [name, change.defaultClass, code]
 		}
 	]);
-	await resuggestOpenPayments(sql);
+	await suggestAgain(sql);
 }
 
 // Fees go to an expense account. A suggested contribution goes to an account that is on
@@ -316,5 +344,5 @@ export async function saveAccountSetting(
 	);
 	if (accounts.length === 0) throw new Refused('Choose an account from the list.');
 	await sql.transaction([setSetting(key, code)]);
-	if (key !== 'paypal_fee_account') await resuggestOpenPayments(sql);
+	if (key !== 'paypal_fee_account') await suggestAgain(sql);
 }
