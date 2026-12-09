@@ -2,7 +2,7 @@
 
 ## Who does what
 
-- The developer holds the Apple Developer ID, and signs and notarizes each release. The certificate is from the developer's personal Apple Developer account (D57).
+- The developer holds the Apple Developer ID, and signs and notarizes each release. The certificate is from the developer's personal Apple Developer account (D57). The release workflow on GitHub signs and notarizes, after the developer approves the run (D58).
 
 ## Before first install
 

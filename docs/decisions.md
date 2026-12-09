@@ -69,7 +69,7 @@ Why: transparency for the community, and other small organizations may use it. A
 Status: Active. License to be confirmed by Western Friend (Apache-2.0 suggested).
 
 **D15. 2026-12-02. macOS first, signed and notarized.**
-Why: the editor uses a Mac. Signing with an Apple Developer ID lets her install updates without security warnings. The developer holds the Apple Developer ID and signs and notarizes each release.
+Why: the editor uses a Mac. Signing with an Apple Developer ID lets her install updates without security warnings. The developer holds the Apple Developer ID and signs and notarizes each release. D57 and D58 say which account signs and how.
 Status: Active.
 
 **D16. 2026-12-02. Tax year in the payment's own time zone.**
@@ -240,4 +240,8 @@ Status: Active.
 
 **D57. 2026-12-09. Releases are signed with the developer's personal Apple Developer account.**
 Why: the developer already has a paid membership, and an organization account for Western Friend needs a D-U-N-S number and a longer approval. macOS shows the developer's name as the one who made the app, not "Western Friend". The app's identifier (`org.westernfriend.friendlyledger`) does not depend on the account, so the project can move to an organization account later by signing a new release with its certificate.
+Status: Active.
+
+**D58. 2026-12-09. The release workflow on GitHub signs and notarizes each release, after the developer approves the run.**
+Why: a signed build from CI is made the same way every time, from a tagged commit that passed every check. The Developer ID certificate and the notarization key are kept as secrets of the `release` environment on GitHub, which only a run for a release tag (D56) can read, and only after the developer approves it. The developer still decides every release (D15), and a release is public only after the developer publishes the draft. This replaces signing by hand on the developer's Mac.
 Status: Active.
