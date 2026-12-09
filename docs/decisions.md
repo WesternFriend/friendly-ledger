@@ -237,3 +237,7 @@ Status: Active.
 Why: the release workflow, the tag rule on GitHub and the freeze in D19 need one pattern to match. Semantic versioning (semver.org) tells the editor and other organizations how big a change is. The tag must match `version` in `tauri.conf.json` and `src-tauri/Cargo.toml`, without the "v".
 A tag with a pre-release part, such as `v0.1.0-rc.1`, is a test build. It goes through the same signed release, as a pre-release on GitHub, but it does not freeze migrations and the app never offers it as an update. So the release workflow can be tested before the first real release. The first tag of the form `vMAJOR.MINOR.PATCH` (no "-" part) freezes them: `git tag --list 'v*' | grep -E '^v[0-9]+[.][0-9]+[.][0-9]+$'` finds it.
 Status: Active.
+
+**D57. 2026-12-09. Releases are signed with the developer's personal Apple Developer account.**
+Why: the developer already has a paid membership, and an organization account for Western Friend needs a D-U-N-S number and a longer approval. macOS shows the developer's name as the one who made the app, not "Western Friend". The app's identifier (`org.westernfriend.friendlyledger`) does not depend on the account, so the project can move to an organization account later by signing a new release with its certificate.
+Status: Active.
