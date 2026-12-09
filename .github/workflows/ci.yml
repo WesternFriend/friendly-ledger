@@ -1,0 +1,53 @@
+# Checks every pull request and every push to main.
+# Runs the same steps as `hk check --all` on a developer's machine (hk.pkl), with
+# the tool versions pinned in mise.toml. This workflow gets no secrets.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new push to the same pull request cancels the run that is still going.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: hk check --all
+    # macOS: Rust lint (clippy) compiles against the macOS libraries Tauri uses,
+    # and macOS is the only platform the app ships on (decision D15).
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      # Actions are pinned to a full commit SHA, because a tag can be moved.
+      # The comment names the release the SHA belongs to.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The secret scan reads the whole history (hk.pkl, gitleaks-push).
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          install: true
+          cache: true
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src-tauri
+
+      - name: Install npm packages
+        run: mise exec -- npm ci
+
+      # Tauri's build step reads the built frontend (frontendDist in
+      # tauri.conf.json), so clippy fails on a fresh checkout without it.
+      - name: Build the frontend
+        run: mise exec -- npm run build
+
+      - name: Run all checks
+        run: mise exec -- hk check --all
