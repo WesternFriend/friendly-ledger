@@ -1,0 +1,16 @@
+Tauri
+SvelteKit
+Svelte
+SQLite
+PayPal
+Vitest
+Quaker
+Quakers
+EIN
+WCAG
+macOS
+iCloud
+FileVault
+gitleaks
+hk
+mise

@@ -1,0 +1,164 @@
+/* Shared pieces of the screens: buttons, cards, notices and tables. Colors come from tokens.css. */
+
+h1 {
+	margin: 0 0 4px;
+	font-size: 24px;
+}
+
+h2 {
+	margin: 0 0 8px;
+	font-size: 17px;
+}
+
+.muted {
+	color: var(--text-muted);
+}
+
+.card {
+	margin-bottom: 20px;
+	padding: 20px 24px;
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-card);
+}
+
+.button {
+	display: inline-block;
+	padding: 8px 14px;
+	font: inherit;
+	font-weight: 500;
+	color: var(--on-accent);
+	background: var(--accent);
+	border: 1px solid var(--accent);
+	border-radius: var(--radius);
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.button.secondary {
+	color: var(--text);
+	background: var(--surface-2);
+	border-color: var(--border-strong);
+}
+
+.button.quiet {
+	padding: 4px 8px;
+	color: var(--accent-text);
+	background: none;
+	border-color: transparent;
+}
+
+/* Gray, not a dimmed accent: a disabled button must not look like a slow one. */
+.button:disabled {
+	color: var(--text-muted);
+	background: var(--surface-2);
+	border-color: var(--border);
+	cursor: not-allowed;
+}
+
+.button.quiet:disabled {
+	background: transparent;
+	border-color: transparent;
+}
+
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	align-items: center;
+}
+
+.notice {
+	margin: 0 0 10px;
+	padding: 10px 14px;
+	border-radius: var(--radius);
+	background: var(--accent-soft);
+	color: var(--text);
+}
+
+.notice.warn {
+	background: var(--warn-bg);
+	color: var(--warn-text);
+}
+
+.notice.error {
+	background: var(--error-bg);
+	color: var(--error-text);
+}
+
+.notice.ok {
+	background: var(--ok-bg);
+	color: var(--ok-text);
+}
+
+table.list {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+table.list th,
+table.list td {
+	padding: 8px 10px;
+	text-align: left;
+	border-bottom: 1px solid var(--border);
+	vertical-align: top;
+}
+
+table.list th {
+	font-weight: 600;
+	color: var(--text-muted);
+	background: var(--surface-2);
+}
+
+table.list .amount {
+	text-align: right;
+	white-space: nowrap;
+}
+
+input[type='text'],
+select {
+	padding: 6px 8px;
+	font: inherit;
+	color: var(--text);
+	background: var(--bg);
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius);
+}
+
+a {
+	color: var(--accent-text);
+}
+
+dialog {
+	max-width: 480px;
+	padding: 20px 24px;
+	color: var(--text);
+	background: var(--surface);
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-card);
+}
+
+dialog::backdrop {
+	background: var(--backdrop);
+}
+
+/* Text for screen readers only. */
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+/* A button that reads as a link, for small actions inside text. */
+button.link {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--accent-text);
+	font: inherit;
+	text-decoration: underline;
+	cursor: pointer;
+}

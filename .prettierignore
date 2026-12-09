@@ -1,0 +1,19 @@
+# Package Managers
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+bun.lock
+bun.lockb
+
+# Miscellaneous
+/static/
+
+# Exported design canvas and Tauri build output
+/docs/design/
+/src-tauri/target/
+/src-tauri/gen/
+
+# Installed agent skills and their lock file
+/.agents/
+/.claude/
+/skills-lock.json

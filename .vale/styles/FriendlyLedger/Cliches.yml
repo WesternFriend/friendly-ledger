@@ -1,0 +1,24 @@
+# Words that make text sound machine-written and say little.
+extends: existence
+message: "Avoid '%s'. Say plainly what you mean."
+level: error
+ignorecase: true
+tokens:
+  - journey
+  - landscape
+  - symphony
+  - tapestry
+  - testament
+  - nexus
+  - delve
+  - delves
+  - delving
+  - dive
+  - dives
+  - diving
+  - embark
+  - embarks
+  - embarking
+  - navigating
+  - realm
+  - bustling

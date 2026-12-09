@@ -1,0 +1,8 @@
+# Short, direct sentences: one idea each. Long sentences hide steps and
+# conditions, and they are harder for non-native readers.
+extends: occurrence
+message: 'Try to keep sentences under 25 words.'
+level: warning
+scope: sentence
+max: 25
+token: \b(\w+)\b

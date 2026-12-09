@@ -155,3 +155,32 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# SvelteKit
+/build
+/.svelte-kit
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
+
+# OS
+.DS_Store
+
+# Tauri / Rust
+src-tauri/target/
+src-tauri/gen/
+
+# Never commit real data
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+/data/
+/backups/
+*.xlsx
+!tests/fixtures/*.xlsx
+*.csv
+!tests/fixtures/*.csv
+*.pdf
+!docs/**/*.pdf

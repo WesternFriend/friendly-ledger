@@ -1,0 +1,78 @@
+/*
+ * Design tokens. Components use only these custom properties, never hard-coded colors,
+ * so both themes work without changing components.
+ * Every text and background pair must meet WCAG AA (4.5:1 for body text).
+ */
+:root {
+	--font-ui: Inter, system-ui, sans-serif;
+	--font-letter: 'Source Serif 4', Georgia, serif;
+	--radius: 8px;
+	--radius-card: 10px;
+	--backdrop: rgb(0 0 0 / 50%); /* behind a dialog */
+
+	/* Paper: letters and PDF previews are always light, in both themes. */
+	--paper-bg: #ffffff;
+	--paper-text: #1c1f23;
+	--paper-rule: #c9cfd6;
+}
+
+/* Dark is the default theme. */
+:root,
+:root[data-theme='dark'] {
+	color-scheme: dark;
+	--bg: #15181c;
+	--surface: #1d2126;
+	--surface-2: #252a30; /* table headers, inset panels */
+	--border: #323840;
+	--border-strong: #48505a;
+	--text: #e8eaed;
+	--text-muted: #a3abb5;
+	--accent: #2d74a8; /* primary button background */
+	--on-accent: #ffffff; /* text on the accent background */
+	--accent-soft: #1e3445; /* selected nav item, info panels */
+	--accent-text: #9ccaf0; /* links, selected nav text */
+	--focus: #9ccaf0;
+	--ok-bg: #16351f;
+	--ok-text: #86d9a0;
+	--warn-bg: #3a2a12;
+	--warn-text: #f2c46b;
+	--error-bg: #3d1a1a;
+	--error-text: #f5a3a3;
+}
+
+:root[data-theme='light'] {
+	color-scheme: light;
+	--bg: #f7f7f5;
+	--surface: #ffffff;
+	--surface-2: #fafaf8;
+	--border: #e3e3de;
+	--border-strong: #c9cfd6;
+	--text: #1c1f23;
+	--text-muted: #5b6470;
+	--accent: #1f5f8b;
+	--on-accent: #ffffff;
+	--accent-soft: #e8f0f6;
+	--accent-text: #17496b;
+	--focus: #1f5f8b;
+	--ok-bg: #dcfce7;
+	--ok-text: #166534;
+	--warn-bg: #fef3c7;
+	--warn-text: #92400e;
+	--error-bg: #fee2e2;
+	--error-text: #991b1b;
+}
+
+body {
+	margin: 0;
+	font-family: var(--font-ui);
+	font-size: 15px;
+	line-height: 1.5;
+	background: var(--bg);
+	color: var(--text);
+	font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 2px;
+}

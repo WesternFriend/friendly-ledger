@@ -1,0 +1,16 @@
+# Words the spell checker must leave alone. Without this, `hk fix` and the
+# pre-commit hook would rewrite "EIN" (Employer Identification Number) to "IN",
+# and `org_ein` to `org_in` in a migration.
+[default.extend-words]
+ein = "ein"
+EIN = "EIN"
+
+[files]
+extend-exclude = [
+  "docs/design/",
+  "package-lock.json",
+  ".agents/",
+  ".claude/",
+  # Holds "nd" on purpose, to catch "2nd".
+  ".vale/styles/FriendlyLedger/Ordinals.yml",
+]

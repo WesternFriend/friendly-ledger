@@ -1,0 +1,28 @@
+[package]
+name = "friendly-ledger"
+version = "0.1.0"
+description = "Local-first income coding and year-end donation letters for small nonprofits"
+authors = ["Western Friend"]
+license = "Apache-2.0"
+repository = "https://github.com/WesternFriend/friendly-ledger"
+edition = "2024"
+rust-version = "1.94"
+
+[lib]
+name = "friendly_ledger_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt"] }
+
+[build-dependencies]
+tauri-build = { version = "2.8.0", features = [] }
+
+[dependencies]
+serde_json = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+tauri = { version = "2.13.0", features = [] }
+tauri-plugin-sql = { version = "2", features = ["sqlite"] }
+# The same sqlx the SQL plugin uses, for the run_transaction command.
+sqlx = { version = "0.9.1", default-features = false, features = ["sqlite"] }
+tauri-plugin-opener = "2"

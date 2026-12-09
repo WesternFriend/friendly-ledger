@@ -1,0 +1,6 @@
+# Dates are written "Nov 14, 2026", without "th" (docs/glossary.md).
+extends: existence
+message: "Write dates without ordinals: '%s'."
+level: warning
+raw:
+  - '\b\d{1,2}(?:st|nd|rd|th)\b'

@@ -1,0 +1,234 @@
+# Decisions
+
+A short record of decisions and the reasons for them. Read this before proposing a change to any of these. If a decision changes, do not delete it: mark it **Replaced** and add a new entry that explains why.
+
+Format: number, date, decision, why, status.
+
+---
+
+**D1. 2026-12-02. A desktop app with data only on the editor's computer.**
+Why: the data includes donors' names, addresses and giving history. Keeping it off the internet removes the biggest risk (a breach of a hosted service) and avoids hosting costs for a small nonprofit. The editor is one person on one computer.
+Trade-off: no access from other devices, and backups are essential (see D10).
+Status: Active.
+
+**D2. 2026-12-02. Tauri 2 + SvelteKit (static SPA) + SQLite.**
+Why: Tauri apps are much smaller than Electron apps and use the system web view. SvelteKit is familiar to the developer. SQLite is a single file, easy to back up.
+Consequence: SvelteKit runs with `ssr = false` and `adapter-static`. No server routes or form actions.
+Status: Active.
+
+**D3. 2026-12-02. No ORM at the start. `tauri-plugin-sql` with plain SQL migrations.**
+Why: the SvelteKit Drizzle add-on assumes a Node server, which Tauri does not have. Plain SQL is the shortest path to a working prototype. All database access goes through `src/lib/db/`, so Drizzle (with its `sqlite-proxy` driver) can be added later without touching the UI.
+Status: Active.
+
+**D4. 2026-12-02. The app replaces the editor's manual coding of PayPal payments.**
+Why: she already reads every PayPal payment, assigns account codes and splits Patron payments for the bookkeeper. Letters need exactly the same decisions. Doing it once, in the app, means one task instead of two and letters that always match the books. The editor agreed and is comfortable with a new app if it fits the task better than a spreadsheet.
+Consequence: the app must export the coded sheet in her current format every month (v1).
+Status: Active.
+
+**D5. 2026-12-02. PayPal payments come only from the PayPal CSV. Checks come from the bank side.**
+Why: the same PayPal money appears in the CSV, in her workbook, and as transfers to the bank. One owner per source prevents counting it twice.
+Consequence: the app never imports PayPal lines or PayPal-to-bank transfers from the workbook.
+Status: Active.
+
+**D6. 2026-12-02. No PayPal API in v1.**
+Why: no API key is available, and storing credentials adds risk. The CSV is enough.
+Consequence: the CSV has subscription IDs (`I-...`), not plan IDs. The editor links each subscription ID to a plan once, using an "Open in PayPal" link to look it up. Splits are suggested from the price until then.
+Status: Active.
+
+**D7. 2026-12-02. Suggest, never decide silently.**
+Why: a wrong automatic choice puts a wrong amount on a tax letter. Every suggestion shows its reason, and the editor confirms. Ambiguous cases (a one-time payment at a subscription price, a payment from a name that looks like an organization, before the editor has answered) go to "Needs your decision".
+Status: Active.
+
+**D8. 2026-12-02. Patron subscriptions are 50% subscription value and 50% contribution.**
+Why: confirmed by the editor. A Patron price is double the Basic price of the same format, and the extra half is a donation. No physical items come with any subscription or donation.
+Status: Active.
+
+**D9. 2026-12-02. A donor gets a letter when their contribution total for the year is more than zero. Letters are annual and cumulative.**
+Why: plain subscriptions are not contributions. Monthly donors should get one letter with their total. The editor's notes also mention "$45 or less": that is a setting (minimum yearly contribution), default $0 until confirmed.
+Status: Active. The threshold is settled in D54: there is none.
+
+**D10. 2026-12-02. Automatic backups, 3-2-1 rule.**
+Why: with local-only data (D1), a lost or broken laptop would lose the year's records. Backups run before migrations, before imports, and after sessions, to an external drive and an iCloud Drive folder.
+Status: Active.
+
+**D11. 2026-12-02. v1 stops at PDF letters.**
+Why: printing and mailing is the current process, and email adds sending, deliverability and privacy questions. Email is a stretch goal.
+Status: Active.
+
+**D12. 2026-12-02. Group subscription matching is shelved until next year.**
+Why: group orders come by check, are few, and can include mixed formats or added contributions. Group rates are stored as reference data; the editor codes group orders by hand.
+Status: Active.
+
+**D13. 2026-12-02. Two letter versions: contributions only, and includes a subscription.**
+Why: IRS rules require a payment over $75 that includes a subscription to be described with its value. The current letter says "no goods or services" to everyone, which does not fit Patron subscribers. The accountant should review version 2.
+Status: Active, pending accountant review.
+
+**D14. 2026-12-02. Open source, on the Western Friend GitHub. No personal data in the repository.**
+The repository moves to the Western Friend GitHub organization before the first release. The EIN and the editor's name and title are public information and may stay in the docs and seed data.
+Why: transparency for the community, and other small organizations may use it. All organization-specific details live in configuration and seed data.
+Status: Active. License to be confirmed by Western Friend (Apache-2.0 suggested).
+
+**D15. 2026-12-02. macOS first, signed and notarized.**
+Why: the editor uses a Mac. Signing with an Apple Developer ID lets her install updates without security warnings. The developer holds the Apple Developer ID and signs and notarizes each release.
+Status: Active.
+
+**D16. 2026-12-02. Tax year in the payment's own time zone.**
+Why: PayPal reports Pacific time. A December 31 evening payment must count in that year, even though it is already January in UTC or in Finland, where the developer works.
+Status: Active.
+
+**D17. 2026-12-02. No address import in v1. Addresses are optional.**
+Why: addresses live in a separate database, and matching it to donors is the most complex part of letters. It is not needed to prove the app. Letters print an address only if one was typed in; a recipient list export lets the editor address envelopes from her own database.
+Status: Active. Revisit if the editor uses window envelopes.
+
+**D18. 2026-12-02. Dark mode by default, with Light and Match macOS as options.**
+Why: both the editor and the developer prefer dark mode. Letters and PDFs stay light in every theme, because they are printed. All colors come from theme tokens, so both themes stay maintained.
+Status: Active.
+
+**D19. 2026-12-02. Migrations become frozen at the first release tag.**
+Why: the app records a checksum of every migration it has applied, so an edited migration stops the app from starting on an existing database. Before the editor has installed a build, no real database exists, and editing migrations keeps the history short and clean. After the first release tag, every change is a new migration file.
+Status: Active.
+
+**D20. 2026-12-02. Debug builds use their own database file, `friendly-ledger-dev.db`.**
+Why: the developer resets the database often (`npm run db:reset`). A separate file name means a reset can never touch a real database, even on a Mac that also has the released app. The name is decided in one place, in Rust, and the web side asks for it.
+Status: Active.
+
+**D21. 2026-12-02. The version 2 letter sentence names no plan. The plan's letter description supplies the wording.**
+Why: all organization-specific details live in configuration and seed data (D14). "Patron" is Western Friend's word, so it belongs in the plan's `letter_description` ("a one-year Patron print subscription to Western Friend"), not in the locked sentence.
+Consequence: the locked sentence changed from "your Patron subscription payment" to "your subscription payment". The accountant review of version 2 (D13) should use the new wording.
+Status: Active.
+
+**D22. 2026-12-02. The meaning of each PayPal Description value is data, not code.**
+Why: only "Subscription Payment" has been seen in the editor's report, and PayPal says report columns and values can change. A table gives each value a role (income, refund, not money in). Rows that are not money in are counted but not stored, because they are not payments. An unknown value is never imported as income without a decision.
+Status: Active. The seeded values are unconfirmed.
+
+**D23. 2026-12-02. Donors are created at import and matched by email. A name match is only a suggestion.**
+Why: the Categorize screen needs the donor. An email is a safe key; two people can share a name. An organization is suggested by whole-word keywords and confirmed once by the editor.
+Status: Active.
+
+**D24. 2026-12-02. Version 2 of the letter is used for any payment with both a value part and a contribution part, whatever the amount.**
+Why: the disclosure is required above $75 and harmless below it. One rule is simpler and stays correct if prices change (Patron PDF is $78).
+Status: Active, pending accountant review (D13).
+
+**D25. 2026-12-02. A recurring payment that matches no plan price goes to "Needs your decision".**
+Why: a subscriber still paying an old price would otherwise be suggested as a contribution, which puts a wrong amount on a letter (D7). It happens once per subscriber, because confirming links the subscription. A linked subscription whose amount differs from the price on the payment date also goes to "Needs your decision".
+Status: Active.
+
+**D26. 2026-12-02. No stored rules in v1. "Apply to similar" is a bulk confirm.**
+Why: a stored rule decides silently later (D7). Similar payments share a month and a suggestion reason, never only a payer, and the editor sees the list before confirming.
+Status: Active.
+
+**D27. 2026-12-02. Undo means two things: edit until the month is closed, and an "Undo" message for the last action.**
+Why: a full undo history is costly and not needed by one user. Import undo also removes the donors and subscription links the import created.
+Status: Active.
+
+**D28. 2026-12-02. A refund is its own payment in its own month and reduces the original payment's contribution.**
+Why: the books must show the refund when it happened, and the letter must show what the donor really gave. A closed month is never changed by a later refund. A refund of an earlier year's payment, after that letter was sent, needs a decision from the editor.
+Status: Active, earlier-year case open.
+
+**D29. 2026-12-02. A check's tax year comes from the date on the check, with an override.**
+Why: a contribution by check generally counts when it is mailed, so a check dated December 30 and deposited January 4 usually belongs to the earlier year. This is general information, not tax advice.
+Status: Default until confirmed with the editor and the accountant.
+
+**D30. 2026-12-02. The monthly export writes real date cells, shown as m/d/yyyy.**
+Why: the editor's workbook stores real Excel dates.
+Status: Active.
+
+**D31. 2026-12-02. The design canvas is a guide. The spec and the glossary win.**
+Why: the canvas was drawn before several decisions and uses some older words. The Import and Categorize screens are written out in `docs/screens/`.
+Status: Active.
+
+**D32. 2026-12-02. The PayPal file is a monthly or custom statement, and the importer supports only that format.**
+Why: the editor's 18 columns match PayPal's statement exactly. A statement holds only transactions that change the balance, so pending and denied payments are not in it and no Status column is needed. Its columns are fixed, so Note and Item Title are not available; "Open in PayPal" shows a payer's note. The importer accepts the file as downloaded and as saved again by Excel, and stops a row whose ID Excel turned into a number.
+Status: Active. The statement's Description values are not documented by PayPal, so the seeded list stays unconfirmed.
+
+**D33. 2026-12-02. Changes that touch several rows are saved through one `run_transaction` command.**
+Why: the SQL plugin sends each statement to a pool of connections, so a BEGIN and a COMMIT sent separately can land on different connections. An import or a confirmation must be saved whole or not at all. The command (in `src-tauri/src/lib.rs`) runs a list of statements in one transaction with the same sqlx the plugin uses.
+Status: Active. Reads still go through the plugin.
+
+**D34. 2026-12-02. Database functions take a small `Sql` interface, and the decisions live in pure code.**
+Why: the import plan, the suggestion rules and the queue order are pure functions in `src/lib/domain/`, tested against the examples. The functions in `src/lib/db/` only read what those need and write what they decide, and the tests run them against a real SQLite database (Node's built-in one) with the real migration files and the fake fixture.
+Status: Active.
+
+**D35. 2026-12-02. The editor's answer "a person" or "an organization" is kept on the donor, and the keywords are not asked again.**
+Why: a person whose name holds a keyword ("Jo Church") would otherwise go to Needs your decision on every payment. `SPEC.md` 5.5 says the editor confirms once.
+Status: Active.
+
+**D36. 2026-12-02. A payment in another currency is categorized in US dollars.**
+Why: the books and the letters are in US dollars. The split lines added up to the gross amount in dollars, worked out from PayPal's conversion rows.
+Status: **Replaced** by D40.
+
+**D37. 2026-12-02. Organizations are decided per line, not per payment.**
+Why: a meeting that pays a Patron subscription buys a subscription (400) and makes a contribution (420.2). Sending the whole payment to "Needs your decision" hid that. A donor marked as an organization gets 420.2 in place of 420 on every contribution line, and the reason says so. A name that only looks like an organization still waits for the editor's answer, once.
+Status: Active. Replaces the organization part of the earlier rule in `SPEC.md` 5.1 step 3.
+
+**D38. 2026-12-02. "Change" on the donor line moves one payment, not the email.**
+Why: the screen spec names the action but not what it does. Moving one payment is the smallest change that fixes a wrong match, and it can be changed back the same way. The payer's email stays with the donor it had, so later imports match as before. A refund of the payment moves with it, so the pair still adds up to nothing on one donor's letter. A refund imported later goes to the donor of the payment it takes back, whatever email it names. A payment that is not confirmed yet gets a new suggestion, because the donor decides where a contribution goes (D37).
+Status: Active for the prototype. To confirm with the product owner: should "Change" also offer to move the email, and should a donor left with no payments be removed? Merging two donors belongs to the Donors screen.
+
+**D40. 2026-12-02. Payments in other currencies are not supported.**
+Why: the editor says everything is in US dollars, so conversion code would never run and would still have to be kept working. A payment in another currency goes to Needs your decision with the reason "Payments in other currencies are not supported yet." and cannot be confirmed, so a rare surprise cannot produce wrong numbers. Replaces D36.
+Status: Active.
+
+**D41. 2026-12-03. A check belongs to the month of its deposit, and to the tax year of the date written on it.**
+Why: the editor works from the bank statement, so the month she closes holds the deposits of that statement. The tax year follows `SPEC.md` 5.3.
+Status: Active for the prototype. To confirm with the editor and the accountant (open question 12).
+
+**D42. 2026-12-03. A check date typed with no year takes the year of the deposit, or the year before when that date would be after the deposit.**
+Why: typing "11/02" is faster than a full date, and a check cannot be deposited before it was written. "12/28" in a deposit of January 5, 2027 is therefore December 28, 2026. This sets the letter year, so the rule is tested.
+Status: Active for the prototype. To confirm with the editor.
+
+**D43. 2026-12-03. A check gets one account on the Record checks screen and is confirmed when its batch is saved. The Categorize screen lists PayPal payments only.**
+Why: the account starts empty and the editor chooses it on every row, so nothing is applied silently. The Categorize screen is built around PayPal details. Showing checks there needs design work that the prototype does not need.
+Status: **Replaced** by D44.
+
+**D44. 2026-12-03. A check with one account is confirmed when its batch is saved. A check marked "Split…" is saved as Needs your decision and gets its split lines on the Categorize screen, which lists checks too.**
+Why: a Patron subscription paid by check needs 400 $45.00 and 420 $45.00, and checks are the larger group. With one account for the whole check, the letter would overstate the contribution. The split editor already exists on the Categorize screen, so the check is sent there. The account still starts empty on every row, so nothing is applied silently. Replaces D43.
+Status: Active.
+
+**D45. 2026-12-03. When the name on a check matches more than one donor, the editor chooses. The app never picks one.**
+Why: a check has no email, so the name is all there is. Picking the older donor could put one person's check on another person's letter. The row shows each donor with a hint and offers "New donor" (example D5).
+Status: Active.
+
+**D46. 2026-12-03. A plan has a short name for the screen, beside PayPal's name.**
+Why: PayPal's name ("Patron Subscription - Print") reads awkwardly in a heading or a sentence. The short name ("Patron print subscription") is seeded for each plan and the editor can change it on the Price list. It is a noun phrase with no comma, so it fits after "the": "the Patron print subscription price". Headings, answer cards, the "Plan" menu and the reasons use it, so the main screen has one name for a plan. Only "Details" shows PayPal's name, because that is what she matches against PayPal.
+Status: Active.
+
+**D47. 2026-12-03. The one-at-a-time Categorize view is a question with answers.**
+Why: in the click-through the first layout was too dense, and the question was hard to find. Now a heading asks the question, radio cards give the answers in plain words with their effect on the letter, and the split editor appears only under "Something else…". Rarely used facts are under "Details". "Not right" is removed, because choosing another answer does the same. The letter sentence is left to the letter preview. The label on screen is "Needs your decision"; the code name stays `needs_decision`.
+Status: Active.
+
+**D48. 2026-12-03. A payment stores the code and the values of its suggestion, not the reason sentence.**
+Why: with the sentence stored, every change of wording needed a new import, and a renamed plan left old sentences behind. Now the payment keeps the suggestion code and its values as JSON (plan IDs, amounts, dates), and one function builds the sentence when a screen shows it. A new wording or a new short name shows on every payment at once.
+Status: Active.
+
+**D49. 2026-12-03. A price is changed in place. There are no dated price rows in the app yet, and no "Copy to 2027".**
+Why: the 2026 prices are fixed, and a price change in the middle of a year is rare. The Price list changes the row in use on December 31 of the year. The table can hold dated rows (`valid_from`, `valid_to`), so a price that changes on a date can be added later.
+Known limit: after a price change, the app no longer knows the old price. A payment from before the change that is not confirmed yet goes to "Needs your decision". To build before the 2027 prices are entered.
+Status: Active for v1.
+
+**D50. 2026-12-03. After a change of a price, an account or a keyword in Settings, the app suggests again for every payment that is not confirmed.**
+Why: without this, an open suggestion kept its old split and Categorize showed it under "Something else…", which was confusing. Now the open payments always match Settings. Confirmed payments, payments marked as not income, closed months and split lines the editor entered stay untouched. Refunds and checks are not suggested again. Every new suggestion still shows its reason and waits for her to confirm (D7).
+Status: Active.
+
+**D51. 2026-12-03. Letter roles are shown in Settings and cannot be changed there. The menus for the contribution accounts offer only accounts with a contribution role.**
+Why: the letter role of an account is read when a letter is built. Changing the role of 420 would change every letter of the year in one click, confirmed payments included. In the same way, sending contributions to an account that is not on letters would take them off the letters with no warning. Letter roles are set up once, in the seed data.
+Status: Active for v1.
+
+**D52. 2026-12-03. One price rule for every plan: price = value + contribution. The kind of a plan only sorts the list.**
+Why: in the click-through, a $15 monthly plan refused a value of $10, because the app treated a monthly donation as always all contribution. That was a hidden rule. Now price, value and contribution can all be changed on every plan, and the only limits are that no part is below zero or above the price. A new price keeps the share of each part (Patron stays half and half), and the message shows the result. A plan with no price can get one, starting with no contribution, so a letter never overstates a contribution by default. Examples: `examples.md` section I.
+Status: Active.
+
+**D53. 2026-12-03. A plan whose letter states a value needs the words "you received ..." for the letter. Without them, the change is refused.**
+Why: since D52 any plan can have a value, and the letter of a plan with a value and a contribution says what the donor received. "Monthly donation ($15)" and "One year of magazine" have no such words, so a letter could end after "you received". A change that gives a plan both parts while the words are empty is refused: "Add what the subscriber receives, for the letter." The rule is visible where it applies.
+Changed the same day, after the product owner saw the first version: the words are needed only where a letter uses them, that is, when the value and the contribution are both above $0.00 (today the three Patron plans). A plan with no contribution is on no letter, so it shows no field and needs no words. The first version showed the field on every plan with a value, which was 13 rows of clutter. Emptying the field while the plan states a value is refused: "The letter needs these words while the plan states a value." Example I7.
+Status: Active.
+
+**D54. 2026-12-03. Every donor with any contribution in the tax year gets one letter with the yearly total. There is no minimum.**
+Why: the meeting notes say "donations of $45 or less do not receive letters". The product owner first read that as a possible minimum, then settled it: the line is about the $45 and $20 subscription payments, which have no contribution part and so get no letter. Low monthly donations still get a letter at year end. A single $25 donation gets a letter, and so do three $15 payments.
+The setting "Letters go to donors whose yearly contribution total is more than" stays at $0.00, in case the organization ever wants a minimum. The comparison is strict ("more than"), so $0.00 means any contribution. Examples E6, E7, E7a and E12. To confirm with the editor on 11 December 2026: "Does every donor get a letter, even for a single $20 donation?"
+Status: Active.
+
+**D55. 2026-12-03. Record checks asks what a check was for in plain words. The screens say "deposit", never "batch".**
+Why: the product owner compared the screen with the artboard. A menu of ten accounts by code makes her translate every check into bookkeeping. Now the menu offers "A contribution", "A contribution from a meeting or organization", "A subscription", "A book purchase", "Other account…" and "Split… (decide in Categorize)", and shows the account under the choice. "Other account…" opens every income account, so nothing becomes impossible to enter. The first two choices use the accounts chosen in Settings. The app still suggests nothing for a check (D44).
+"Batch" is jargon, so the screens say "deposit": "New deposit", "Save checks", "1 deposit does not match the bank statement". The glossary keeps "deposit batch" for the docs and `checkBatch` for the code. Two donors with one name are asked about under the row, with nothing chosen at the start (D45). The words are the same as in Categorize: "A contribution from a meeting or organization". Examples D5 and D6.
+Status: Active.

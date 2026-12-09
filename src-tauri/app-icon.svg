@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+	<title>Friendly Ledger</title>
+	<defs>
+		<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+			<stop offset="0" stop-color="#2d74a8" />
+			<stop offset="1" stop-color="#1f5f8b" />
+		</linearGradient>
+	</defs>
+	<!-- macOS icon shape: a rounded square with a margin around it. -->
+	<rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bg)" />
+	<!-- A ledger page: three rows, each a description and an amount. -->
+	<rect x="262" y="232" width="500" height="560" rx="44" fill="#ffffff" />
+	<g fill="#1f5f8b">
+		<rect x="322" y="318" width="220" height="44" rx="22" />
+		<rect x="322" y="430" width="220" height="44" rx="22" />
+		<rect x="322" y="542" width="150" height="44" rx="22" />
+	</g>
+	<g fill="#9ccaf0">
+		<rect x="600" y="318" width="102" height="44" rx="22" />
+		<rect x="600" y="430" width="102" height="44" rx="22" />
+	</g>
+	<!-- The check mark: every payment is confirmed by a person. -->
+	<circle cx="690" cy="712" r="150" fill="#15181c" />
+	<path
+		d="M618 716l50 50 98-110"
+		fill="none"
+		stroke="#9ccaf0"
+		stroke-width="44"
+		stroke-linecap="round"
+		stroke-linejoin="round"
+	/>
+</svg>

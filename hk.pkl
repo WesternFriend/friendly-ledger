@@ -1,0 +1,127 @@
+// hk configuration for Friendly Ledger.
+// Written against hk 2.15.0. Run `hk validate` (or `hk check --all`) after
+// changing this file, and update the version in both lines below together.
+amends "package://github.com/jdx/hk/releases/download/v2.15.0/hk@2.15.0#/Config.pkl"
+import "package://github.com/jdx/hk/releases/download/v2.15.0/hk@2.15.0#/Builtins.pkl"
+
+// This repository uses SHA-256 object IDs. hk's built-in git library (libgit2)
+// cannot open it ("unknown object format 'sha256'"), so hk uses the git command.
+// hk 2.15.0 reads this value from here, but its docs do not promise that: check
+// it again when the version changes (`hk config explain libgit2`). mise.toml
+// sets the same value as a backup.
+env {
+  ["HK_LIBGIT2"] = "0"
+}
+
+// ---------------------------------------------------------------------------
+// Fast steps: run on every commit, on changed files only.
+// ---------------------------------------------------------------------------
+local fast = new Mapping<String, Step> {
+
+  // 1. Protect the public repository first. Nothing else matters if a secret
+  //    or a real data file gets committed.
+  ["gitleaks"] {
+    check = "gitleaks git --pre-commit --staged --redact --no-banner"
+  }
+
+  // Real data must never be committed (docs/privacy.md). Any database, CSV,
+  // spreadsheet or PDF outside the fake fixtures and the docs fails the commit.
+  ["no-data-files"] {
+    glob = List(
+      "**/*.db", "**/*.sqlite", "**/*.sqlite3", "**/*.db-wal", "**/*.db-shm",
+      "**/*.csv", "**/*.xlsx", "**/*.xls", "**/*.pdf"
+    )
+    exclude = List("tests/fixtures/**", "docs/**")
+    check = "echo 'Data files must not be committed (see docs/privacy.md): {{files}}' && exit 1"
+  }
+
+  // 2. Formatting. Fixes are applied and staged automatically.
+  ["prettier"] = Builtins.prettier
+  ["taplo"] {
+    glob = List("**/*.toml")
+    check = "taplo fmt --check {{files}}"
+    fix = "taplo fmt {{files}}"
+  }
+  ["cargo-fmt"] = (Builtins.cargo_fmt) {
+    workspace_indicator = "src-tauri/Cargo.toml"
+  }
+
+  // 3. Lint. Runs after formatting so it sees the final file.
+  //    The builtin only looks at .js and .ts files. Svelte files are added so
+  //    this step covers what `npm run lint` covers.
+  ["eslint"] = (Builtins.eslint) {
+    glob = List("**/*.js", "**/*.ts", "**/*.svelte")
+    depends = List("prettier")
+  }
+  ["typos"] = Builtins.typos
+  ["shellcheck"] {
+    glob = List("**/*.sh")
+    check = "shellcheck {{files}}"
+  }
+  ["actionlint"] {
+    glob = List(".github/workflows/*.yml", ".github/workflows/*.yaml")
+    check = "actionlint {{files}}"
+  }
+
+  // 4. Plain-language copy and the glossary (docs/glossary.md), using the
+  //    Vale rules in .vale/. Docs and Svelte components (UI text) only.
+  ["vale"] {
+    glob = List("docs/**/*.md", "README.md", "AGENTS.md", "src/**/*.svelte")
+    check = "vale {{files}}"
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Slow steps: run before pushing, on the whole project.
+// ---------------------------------------------------------------------------
+local slow = new Mapping<String, Step> {
+  // Svelte and TypeScript type check (svelte-check through the npm script).
+  ["types"] {
+    check = "npm run check"
+  }
+  ["tests"] {
+    check = "npm run test"
+    depends = List("types")
+  }
+  ["cargo-clippy"] = (Builtins.cargo_clippy) {
+    workspace_indicator = "src-tauri/Cargo.toml"
+    check = "cargo clippy --manifest-path {{workspace_indicator}} -- -D warnings"
+  }
+  // Full secret scan of the commits about to be pushed, not just staged files.
+  // gitleaks exits 0 with "0 commits scanned" when git cannot resolve the range,
+  // so the step checks the start of the range first and fails if it is missing.
+  ["gitleaks-push"] {
+    check = "git rev-parse -q --verify '{{from_ref}}^{commit}' >/dev/null || { echo \"Cannot find {{from_ref}}, so the secret scan cannot run. Try: git remote set-head origin -a\"; exit 1; } && gitleaks git --log-opts='{{from_ref}}..{{to_ref}}' --redact --no-banner"
+  }
+}
+
+local everything = (fast) {
+  ...slow
+}
+
+hooks {
+  ["pre-commit"] {
+    fix = true
+    stage = true
+    stash = "git"
+    steps = fast
+  }
+
+  ["pre-push"] {
+    steps = slow
+  }
+
+  // `hk check` / `hk fix`: everything, for CI and for agents before they report back.
+  ["check"] {
+    steps = (everything) {
+      // There are no "commits about to be pushed" here, so scan the whole history.
+      ["gitleaks-push"] {
+        check = "gitleaks git --redact --no-banner"
+      }
+    }
+  }
+  ["fix"] {
+    fix = true
+    steps = fast
+  }
+}
