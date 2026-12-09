@@ -5,7 +5,7 @@ SQLite migrations for Friendly Ledger. They are registered in `src-tauri/src/lib
 Rules:
 
 - One file per version: `0002_....sql`, `0003_....sql`.
-- Append only once released. Migrations become frozen at the first release tag. Before that, edit freely and run `npm run db:reset`.
+- Append only once released. Migrations become frozen at the first release tag: `v` and a semantic version without a pre-release part, such as `v1.0.0` (decisions D19 and D56). A pre-release tag such as `v0.1.0-rc.1` does not freeze them. Before that, edit freely and run `npm run db:reset`.
 - Money columns are `INTEGER` cents.
 
 To add a migration, create the next numbered file and add a matching `Migration` entry (with the next `version`) to the list in `lib.rs`.
