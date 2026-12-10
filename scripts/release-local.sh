@@ -69,6 +69,8 @@ if gh release view "$tag" --repo WesternFriend/friendly-ledger >/dev/null 2>&1; 
 fi
 
 work="$(mktemp -d "${TMPDIR:-/tmp}/friendly-ledger-release.XXXXXX")"
+# The real path: mise compares trusted paths without following the /var link.
+work="$(cd "$work" && pwd -P)"
 mounted=""
 cleanup() {
 	[[ -n "$mounted" ]] && hdiutil detach -quiet "$mounted" || true
@@ -120,8 +122,10 @@ mounted=""
 # Keep the .dmg after the worktree is removed. release-out/ is in .gitignore.
 out="$repo/release-out/$tag"
 mkdir -p "$out"
-cp "$dmg" "$out/"
-dmg="$out/$(basename "$dmg")"
+# GitHub turns spaces in asset names into dots, so name it that way here, and
+# the checksum file names the file people download.
+cp "$dmg" "$out/Friendly.Ledger_${version}_aarch64.dmg"
+dmg="$out/Friendly.Ledger_${version}_aarch64.dmg"
 # There is no build provenance from GitHub Actions for a local build, so the
 # release carries the checksum instead.
 (cd "$out" && shasum -a 256 "$(basename "$dmg")") >"$dmg.sha256"
