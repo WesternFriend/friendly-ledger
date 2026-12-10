@@ -46,4 +46,4 @@ spctl --assess --type execute --verbose "/Volumes/Friendly Ledger/Friendly Ledge
 lipo -archs "/Volumes/Friendly Ledger/Friendly Ledger.app/Contents/MacOS/friendly-ledger"
 ```
 
-Expected: "valid on disk", "source=Notarized Developer ID", and "x86_64 arm64". Then open the app with a double-click. No security warning should appear.
+Expected: "valid on disk", "source=Notarized Developer ID", and "arm64". Then open the app with a double-click. No security warning should appear.

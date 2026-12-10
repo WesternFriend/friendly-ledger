@@ -24,7 +24,8 @@ concurrency:
 jobs:
   release:
     name: Build, sign and notarize
-    runs-on: macos-latest
+    # macOS 27 on Apple silicon, with the macOS 27 SDK: the Mac the app is for (D59).
+    runs-on: xcode-27
     timeout-minutes: 60
     environment: release
     env:
@@ -85,10 +86,10 @@ jobs:
             exit 1
           fi
 
-      - name: Add the Rust parts a universal build needs
+      - name: Add the Rust parts the build needs
         run: |
           mise exec -- rustup component add clippy rustfmt
-          mise exec -- rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          mise exec -- rustup target add aarch64-apple-darwin
 
       - name: Install npm packages
         run: mise exec -- npm ci
@@ -122,7 +123,7 @@ jobs:
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
         with:
           tauriScript: mise exec -- npx tauri
-          args: --target universal-apple-darwin
+          args: --target aarch64-apple-darwin
           tagName: ${{ github.ref_name }}
           releaseName: Friendly Ledger ${{ github.ref_name }}
           releaseBody: Write the release notes here in plain language before publishing. The editor reads them.
@@ -134,7 +135,7 @@ jobs:
       - name: Record build provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          subject-path: src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg
 
       - name: Remove the notarization key
         if: always()
