@@ -246,8 +246,12 @@ Status: Active.
 
 **D58. 2026-12-09. The release workflow on GitHub signs and notarizes each release, after the developer approves the run.**
 Why: a signed build from CI is made the same way every time, from a tagged commit that passed every check. The Developer ID certificate and the notarization key are kept as secrets of the `release` environment on GitHub, which only a run for a release tag (D56) can read, and only after the developer approves it. The developer still decides every release (D15), and a release is public only after the developer publishes the draft. This replaces signing by hand on the developer's Mac.
-Status: Active.
+Status: Paused by D60 while GitHub's macOS runners are unreliable.
 
 **D59. 2026-12-10. The app is built for Apple silicon only, and needs macOS 27 or later.**
 Why: the editor's Mac runs macOS 27.0.1. macOS 26 was the last version for Intel Macs, so her Mac has Apple silicon. Building for one kind of Mac halves the download and the build time, and macOS 27 is the only version the app is tested on. This replaces the universal build (Apple silicon and Intel) planned until her Mac was known. If another organization needs an Intel Mac or an older macOS, widen the build then: add the target and test on that Mac first.
+Status: Active.
+
+**D60. 2026-12-10. For now, the developer builds, signs and notarizes releases on their own Mac.**
+Why: on 10 December, GitHub's macOS runners could not be found for over 15 minutes, again and again, so the release workflow could not build the first test release. The editor needs a build to test. `scripts/release-local.sh` builds a pushed release tag in a clean worktree, runs every check, signs with the certificate in the developer's keychain, notarizes, checks the result, and uploads the `.dmg` and its SHA-256 checksum to a draft release. A local build has no build provenance from GitHub, so the checksum stands in for it. The developer runs the script; an agent never does, because it uses the certificate and the notarization key. The release workflow stays, but runs only when started by hand. This pauses D58. Go back to D58 when the macOS runners are reliable again: start the workflow by hand for a test tag, and if it works, let tags start it again.
 Status: Active.

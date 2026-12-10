@@ -1,0 +1,140 @@
+#!/usr/bin/env bash
+# Builds, signs and notarizes a release on the developer's Mac and uploads it
+# to a draft GitHub release (decision D60). The maintainer runs this; an agent
+# never does, because it uses the signing certificate and notarization key.
+#
+# Usage: scripts/release-local.sh v0.1.0-rc.1
+#
+# The tag must already be pushed, on a commit in origin/main. The build runs in
+# a clean worktree of that tag, outside this checkout, with its own Cargo build
+# folder. Nothing is uploaded until every check passes and you answer "y".
+#
+# Signing and notarization settings come from the environment, or from
+# release.env in the certificates folder (default: ../friendly-ledger-certs,
+# or set FRIENDLY_LEDGER_CERTS). release.env holds no secrets:
+#
+#   APPLE_SIGNING_IDENTITY=<SHA-1 hash of the Developer ID Application certificate>
+#   APPLE_API_ISSUER=<Issuer ID from App Store Connect, Users and Access, Integrations>
+#
+# The notarization key is the one AuthKey_<KEY ID>.p8 file in that folder.
+# The certificate itself must be in your login keychain.
+set -euo pipefail
+
+say() { printf '\n==> %s\n' "$*"; }
+fail() {
+	printf '\nStopped: %s\n' "$*" >&2
+	exit 1
+}
+
+tag="${1:-}"
+[[ "$tag" =~ ^v(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$ ]] ||
+	fail "give a release tag, such as v1.0.0 or v0.1.0-rc.1 (D56)."
+version="${tag#v}"
+
+repo="$(git rev-parse --show-toplevel)"
+certs="${FRIENDLY_LEDGER_CERTS:-$repo/../friendly-ledger-certs}"
+[[ -d "$certs" ]] || fail "no certificates folder at $certs. Set FRIENDLY_LEDGER_CERTS."
+if [[ -f "$certs/release.env" ]]; then
+	# shellcheck disable=SC1091 # The file is outside the repository.
+	source "$certs/release.env"
+fi
+
+say "Checking the signing and notarization settings"
+[[ -n "${APPLE_SIGNING_IDENTITY:-}" ]] || fail "set APPLE_SIGNING_IDENTITY to the SHA-1 hash of the certificate."
+[[ -n "${APPLE_API_ISSUER:-}" ]] || fail "set APPLE_API_ISSUER to the App Store Connect Issuer ID."
+[[ "$APPLE_SIGNING_IDENTITY" =~ ^[0-9A-F]{40}$ ]] ||
+	fail "APPLE_SIGNING_IDENTITY must be the certificate's 40-character SHA-1 hash, because two certificates can share a name."
+security find-identity -v -p codesigning | grep -q "$APPLE_SIGNING_IDENTITY" ||
+	fail "the certificate $APPLE_SIGNING_IDENTITY is not in your keychain."
+shopt -s nullglob
+keys=("$certs"/AuthKey_*.p8)
+shopt -u nullglob
+[[ ${#keys[@]} -eq 1 ]] || fail "expected exactly one AuthKey_*.p8 in $certs, found ${#keys[@]}."
+APPLE_API_KEY_PATH="${keys[0]}"
+APPLE_API_KEY="$(basename "$APPLE_API_KEY_PATH" .p8)"
+APPLE_API_KEY="${APPLE_API_KEY#AuthKey_}"
+export APPLE_SIGNING_IDENTITY APPLE_API_ISSUER APPLE_API_KEY APPLE_API_KEY_PATH
+# Tauri would import a certificate from these into a temporary keychain.
+# Locally the login keychain has it already.
+unset APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD
+
+say "Checking the tag $tag"
+git -C "$repo" fetch --quiet origin main "refs/tags/$tag:refs/tags/$tag" ||
+	fail "the tag $tag is not on GitHub. Push it first."
+commit="$(git -C "$repo" rev-parse "$tag^{commit}")"
+git -C "$repo" merge-base --is-ancestor "$commit" origin/main ||
+	fail "$tag is not on a commit in origin/main."
+if gh release view "$tag" --repo WesternFriend/friendly-ledger >/dev/null 2>&1; then
+	fail "a GitHub release for $tag already exists. Check it on GitHub first."
+fi
+
+work="$(mktemp -d "${TMPDIR:-/tmp}/friendly-ledger-release.XXXXXX")"
+mounted=""
+cleanup() {
+	[[ -n "$mounted" ]] && hdiutil detach -quiet "$mounted" || true
+	git -C "$repo" worktree remove --force "$work/src" 2>/dev/null || true
+	rm -rf "$work"
+}
+trap cleanup EXIT
+
+say "Making a clean worktree of $tag"
+git -C "$repo" worktree add --quiet --detach "$work/src" "$tag"
+cd "$work/src"
+export MISE_TRUSTED_CONFIG_PATHS="$work/src"
+export CARGO_TARGET_DIR="$work/target"
+
+app_version="$(mise exec -- node -p 'require("./src-tauri/tauri.conf.json").version')"
+crate_version="$(grep -m1 '^version' src-tauri/Cargo.toml | sed -E 's/.*"(.*)".*/\1/')"
+[[ "$app_version" == "$version" && "$crate_version" == "$version" ]] ||
+	fail "tag $tag, tauri.conf.json $app_version and Cargo.toml $crate_version must agree."
+
+say "Installing and checking (npm ci, build, hk check --all)"
+mise install --quiet
+mise exec -- npm ci --no-audit --no-fund
+mise exec -- npm run build
+mise exec -- hk check --all
+
+say "Building, signing and notarizing (Apple's notarization can take several minutes)"
+mise exec -- npx tauri build --target aarch64-apple-darwin
+
+bundle="$CARGO_TARGET_DIR/aarch64-apple-darwin/release/bundle"
+dmg="$bundle/dmg/Friendly Ledger_${version}_aarch64.dmg"
+[[ -f "$dmg" ]] || fail "no .dmg at $dmg."
+
+say "Checking the app in the .dmg (docs/release.md, Checking a build)"
+mounted="$work/mnt"
+mkdir -p "$mounted"
+hdiutil attach -quiet -nobrowse -readonly -mountpoint "$mounted" "$dmg"
+app="$mounted/Friendly Ledger.app"
+codesign --verify --deep --strict --verbose=2 "$app"
+xcrun stapler validate "$app" || fail "the app has no notarization ticket. Was it notarized?"
+spctl --assess --type execute --verbose "$app" 2>&1 | tee "$work/spctl.txt"
+grep -q 'source=Notarized Developer ID' "$work/spctl.txt" || fail "Gatekeeper does not see a notarized Developer ID app."
+archs="$(lipo -archs "$app/Contents/MacOS/friendly-ledger")"
+[[ "$archs" == "arm64" ]] || fail "expected arm64 only (D59), got: $archs"
+minimum="$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$app/Contents/Info.plist")"
+[[ "$minimum" == "27.0" ]] || fail "expected minimum macOS 27.0 (D59), got: $minimum"
+hdiutil detach -quiet "$mounted"
+mounted=""
+
+# Keep the .dmg after the worktree is removed. release-out/ is in .gitignore.
+out="$repo/release-out/$tag"
+mkdir -p "$out"
+cp "$dmg" "$out/"
+dmg="$out/$(basename "$dmg")"
+# There is no build provenance from GitHub Actions for a local build, so the
+# release carries the checksum instead.
+(cd "$out" && shasum -a 256 "$(basename "$dmg")") >"$dmg.sha256"
+say "Every check passed. The .dmg is in $out. SHA-256:"
+cat "$dmg.sha256"
+
+prerelease=""
+[[ "$version" == *-* ]] && prerelease="--prerelease"
+printf '\nUpload to a DRAFT release for %s on GitHub? [y/N] ' "$tag"
+read -r answer
+[[ "$answer" == "y" ]] || fail "not uploaded. Nothing was changed on GitHub."
+# shellcheck disable=SC2086 # Empty when not a pre-release.
+gh release create "$tag" --repo WesternFriend/friendly-ledger --draft $prerelease \
+	--verify-tag --title "Friendly Ledger $tag" --generate-notes \
+	"$dmg" "$dmg.sha256"
+say "Uploaded as a draft. Write the notes and publish it on GitHub (docs/release.md)."

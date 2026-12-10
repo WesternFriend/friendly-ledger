@@ -184,3 +184,6 @@ src-tauri/gen/
 !tests/fixtures/*.csv
 *.pdf
 !docs/**/*.pdf
+
+# Local release builds (scripts/release-local.sh)
+release-out/

@@ -1,5 +1,9 @@
-# Builds, signs and notarizes Friendly Ledger for macOS when a release tag is
-# pushed, and attaches the .dmg to a draft GitHub release (decisions D56, D58).
+# Builds, signs and notarizes Friendly Ledger for macOS from a release tag, and
+# attaches the .dmg to a draft GitHub release (decisions D56, D58).
+#
+# Paused (D60): GitHub's macOS runners were unreliable, so releases are built
+# with scripts/release-local.sh for now. Start this by hand (Actions, Release,
+# Run workflow, and choose the tag) only to test whether the runners work again.
 #
 # The job runs in the `release` environment. The environment holds the signing
 # secrets and waits for the maintainer to approve the run. Nothing is public
@@ -7,11 +11,9 @@
 name: Release
 
 on:
-  push:
-    # "v" and a semantic version, with or without a pre-release part (D56).
-    tags:
-      - 'v[0-9]+.[0-9]+.[0-9]+'
-      - 'v[0-9]+.[0-9]+.[0-9]+-*'
+  # Run it from a tag. The release environment accepts only v* tags, and the
+  # "The tag is a semantic version" step stops a run from a branch.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -59,6 +61,10 @@ jobs:
 
       - name: The tag is a semantic version
         run: |
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then
+            echo "::error::Run this from a release tag, not the branch ${GITHUB_REF_NAME}."
+            exit 1
+          fi
           if ! echo "${GITHUB_REF_NAME}" | grep -Eq '^v(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$'; then
             echo "::error::${GITHUB_REF_NAME} is not \"v\" and a semantic version (D56)."
             exit 1
