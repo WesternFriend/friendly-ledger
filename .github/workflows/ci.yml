@@ -20,9 +20,10 @@ jobs:
   check:
     name: hk check --all
     # macOS: Rust lint (clippy) compiles against the macOS libraries Tauri uses,
-    # and macOS is the only platform the app ships on (decision D15). macOS 27 on
-    # Apple silicon is the Mac the app is for (D59).
-    runs-on: xcode-27
+    # and macOS is the only platform the app ships on (decision D15). The macOS 27
+    # runners (xcode-27) are often unavailable, so checks run on macOS 26: they
+    # do not bundle the app, so they do not need the macOS 27 SDK.
+    runs-on: macos-latest
     timeout-minutes: 30
     steps:
       # Actions are pinned to a full commit SHA, because a tag can be moved.
