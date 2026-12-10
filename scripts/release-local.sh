@@ -64,8 +64,8 @@ say "Checking the tag $tag"
 # The release goes to WesternFriend/friendly-ledger, so the tag and main must
 # come from there too, not from a fork.
 origin_url="$(git -C "$repo" remote get-url origin)"
-[[ "$origin_url" =~ [:/]WesternFriend/friendly-ledger(\.git)?$ ]] ||
-	fail "origin is $origin_url, not WesternFriend/friendly-ledger."
+[[ "$origin_url" =~ ^(git@github\.com:|ssh://git@github\.com/|https://github\.com/)WesternFriend/friendly-ledger(\.git)?$ ]] ||
+	fail "origin is $origin_url, not github.com/WesternFriend/friendly-ledger."
 git -C "$repo" fetch --quiet origin main "refs/tags/$tag:refs/tags/$tag" ||
 	fail "the tag $tag is not on GitHub. Push it first."
 commit="$(git -C "$repo" rev-parse "$tag^{commit}")"
