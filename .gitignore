@@ -67,6 +67,9 @@ web_modules/
 
 # dotenv environment variable files
 .env
+# Release signing settings for scripts/release-local.sh. They belong in
+# ../friendly-ledger-certs, never in the repository.
+release.env
 .env.*
 !.env.example
 
