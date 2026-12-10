@@ -27,7 +27,7 @@ Key rules:
 - No network calls (`fetch`, `WebSocket` and so on) and no `console` in app code. See `docs/privacy.md`.
 - `npm run lint` enforces the three rules above (`eslint.config.js`). Run lint, check and tests before finishing a change. Fix the code, do not switch a rule off. `mise exec -- hk check --all` runs all of them, with the spelling, prose and secret checks (`hk.pkl`).
 - Tax year is assigned in the payment's own time zone (America/Los_Angeles for PayPal).
-- Migrations are append-only. Never edit a released migration. They become frozen at the first release tag; before that, edit them and run `npm run db:reset` (it deletes only the debug build's `friendly-ledger-dev.db`).
+- Migrations are append-only. Never edit a released migration. They become frozen at the first release tag (`v` and a semantic version without a pre-release part, such as `v1.0.0`: D56); before that, edit them and run `npm run db:reset` (it deletes only the debug build's `friendly-ledger-dev.db`).
 - Never change the Tauri `identifier` once set.
 - Suggestions are never applied silently: show a reason and let the user confirm.
 - Dark mode is the default theme. Use the color tokens from `SCAFFOLD.md` step 9, never hard-coded colors. Letters and PDFs are always light.

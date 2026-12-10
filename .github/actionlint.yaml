@@ -1,0 +1,5 @@
+# actionlint 1.7.12 (mise.toml) does not know GitHub's newer runner labels yet.
+self-hosted-runner:
+  labels:
+    # GitHub-hosted macOS 27 on Apple silicon with Xcode 27 (actions/runner-images).
+    - xcode-27

@@ -1,0 +1,142 @@
+# Builds, signs and notarizes Friendly Ledger for macOS when a release tag is
+# pushed, and attaches the .dmg to a draft GitHub release (decisions D56, D58).
+#
+# The job runs in the `release` environment. The environment holds the signing
+# secrets and waits for the maintainer to approve the run. Nothing is public
+# until the maintainer publishes the draft. Setup: issue #2 and docs/release.md.
+name: Release
+
+on:
+  push:
+    # "v" and a semantic version, with or without a pre-release part (D56).
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+-*'
+
+permissions:
+  contents: read
+
+# Never run two releases at once, and never cancel one halfway.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build, sign and notarize
+    # macOS 27 on Apple silicon, with the macOS 27 SDK: the Mac the app is for (D59).
+    runs-on: xcode-27
+    timeout-minutes: 60
+    environment: release
+    env:
+      # Fixed, so the provenance step below finds the .dmg.
+      CARGO_TARGET_DIR: ${{ github.workspace }}/src-tauri/target
+    permissions:
+      contents: write # create the draft release and upload the .dmg
+      id-token: write # build provenance
+      attestations: write
+    steps:
+      # Check the secrets first. Without them Tauri builds an unsigned app,
+      # and a run in a missing environment would get no secrets at all.
+      - name: The signing secrets are set
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
+        run: |
+          missing=0
+          for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY \
+                      APPLE_API_KEY APPLE_API_ISSUER APPLE_API_PRIVATE_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The secret ${name} is not set in the release environment."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: The tag is a semantic version
+        run: |
+          if ! echo "${GITHUB_REF_NAME}" | grep -Eq '^v(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$'; then
+            echo "::error::${GITHUB_REF_NAME} is not \"v\" and a semantic version (D56)."
+            exit 1
+          fi
+
+      # Actions are pinned to a full commit SHA, because a tag can be moved.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The secret scan reads the whole history (hk.pkl, gitleaks-push).
+          fetch-depth: 0
+          persist-credentials: false
+
+      # No cache: a release is built from nothing.
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          install: true
+          cache: false
+
+      - name: The tag matches the app version
+        run: |
+          app=$(mise exec -- node -p "require('./src-tauri/tauri.conf.json').version")
+          crate=$(grep -m1 '^version' src-tauri/Cargo.toml | sed -E 's/.*"(.*)".*/\1/')
+          if [ "${GITHUB_REF_NAME}" != "v${app}" ] || [ "${app}" != "${crate}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME}, tauri.conf.json ${app} and Cargo.toml ${crate} must agree."
+            exit 1
+          fi
+
+      - name: Add the Rust parts the build needs
+        run: |
+          mise exec -- rustup component add clippy rustfmt
+          mise exec -- rustup target add aarch64-apple-darwin
+
+      - name: Install npm packages
+        run: mise exec -- npm ci
+
+      # Tauri's build step reads the built frontend, so clippy needs it.
+      - name: Build the frontend
+        run: mise exec -- npm run build
+
+      - name: Run all checks
+        run: mise exec -- hk check --all
+
+      - name: Write the notarization key
+        env:
+          APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
+        run: |
+          key="${RUNNER_TEMP}/AuthKey.p8"
+          printf '%s\n' "${APPLE_API_PRIVATE_KEY}" > "${key}"
+          chmod 600 "${key}"
+          echo "APPLE_API_KEY_PATH=${key}" >> "${GITHUB_ENV}"
+
+      # Tauri imports APPLE_CERTIFICATE into a temporary keychain, signs, then
+      # notarizes and staples with the App Store Connect API key.
+      - name: Build, sign, notarize and upload
+        uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # action-v1.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        with:
+          tauriScript: mise exec -- npx tauri
+          args: --target aarch64-apple-darwin
+          tagName: ${{ github.ref_name }}
+          releaseName: Friendly Ledger ${{ github.ref_name }}
+          releaseBody: Write the release notes here in plain language before publishing. The editor reads them.
+          releaseDraft: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          # Updates come later (issue #3).
+          uploadUpdaterJson: false
+
+      - name: Record build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg
+
+      - name: Remove the notarization key
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/AuthKey.p8"

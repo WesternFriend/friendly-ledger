@@ -5,11 +5,17 @@ description: Use when adding or changing a database migration, table, column or 
 
 # Add or change a migration
 
-The full rules are in `src-tauri/migrations/README.md` and `docs/decisions.md` (D19, D20). This is the short version, in the order to follow.
+The full rules are in `src-tauri/migrations/README.md` and `docs/decisions.md` (D19, D20, D56). This is the short version, in the order to follow.
 
 ## 1. Check whether migrations are frozen
 
-Run `git tag --list`. Migrations are frozen from the first release tag on.
+Migrations are frozen from the first release tag on (D56). A release tag is `v` and a semantic version without a pre-release part. List them with:
+
+```bash
+git tag --list 'v*' | grep -E '^v[0-9]+[.][0-9]+[.][0-9]+$'
+```
+
+A pre-release tag such as `v0.1.0-rc.1` is a test build and does not count. Tags never use build metadata (`v1.0.0+build.1`), so a tag with a "+" is not a release tag. If you find one, ask the human.
 
 - **No release tag yet:** you may edit `0002_schema.sql` and `0003_seed_western_friend.sql` directly. Prefer that to a new file, so the schema stays readable.
 - **A release tag exists:** never edit an existing file, not even its whitespace. The app stores a checksum of each applied migration and will not start if one changes. Add a new file.

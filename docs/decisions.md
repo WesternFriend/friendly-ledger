@@ -69,7 +69,7 @@ Why: transparency for the community, and other small organizations may use it. A
 Status: Active. License to be confirmed by Western Friend (Apache-2.0 suggested).
 
 **D15. 2026-12-02. macOS first, signed and notarized.**
-Why: the editor uses a Mac. Signing with an Apple Developer ID lets her install updates without security warnings. The developer holds the Apple Developer ID and signs and notarizes each release.
+Why: the editor uses a Mac. Signing with an Apple Developer ID lets her install updates without security warnings. The developer holds the Apple Developer ID and signs and notarizes each release. D57 and D58 say which account signs and how.
 Status: Active.
 
 **D16. 2026-12-02. Tax year in the payment's own time zone.**
@@ -85,7 +85,7 @@ Why: both the editor and the developer prefer dark mode. Letters and PDFs stay l
 Status: Active.
 
 **D19. 2026-12-02. Migrations become frozen at the first release tag.**
-Why: the app records a checksum of every migration it has applied, so an edited migration stops the app from starting on an existing database. Before the editor has installed a build, no real database exists, and editing migrations keeps the history short and clean. After the first release tag, every change is a new migration file.
+Why: the app records a checksum of every migration it has applied, so an edited migration stops the app from starting on an existing database. Before the editor has installed a build, no real database exists, and editing migrations keeps the history short and clean. After the first release tag, every change is a new migration file. D56 says which tags are release tags.
 Status: Active.
 
 **D20. 2026-12-02. Debug builds use their own database file, `friendly-ledger-dev.db`.**
@@ -231,4 +231,23 @@ Status: Active.
 **D55. 2026-12-03. Record checks asks what a check was for in plain words. The screens say "deposit", never "batch".**
 Why: the product owner compared the screen with the artboard. A menu of ten accounts by code makes her translate every check into bookkeeping. Now the menu offers "A contribution", "A contribution from a meeting or organization", "A subscription", "A book purchase", "Other account…" and "Split… (decide in Categorize)", and shows the account under the choice. "Other account…" opens every income account, so nothing becomes impossible to enter. The first two choices use the accounts chosen in Settings. The app still suggests nothing for a check (D44).
 "Batch" is jargon, so the screens say "deposit": "New deposit", "Save checks", "1 deposit does not match the bank statement". The glossary keeps "deposit batch" for the docs and `checkBatch` for the code. Two donors with one name are asked about under the row, with nothing chosen at the start (D45). The words are the same as in Categorize: "A contribution from a meeting or organization". Examples D5 and D6.
+Status: Active.
+
+**D56. 2026-12-09. A release tag is "v" followed by a semantic version, such as `v1.0.0`. Only a tag without a pre-release part freezes migrations.**
+Why: the release workflow, the tag rule on GitHub and the freeze in D19 need one pattern to match. Semantic versioning (semver.org) tells the editor and other organizations how big a change is. The tag must match `version` in `tauri.conf.json` and `src-tauri/Cargo.toml`, without the "v".
+A tag with a pre-release part, such as `v0.1.0-rc.1`, is a test build. It goes through the same signed release, as a pre-release on GitHub, but it does not freeze migrations and the app never offers it as an update. So the release workflow can be tested before the first real release. The first tag of the form `vMAJOR.MINOR.PATCH` (no "-" part) freezes them: `git tag --list 'v*' | grep -E '^v[0-9]+[.][0-9]+[.][0-9]+$'` finds it.
+Tags never use build metadata (a "+" part, such as `v1.0.0+build.1`). Such a tag is not a release tag, and the release workflow does not start on it.
+A test build is a release build, so it uses the real database name, `friendly-ledger.db` (D20). Test builds go only on the developer's Mac, with fake data, never on the editor's. A migration can still change between two test builds, and the newer build then refuses the older database. So before opening a newer test build, quit the app and delete `friendly-ledger.db`, `friendly-ledger.db-wal` and `friendly-ledger.db-shm` in `~/Library/Application Support/org.westernfriend.friendlyledger/`. This applies only until the first release tag. After it, migrations never change.
+Status: Active.
+
+**D57. 2026-12-09. Releases are signed with the developer's personal Apple Developer account.**
+Why: the developer already has a paid membership, and an organization account for Western Friend needs a D-U-N-S number and a longer approval. macOS shows the developer's name as the one who made the app, not "Western Friend". The app's identifier (`org.westernfriend.friendlyledger`) does not depend on the account, so the project can move to an organization account later by signing a new release with its certificate.
+Status: Active.
+
+**D58. 2026-12-09. The release workflow on GitHub signs and notarizes each release, after the developer approves the run.**
+Why: a signed build from CI is made the same way every time, from a tagged commit that passed every check. The Developer ID certificate and the notarization key are kept as secrets of the `release` environment on GitHub, which only a run for a release tag (D56) can read, and only after the developer approves it. The developer still decides every release (D15), and a release is public only after the developer publishes the draft. This replaces signing by hand on the developer's Mac.
+Status: Active.
+
+**D59. 2026-12-10. The app is built for Apple silicon only, and needs macOS 27 or later.**
+Why: the editor's Mac runs macOS 27.0.1. macOS 26 was the last version for Intel Macs, so her Mac has Apple silicon. Building for one kind of Mac halves the download and the build time, and macOS 27 is the only version the app is tested on. This replaces the universal build (Apple silicon and Intel) planned until her Mac was known. If another organization needs an Intel Mac or an older macOS, widen the build then: add the target and test on that Mac first.
 Status: Active.
