@@ -20,7 +20,7 @@ Do all of these before the editor installs the app for the first time.
 For now, the developer builds, signs and notarizes each release on their own Mac with `scripts/release-local.sh` (D60), because GitHub's macOS runners were unreliable. The release workflow (`.github/workflows/release.yml`) does the same on GitHub, but runs only when started by hand. The one-time setup of the certificate, the secrets and the `release` environment is in issue #2.
 
 1. [ ] Pick the version: `v` and a semantic version, such as `v1.0.0` (D56). For a test build, add a pre-release part, such as `v0.1.0-rc.1`. A test build does not freeze migrations.
-2. [ ] Set the same version, without the `v`, in `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`. Merge that change into `main`. The workflow stops if the tag and the two files disagree.
+2. [ ] Set the same version, without the `v`, in `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` and `package.json`, with their lock files. Merge that change into `main`. The workflow stops if the tag, `tauri.conf.json` and `Cargo.toml` disagree. An agent can do steps 1 and 2 with the `release-prep` skill, which opens the pull request.
 3. [ ] Tag the merged commit on `main` and push the tag:
    ```bash
    git tag v1.0.0 && git push origin v1.0.0
