@@ -247,3 +247,7 @@ Status: Active.
 **D58. 2026-12-09. The release workflow on GitHub signs and notarizes each release, after the developer approves the run.**
 Why: a signed build from CI is made the same way every time, from a tagged commit that passed every check. The Developer ID certificate and the notarization key are kept as secrets of the `release` environment on GitHub, which only a run for a release tag (D56) can read, and only after the developer approves it. The developer still decides every release (D15), and a release is public only after the developer publishes the draft. This replaces signing by hand on the developer's Mac.
 Status: Active.
+
+**D59. 2026-12-10. The app is built for Apple silicon only, and needs macOS 27 or later.**
+Why: the editor's Mac runs macOS 27.0.1. macOS 26 was the last version for Intel Macs, so her Mac has Apple silicon. Building for one kind of Mac halves the download and the build time, and macOS 27 is the only version the app is tested on. This replaces the universal build (Apple silicon and Intel) planned until her Mac was known. If another organization needs an Intel Mac or an older macOS, widen the build then: add the target and test on that Mac first.
+Status: Active.
