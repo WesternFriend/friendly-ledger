@@ -34,6 +34,8 @@ version="${tag#v}"
 repo="$(git rev-parse --show-toplevel)"
 certs="${FRIENDLY_LEDGER_CERTS:-$repo/../friendly-ledger-certs}"
 [[ -d "$certs" ]] || fail "no certificates folder at $certs. Set FRIENDLY_LEDGER_CERTS."
+# Absolute, because the build runs in another directory.
+certs="$(cd "$certs" && pwd -P)"
 if [[ -f "$certs/release.env" ]]; then
 	# shellcheck disable=SC1091 # The file is outside the repository.
 	source "$certs/release.env"
@@ -59,12 +61,17 @@ export APPLE_SIGNING_IDENTITY APPLE_API_ISSUER APPLE_API_KEY APPLE_API_KEY_PATH
 unset APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD
 
 say "Checking the tag $tag"
+# The release goes to WesternFriend/friendly-ledger, so the tag and main must
+# come from there too, not from a fork.
+origin_url="$(git -C "$repo" remote get-url origin)"
+[[ "$origin_url" =~ [:/]WesternFriend/friendly-ledger(\.git)?$ ]] ||
+	fail "origin is $origin_url, not WesternFriend/friendly-ledger."
 git -C "$repo" fetch --quiet origin main "refs/tags/$tag:refs/tags/$tag" ||
 	fail "the tag $tag is not on GitHub. Push it first."
 commit="$(git -C "$repo" rev-parse "$tag^{commit}")"
 git -C "$repo" merge-base --is-ancestor "$commit" origin/main ||
 	fail "$tag is not on a commit in origin/main."
-if gh release view "$tag" --repo WesternFriend/friendly-ledger >/dev/null 2>&1; then
+if mise exec -- gh release view "$tag" --repo WesternFriend/friendly-ledger >/dev/null 2>&1; then
 	fail "a GitHub release for $tag already exists. Check it on GitHub first."
 fi
 
@@ -141,7 +148,7 @@ printf '\nUpload to a DRAFT release for %s on GitHub? [y/N] ' "$tag"
 read -r answer
 [[ "$answer" == "y" ]] || fail "not uploaded. Nothing was changed on GitHub."
 # shellcheck disable=SC2086 # Empty when not a pre-release.
-gh release create "$tag" --repo WesternFriend/friendly-ledger --draft $prerelease \
+mise exec -- gh release create "$tag" --repo WesternFriend/friendly-ledger --draft $prerelease \
 	--verify-tag --title "Friendly Ledger $tag" --generate-notes \
 	"$dmg" "$dmg.sha256"
 say "Uploaded as a draft. Write the notes and publish it on GitHub (docs/release.md)."
