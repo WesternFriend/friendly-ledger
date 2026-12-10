@@ -45,6 +45,11 @@ The app connects to the internet only for:
 
 There is no analytics, no crash reporting service, and no other network traffic. A new feature that needs the network must be added to this list first and agreed with Western Friend.
 
+The app window enforces this with a Content Security Policy (`app.security.csp` in `src-tauri/tauri.conf.json`). The window may load scripts, styles, fonts and images only from the app's own files, and may talk only to the app itself. Anything else is blocked, even if a bug or a malicious file tried to load it. A change to the policy needs the same agreement as a new network use. Test it in a built app, on every screen: no automatic check shows a mistake. Two exceptions, and why:
+
+- Styles may be inline (`'unsafe-inline'`). The page shell has an inline style, and Tauri's build would otherwise switch this off by adding nonces (`dangerousDisableAssetCspModification` keeps it). Scripts stay strict: Tauri allows only the app's own scripts by their hash.
+- Images may be `data:` URLs, for the app's own small icons.
+
 ## Backups
 
 - Automatic copies of the database file go to the folders chosen in Settings: an external drive and an iCloud Drive folder (the 3-2-1 rule: the original plus two copies, one of them off-site).
