@@ -75,7 +75,10 @@ mounted=""
 cleanup() {
 	[[ -n "$mounted" ]] && hdiutil detach -quiet "$mounted" || true
 	git -C "$repo" worktree remove --force "$work/src" 2>/dev/null || true
-	rm -rf "$work"
+	# Only ever the folder mktemp made above.
+	case "$work" in
+	*/friendly-ledger-release.??????) rm -rf "$work" ;;
+	esac
 }
 trap cleanup EXIT
 
