@@ -2,7 +2,7 @@
 
 ## Who does what
 
-- The developer holds the Apple Developer ID, and signs and notarizes each release. The certificate is from the developer's personal Apple Developer account (D57). The release workflow on GitHub signs and notarizes, after the developer approves the run (D58).
+- The developer holds the Apple Developer ID, and signs and notarizes each release. The certificate is from the developer's personal Apple Developer account (D57). For now the developer builds, signs and notarizes on their own Mac (D60). The release workflow on GitHub does it after the developer approves the run (D58), once GitHub's macOS runners are reliable again.
 
 ## Before first install
 
@@ -17,7 +17,7 @@ Do all of these before the editor installs the app for the first time.
 
 ## Making a release
 
-The release workflow (`.github/workflows/release.yml`) builds, signs and notarizes the app when a release tag is pushed. The one-time setup of the certificate, the secrets and the `release` environment is in issue #2.
+For now, the developer builds, signs and notarizes each release on their own Mac with `scripts/release-local.sh` (D60), because GitHub's macOS runners were unreliable. The release workflow (`.github/workflows/release.yml`) does the same on GitHub, but runs only when started by hand. The one-time setup of the certificate, the secrets and the `release` environment is in issue #2.
 
 1. [ ] Pick the version: `v` and a semantic version, such as `v1.0.0` (D56). For a test build, add a pre-release part, such as `v0.1.0-rc.1`. A test build does not freeze migrations.
 2. [ ] Set the same version, without the `v`, in `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`. Merge that change into `main`. The workflow stops if the tag and the two files disagree.
@@ -25,14 +25,34 @@ The release workflow (`.github/workflows/release.yml`) builds, signs and notariz
    ```bash
    git tag v1.0.0 && git push origin v1.0.0
    ```
-4. [ ] Approve the run in the Actions tab. It waits for approval before it can read the signing secrets.
-5. [ ] When the run finishes, open the draft release on GitHub. Download the `.dmg` and check it on a Mac (see "Checking a build" below).
+4. [ ] Build, sign and notarize on your Mac (see "Building on the developer's Mac" below):
+   ```bash
+   scripts/release-local.sh v1.0.0
+   ```
+   The script runs every check, including those in "Checking a build", and asks before it uploads the `.dmg` and its checksum to a draft release.
+5. [ ] Open the draft release on GitHub. Download the `.dmg` and open it on a Mac. No security warning should appear.
 6. [ ] Write the release notes in the draft, in plain language. The editor reads them.
 7. [ ] Publish the release. A test build is published as a pre-release.
 
+### Building on the developer's Mac
+
+One-time setup:
+
+- The Developer ID Application certificate and its private key are in your login keychain.
+- A folder next to the repository, `../friendly-ledger-certs` (or set `FRIENDLY_LEDGER_CERTS`), holds the notarization key `AuthKey_<KEY ID>.p8` and a file `release.env` with two lines:
+  ```bash
+  APPLE_SIGNING_IDENTITY=<SHA-1 hash of the certificate>
+  APPLE_API_ISSUER=<Issuer ID from App Store Connect>
+  ```
+  Use the hash, not the name: two certificates can share a name. `security find-identity -v -p codesigning` lists the hashes. Keep the folder readable only by you (`chmod 700`, and `chmod 600` for the files). Never put it in the repository.
+
+The script builds the pushed tag in a clean worktree with its own build folder, so nothing in your working copy changes. A clean build takes a while, and Apple's notarization can add several minutes. The `.dmg` is kept in `release-out/`, which git ignores.
+
+A local build has no build provenance from GitHub, so the release carries the `.dmg`'s SHA-256 checksum instead.
+
 ### Checking a build
 
-Open the `.dmg`, then run these with the app in the mounted disk image:
+The script runs these checks itself. To check a downloaded `.dmg` by hand, open it, then run these with the app in the mounted disk image:
 
 ```bash
 codesign --verify --deep --strict --verbose=2 "/Volumes/Friendly Ledger/Friendly Ledger.app"
