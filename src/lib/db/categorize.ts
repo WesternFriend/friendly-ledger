@@ -217,7 +217,7 @@ const PAYMENT_SELECT = `
 	        JOIN accounts ON accounts.code = allocations.account_code
 	        WHERE other.donor_id = payments.donor_id AND other.tax_year = payments.tax_year
 	          AND other.id <> payments.id AND other.status = 'confirmed'
-	          AND accounts.letter_role = 'contribution') AS other_contribution_cents,
+	          AND accounts.letter_role IN ('contribution', 'contribution_org')) AS other_contribution_cents,
 	       subscriptions.plan_id AS linked_plan_id, plans.name AS linked_plan_name,
 	       original.date_local AS original_date, original.gross_cents AS original_gross,
 	       original.currency AS original_currency,

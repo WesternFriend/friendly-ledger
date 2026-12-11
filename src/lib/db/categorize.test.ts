@@ -279,6 +279,18 @@ describe('effect on the letter (examples C1, E4 and F2)', () => {
 		await undoConfirm(sql, undo);
 		expect((await refund()).otherContributionCents).toBe(0);
 	});
+
+	it("E16: counts a meeting's contribution on 420.2 like any contribution", async () => {
+		const original = find(october, 'FAKE0000000000004');
+		await confirmPayments(sql, [
+			{
+				paymentId: original.id,
+				lines: original.lines.map((entry) => ({ ...entry, accountCode: '420.2', source: 'user' })),
+				linkPlanId: null
+			}
+		]);
+		expect((await novemberRefund()).otherContributionCents).toBe(10_000);
+	});
 });
 
 describe('a payment in another currency (SPEC 4.1)', () => {

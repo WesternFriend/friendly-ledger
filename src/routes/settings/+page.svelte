@@ -37,7 +37,6 @@
 	const letterRoles: Record<string, string> = {
 		contribution: 'Contribution',
 		contribution_org: 'Contribution from an organization',
-		contribution_matching_org: 'Contribution from a matching organization',
 		value: 'Value, stated on the letter',
 		none: 'Not on letters'
 	};

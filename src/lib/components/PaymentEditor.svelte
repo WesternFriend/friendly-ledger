@@ -184,7 +184,7 @@
 			payment.otherContributionCents
 		)
 	);
-	/** "Casey's 2026 total with this payment: $45.00." Only for a person with an answer. */
+	/** "Casey's 2026 total with this payment: $45.00." Only with a donor and an answer. */
 	const yearTotal = $derived.by(() => {
 		if (pick === null || payment.donor === null || !splitOk) return null;
 		const who = firstName === '' ? 'The donor' : firstName;

@@ -185,7 +185,7 @@ Rules:
 - The words use the donor's first name and no "her" or "his": the app does not know the donor's pronouns. With no donor: "on the letter".
 - A payment whose lines fit none of the cards (a split she entered earlier, for example) opens with "Something else…" chosen and its lines shown.
 
-Under the cards, one small line for the chosen answer: "Casey's 2026 total with this payment: $45.00." The total counts the contributions of the donor's other confirmed payments of the tax year, plus this answer. It is not shown for an organization or a payment with no donor.
+Under the cards, one small line for the chosen answer: "Casey's 2026 total with this payment: $45.00." The total counts the contributions of the donor's other confirmed payments of the tax year, plus this answer. It counts every contribution account, 420.2 included. It is not shown for a payment with no donor.
 
 ### Something else
 
