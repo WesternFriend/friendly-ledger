@@ -1,0 +1,367 @@
+// Runs the Year-end letters reads against a real SQLite database with the real migrations.
+// Expected values come from docs/examples.md sections E and F. All names are fake.
+
+import { beforeEach, describe, expect, it } from 'vitest';
+import { paragraphText } from '../domain/letter.ts';
+import {
+	loadLetter,
+	loadLetters,
+	markPricesChecked,
+	pricesCheckedKey,
+	startYear
+} from './letters.ts';
+import { createTestSql, type TestSql } from './test-sql.ts';
+
+let sql: TestSql;
+
+beforeEach(() => {
+	sql = createTestSql();
+});
+
+function donor(
+	name: string,
+	options: { type?: string; greeting?: string; street?: string; mergedInto?: number } = {}
+): number {
+	sql.run(
+		`INSERT INTO donors (display_name, greeting, type, address_line1, city, state, postal_code,
+		   merged_into_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+		[
+			name,
+			options.greeting ?? null,
+			options.type ?? 'person',
+			options.street ?? null,
+			options.street === undefined ? null : 'Faketown',
+			options.street === undefined ? null : 'CA',
+			options.street === undefined ? null : '90000',
+			options.mergedInto ?? null
+		]
+	);
+	return lastId();
+}
+
+function lastId(): number {
+	return sql.all<{ id: number }>('SELECT last_insert_rowid() AS id')[0]?.id ?? 0;
+}
+
+function planId(name: string): number {
+	return sql.all<{ id: number }>('SELECT id FROM plans WHERE name = ?', [name])[0]?.id ?? 0;
+}
+
+interface PaymentInput {
+	donorId: number;
+	date: string;
+	lines: [string, number][];
+	taxYear?: number;
+	status?: string;
+	refundOf?: number;
+	subscriptionId?: string;
+	suggestedPlanId?: number;
+	source?: 'paypal' | 'check';
+}
+
+function pay(input: PaymentInput): number {
+	const gross = input.lines.reduce((sum, [, cents]) => sum + cents, 0);
+	sql.run(
+		`INSERT INTO payments (source, date_local, time_zone, tax_year, gross_cents, donor_id, status,
+		   refund_of_payment_id, reference_txn_id, suggested_plan_id)
+		 VALUES (?, ?, 'America/Los_Angeles', ?, ?, ?, ?, ?, ?, ?)`,
+		[
+			input.source ?? 'paypal',
+			input.date,
+			input.taxYear ?? Number(input.date.slice(0, 4)),
+			gross,
+			input.donorId,
+			input.status ?? 'confirmed',
+			input.refundOf ?? null,
+			input.subscriptionId ?? null,
+			input.suggestedPlanId ?? null
+		]
+	);
+	const id = lastId();
+	for (const [index, [account, cents]] of input.lines.entries()) {
+		sql.run(
+			`INSERT INTO allocations (payment_id, account_code, amount_cents, source, sort_order)
+			 VALUES (?, ?, ?, 'user', ?)`,
+			[id, account, cents, index]
+		);
+	}
+	return id;
+}
+
+function link(subscriptionId: string, plan: string, donorId: number): void {
+	sql.run('INSERT INTO subscriptions (subscription_id, plan_id, donor_id) VALUES (?, ?, ?)', [
+		subscriptionId,
+		planId(plan),
+		donorId
+	]);
+}
+
+const PATRON_PRINT = 'Patron Subscription - Print';
+
+describe('startYear', () => {
+	it('is last year when it holds payments', () => {
+		expect(startYear([2027, 2026], '2027-01-12')).toBe(2026);
+	});
+
+	it('is the latest year with payments when last year holds none', () => {
+		expect(startYear([2026], '2026-12-11')).toBe(2026);
+	});
+
+	it('is last year when nothing is imported yet', () => {
+		expect(startYear([], '2027-01-12')).toBe(2026);
+	});
+});
+
+describe('loadLetters', () => {
+	it('E8 and E1: lists who gets a letter, with the version', async () => {
+		const casey = donor('Casey Sample');
+		link('I-FAKESUB00001', PATRON_PRINT, casey);
+		pay({ donorId: casey, date: '2026-03-03', lines: [['420', 25_000]] });
+		pay({
+			donorId: casey,
+			date: '2026-11-14',
+			lines: [
+				['400', 4500],
+				['420', 4500]
+			],
+			subscriptionId: 'I-FAKESUB00001'
+		});
+		const basic = donor('Basil Example');
+		pay({ donorId: basic, date: '2026-02-01', lines: [['400', 4500]] });
+
+		const view = await loadLetters(sql, 2026);
+		expect(view.letters).toEqual([
+			{
+				donorId: casey,
+				name: 'Casey Sample',
+				organization: false,
+				totalCents: 29_500,
+				version: 2,
+				hasAddress: false
+			}
+		]);
+		expect(view.totalCents).toBe(29_500);
+		expect(view.years).toEqual([2026]);
+		expect(view.checklist.missingDescriptions).toEqual([]);
+	});
+
+	it('E13: a January refund takes from the December payment it belongs to', async () => {
+		const pat = donor('Pat Example');
+		const original = pay({ donorId: pat, date: '2026-12-20', lines: [['420', 10_000]] });
+		pay({
+			donorId: pat,
+			date: '2027-01-05',
+			lines: [['420', -10_000]],
+			refundOf: original
+		});
+		pay({ donorId: pat, date: '2027-02-01', lines: [['420', 2000]] });
+
+		expect((await loadLetters(sql, 2026)).letters).toEqual([]);
+		expect((await loadLetters(sql, 2027)).letters.map((letter) => letter.totalCents)).toEqual([
+			2000
+		]);
+	});
+
+	it('E14: the tax year stored with the payment decides, not the date', async () => {
+		// 23:30 Pacific on Dec 31 is already Jan 1 in UTC; the importer stores tax year 2026 (A2).
+		const sam = donor('Sam Sample');
+		pay({ donorId: sam, date: '2026-12-31', lines: [['420', 5000]], taxYear: 2026 });
+		pay({ donorId: sam, date: '2027-01-01', lines: [['420', 3000]], taxYear: 2027 });
+		// A check written in December 2026 that the editor set to 2027 (D29).
+		pay({
+			donorId: sam,
+			date: '2026-12-30',
+			lines: [['420', 700]],
+			taxYear: 2027,
+			source: 'check'
+		});
+
+		expect((await loadLetters(sql, 2026)).letters[0]?.totalCents).toBe(5000);
+		expect((await loadLetters(sql, 2027)).letters[0]?.totalCents).toBe(3700);
+	});
+
+	it('E16: leaves out an organization and names it, until the setting is on', async () => {
+		const meeting = donor('Fake Valley Friends Meeting', { type: 'organization' });
+		pay({ donorId: meeting, date: '2026-04-01', lines: [['420.2', 50_000]] });
+
+		const before = await loadLetters(sql, 2026);
+		expect(before.letters).toEqual([]);
+		expect(before.checklist.organizationsLeftOut).toEqual(['Fake Valley Friends Meeting']);
+
+		sql.run(
+			"INSERT INTO settings (key, value) VALUES ('letter_include_organization_contributions', 'true')"
+		);
+		const after = await loadLetters(sql, 2026);
+		expect(after.letters).toMatchObject([
+			{ name: 'Fake Valley Friends Meeting', organization: true, totalCents: 50_000, version: 1 }
+		]);
+		expect(after.checklist.organizationsLeftOut).toEqual([]);
+	});
+
+	it('E7: follows the setting "more than"', async () => {
+		const pat = donor('Pat Example');
+		pay({ donorId: pat, date: '2026-05-01', lines: [['420', 2500]] });
+		sql.run("UPDATE settings SET value = '4500' WHERE key = 'letter_min_contribution_cents'");
+		const view = await loadLetters(sql, 2026);
+		expect(view.minContributionCents).toBe(4500);
+		expect(view.letters).toEqual([]);
+	});
+
+	it('counts only confirmed payments, and counts the rest as still to categorize', async () => {
+		const pat = donor('Pat Example');
+		pay({ donorId: pat, date: '2026-05-01', lines: [['420', 2500]] });
+		pay({ donorId: pat, date: '2026-06-01', lines: [['420', 1000]], status: 'suggested' });
+		pay({ donorId: pat, date: '2026-07-01', lines: [], status: 'needs_decision' });
+		pay({ donorId: pat, date: '2026-08-01', lines: [], status: 'excluded' });
+
+		const view = await loadLetters(sql, 2026);
+		expect(view.letters[0]?.totalCents).toBe(2500);
+		expect(view.checklist.toCategorize).toBe(2);
+	});
+
+	it('D4: a Patron check split by hand has no plan, so the letter cannot say what was received', async () => {
+		const pat = donor('Pat Example');
+		pay({
+			donorId: pat,
+			date: '2026-03-03',
+			source: 'check',
+			lines: [
+				['400', 4500],
+				['420', 4500]
+			]
+		});
+		const view = await loadLetters(sql, 2026);
+		expect(view.checklist.missingDescriptions).toEqual([
+			{ donorId: pat, name: 'Pat Example', dateLocal: '2026-03-03', paidCents: 9000 }
+		]);
+	});
+
+	it('takes the words from the suggested plan when the subscription is not linked', async () => {
+		const pat = donor('Pat Example');
+		pay({
+			donorId: pat,
+			date: '2026-03-03',
+			lines: [
+				['400', 4500],
+				['420', 4500]
+			],
+			suggestedPlanId: planId(PATRON_PRINT)
+		});
+		expect((await loadLetters(sql, 2026)).checklist.missingDescriptions).toEqual([]);
+	});
+
+	it('names duplicate donors and counts letters with no address', async () => {
+		const first = donor('Pat Example', { street: '12 Fake Street' });
+		donor('pat example');
+		const other = donor('Robin Sample');
+		donor('Robin Sample');
+		pay({ donorId: first, date: '2026-05-01', lines: [['420', 2500]] });
+		const lee = donor('Lee Example');
+		pay({ donorId: lee, date: '2026-05-01', lines: [['420', 2500]] });
+		pay({ donorId: other, date: '2026-05-01', lines: [['400', 4500]] });
+
+		const { checklist } = await loadLetters(sql, 2026);
+		expect(checklist.duplicateNames).toEqual([{ name: 'Pat Example', donors: 2 }]);
+		expect(checklist.noAddress).toBe(1);
+	});
+
+	it('counts a merged donor as the donor it was merged into', async () => {
+		const kept = donor('Pat Example');
+		const merged = donor('Pat Example', { mergedInto: kept });
+		pay({ donorId: kept, date: '2026-05-01', lines: [['420', 2500]] });
+		pay({ donorId: merged, date: '2026-06-01', lines: [['420', 1500]] });
+
+		const view = await loadLetters(sql, 2026);
+		expect(view.letters).toMatchObject([{ donorId: kept, totalCents: 4000 }]);
+		expect(view.checklist.duplicateNames).toEqual([]);
+	});
+
+	it('records the price list check, and opens it again after a change', async () => {
+		expect((await loadLetters(sql, 2026)).checklist.pricesCheckedAt).toBeNull();
+
+		await markPricesChecked(sql, 2026);
+		let { checklist } = await loadLetters(sql, 2026);
+		expect(checklist.pricesCheckedAt).not.toBeNull();
+		expect(checklist.pricesChangedAfterCheck).toBe(false);
+
+		sql.run("UPDATE settings SET value = '2026-12-01 10:00:00' WHERE key = ?", [
+			pricesCheckedKey(2026)
+		]);
+		sql.run("UPDATE plan_prices SET updated_at = '2026-12-02 10:00:00' WHERE plan_id = ?", [
+			planId(PATRON_PRINT)
+		]);
+		({ checklist } = await loadLetters(sql, 2026));
+		expect(checklist.pricesChangedAfterCheck).toBe(true);
+		expect((await loadLetters(sql, 2025)).checklist.pricesCheckedAt).toBeNull();
+	});
+});
+
+describe('loadLetter', () => {
+	it('F2: builds the version 2 letter from the settings and the payments', async () => {
+		const casey = donor('Casey Sample', { greeting: 'Casey', street: '12 Fake Street' });
+		link('I-FAKESUB00001', PATRON_PRINT, casey);
+		pay({ donorId: casey, date: '2026-03-03', lines: [['420', 25_000]] });
+		pay({
+			donorId: casey,
+			date: '2026-11-14',
+			lines: [
+				['400', 4500],
+				['420', 4500]
+			],
+			subscriptionId: 'I-FAKESUB00001'
+		});
+		const view = await loadLetter(sql, 2026, casey, '2027-01-12');
+		const letter = view?.letter;
+		if (!letter) throw new Error('Casey gets a letter.');
+		expect(letter.heading).toBe('Western Friend');
+		expect(paragraphText(letter.date)).toBe('January 12, 2027');
+		expect(letter.address?.map(paragraphText)).toEqual([
+			'Casey Sample',
+			'12 Fake Street',
+			'Faketown, CA 90000'
+		]);
+		expect(paragraphText(letter.greeting)).toBe('Dear Casey,');
+		expect(letter.body.map(paragraphText).slice(0, 3)).toEqual([
+			'Thank you for your generous contributions to Western Friend in 2026 in the amount of $295.00.',
+			'This total includes $45.00 from your subscription payment of $90.00 on November 14, 2026. In exchange for that payment you received a one-year Patron print subscription to Western Friend, with an estimated value of $45.00. You received no goods or services in exchange for your other contributions.',
+			'Western Friend is published under the 501(c)3 nonprofit status of Friends Bulletin Corporation, EIN 93-1156843.'
+		]);
+		expect(letter.signerName).toBe('Caitlin Churchill');
+		expect(letter.signerTitle).toBe('Editor / Executive Director');
+		expect(letter.signOff).toBe('In gratitude,');
+	});
+
+	it('F1: version 1 for a monthly donor, and the letters before and after', async () => {
+		const ada = donor('Ada Example');
+		const bo = donor('Bo Sample');
+		const cy = donor('Cy Example');
+		for (const id of [ada, bo, cy]) {
+			for (let month = 1; month <= 12; month++) {
+				pay({
+					donorId: id,
+					date: `2026-${String(month).padStart(2, '0')}-08`,
+					lines: [['420', 1500]]
+				});
+			}
+		}
+		const view = await loadLetter(sql, 2026, bo, '2027-01-12');
+		expect(paragraphText(view?.letter?.body[0] ?? [])).toBe(
+			'Thank you for your generous contribution to Western Friend in 2026 in the amount of $180.00. You received no goods or services in exchange for this contribution.'
+		);
+		expect(view?.previousDonorId).toBe(ada);
+		expect(view?.nextDonorId).toBe(cy);
+	});
+
+	it('has no letter for a donor whose contribution was refunded', async () => {
+		const pat = donor('Pat Example');
+		const original = pay({ donorId: pat, date: '2026-03-10', lines: [['420', 10_000]] });
+		pay({ donorId: pat, date: '2026-05-02', lines: [['420', -10_000]], refundOf: original });
+		const view = await loadLetter(sql, 2026, pat, '2027-01-12');
+		expect(view?.letter).toBeNull();
+		expect(view?.summary.totalCents).toBe(0);
+	});
+
+	it('returns null for a donor that does not exist', async () => {
+		expect(await loadLetter(sql, 2026, 999, '2027-01-12')).toBeNull();
+	});
+});
