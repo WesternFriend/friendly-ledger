@@ -209,19 +209,14 @@
 				<p class="closed-line">
 					This month is closed and sent to the bookkeeper. Reopen it to change a payment.
 				</p>
-				<div class="actions">
-					<a class="button secondary" href={resolve(`/close?month=${monthKey(current.month)}`)}>
-						See the export
-					</a>
-					<button
-						type="button"
-						class="button secondary"
-						disabled={busy}
-						onclick={() => reopen(current.month)}
-					>
-						Reopen {nameOfMonth(current.month)}
-					</button>
-				</div>
+				<button
+					type="button"
+					class="button secondary"
+					disabled={busy}
+					onclick={() => reopen(current.month)}
+				>
+					Reopen {nameOfMonth(current.month)}
+				</button>
 			{/if}
 			<div role="status">
 				{#if message}

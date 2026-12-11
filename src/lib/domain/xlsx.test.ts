@@ -134,7 +134,8 @@ describe('writeXlsx', () => {
 		expect(sheetName).toBe('PayPal November 2026');
 	});
 
-	it('writes the header row with the column names of the editor sheet', () => {
+	it('writes the header row as plain text cells with the column names of the editor sheet', () => {
+		expect(row(1).every(([, type, format]) => type === 'text' && format === 'General')).toBe(true);
 		expect(row(1).map(([value]) => value)).toEqual([
 			'date',
 			'from / (TO)',

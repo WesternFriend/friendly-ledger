@@ -63,7 +63,7 @@ A screen reader hears "Done:", "Next:" or "Later:" before each step.
 
 The next step button sits under the checklist and is for the chosen month: "Next step: categorize 12 October payments". It offers the first step that is not done, in this order: the import, the categorizing, then the closing: "Next step: close and export October", which opens the Close month screen (`close-month.md`) for that month. The button does not offer recording checks, because a month can have no checks. The checklist still shows that step, and the Close month screen reminds the editor when the month has no deposit. When no month holds anything, the panel says "No payments yet" and the button says "Next step: import a PayPal file".
 
-A closed month has no next step button. Under its checklist: "This month is closed and sent to the bookkeeper. Reopen it to change a payment." Then two buttons: "See the export", which opens the Close month screen, and "Reopen October", which opens the month again at once with the message "October is open again." The other screens say "Reopen it from Home", so this button must stay.
+A closed month has no next step button. Under its checklist: "This month is closed and sent to the bookkeeper. Reopen it to change a payment." Then the button "Reopen October", which opens the month again at once with the message "October is open again." The other screens say "Reopen it from Home", so this button must stay.
 
 ## Needs your attention
 
@@ -83,6 +83,6 @@ Empty state, in one line: "Nothing needs your attention."
 
 Compared with the artboard `Main` on 3 December 2026: in step.
 
-- The artboard has the closed line, not the buttons "See the export" and "Reopen October", nor the next step "close and export".
+- The artboard has the closed line, not the button "Reopen October", nor the next step "close and export".
 - The artboard shows one row under "Needs your attention" as a sample. The three kinds of rows and the empty state above stand.
 - Not on the artboard: the panel "No payments yet", the loading state and the message when the database cannot be read.

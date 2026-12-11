@@ -1,4 +1,4 @@
-// A minimal .xlsx writer (decision D67): one sheet of text, date and money cells.
+// A minimal .xlsx writer (decision D67): one sheet of plain text, date and money cells.
 // The XML is written here so money goes from integer cents to the cell's text without a
 // floating-point number, and dates are real date cells shown as m/d/yyyy (D30).
 // fflate only packs the parts into the zip file. Nothing here uses the network.
@@ -13,16 +13,11 @@ export type Cell =
 	/** Integer cents, shown with two decimals. */
 	| { kind: 'cents'; cents: number };
 
-export interface Column {
-	header: string;
-	/** In characters, as Excel counts them. */
-	width: number;
-}
-
 export interface SheetData {
 	/** At most 31 characters, without : \ / ? * [ or ]. */
 	name: string;
-	columns: readonly Column[];
+	/** The column names, written as the first row. */
+	columns: readonly string[];
 	rows: readonly (readonly Cell[])[];
 }
 
@@ -31,7 +26,7 @@ export const DATE_FORMAT = 'm/d/yyyy';
 export const MONEY_FORMAT = '0.00';
 
 // Cell styles in styles.xml, by position in cellXfs.
-const STYLE = { header: 1, date: 2, money: 3 } as const;
+const STYLE = { date: 1, money: 2 } as const;
 
 const EXCEL_EPOCH = Date.UTC(1899, 11, 30);
 const DAY = 86_400_000;
@@ -101,34 +96,18 @@ function cellXml(cell: Cell, ref: string, strings: SharedStrings): string {
 	}
 }
 
+function rowXml(cells: readonly Cell[], number: number, strings: SharedStrings): string {
+	const xml = cells.map((cell, index) => cellXml(cell, `${columnName(index)}${number}`, strings));
+	return `<row r="${number}">${xml.join('')}</row>`;
+}
+
 function sheetXml(data: SheetData, strings: SharedStrings): string {
-	const cols = data.columns
-		.map(
-			(column, index) =>
-				`<col min="${index + 1}" max="${index + 1}" width="${column.width}" customWidth="1"/>`
-		)
-		.join('');
-	const header = data.columns
-		.map((column, index) => {
-			const ref = `${columnName(index)}1`;
-			return `<c r="${ref}" t="s" s="${STYLE.header}"><v>${strings.add(column.header)}</v></c>`;
-		})
-		.join('');
-	const rows = data.rows
-		.map((row, rowIndex) => {
-			const number = rowIndex + 2;
-			const cells = row.map((cell, index) =>
-				cellXml(cell, `${columnName(index)}${number}`, strings)
-			);
-			return `<row r="${number}">${cells.join('')}</row>`;
-		})
-		.join('');
+	const header: Cell[] = data.columns.map((text) => ({ kind: 'text', text }));
+	const rows = [header, ...data.rows].map((row, index) => rowXml(row, index + 1, strings));
 	return (
 		'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
 		'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-		'<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
-		`<cols>${cols}</cols>` +
-		`<sheetData><row r="1">${header}</row>${rows}</sheetData>` +
+		`<sheetData>${rows.join('')}</sheetData>` +
 		'</worksheet>'
 	);
 }
@@ -149,13 +128,12 @@ const STYLES_XML =
 	'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
 	'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
 	`<numFmts count="2"><numFmt numFmtId="164" formatCode="${DATE_FORMAT}"/><numFmt numFmtId="165" formatCode="${MONEY_FORMAT}"/></numFmts>` +
-	'<fonts count="2"><font><sz val="12"/><name val="Calibri"/></font><font><b/><sz val="12"/><name val="Calibri"/></font></fonts>' +
+	'<fonts count="1"><font><sz val="12"/><name val="Calibri"/></font></fonts>' +
 	'<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
 	'<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
 	'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-	'<cellXfs count="4">' +
+	'<cellXfs count="3">' +
 	'<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
-	'<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
 	'<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
 	'<xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
 	'</cellXfs>' +

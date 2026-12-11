@@ -75,7 +75,7 @@ Payments that are not categorized yet are not in the totals.
 
 Rules in decision D65 and examples G1 to G5:
 
-- One sheet, named "PayPal November 2026". The first row holds the column names: date, from / (TO), category, class, amount, PayPal fee.
+- One sheet, named "PayPal November 2026", with plain cells: no bold, frozen or sized columns. The first row holds the column names: date, from / (TO), category, class, amount, PayPal fee.
 - One row for each split line of each confirmed PayPal payment of the month, in date order, then time, then the order of the lines.
 - The first line of a payment carries its PayPal fee. Each further line starts with ":: split :: " before the name, and its fee is 0.
 - date: a real date cell, shown as `m/d/yyyy` (D30).
@@ -95,7 +95,7 @@ Rules in decision D65 and examples G1 to G5:
 Home links here (see `home.md`):
 
 - The next step button offers closing once the import and the categorizing are done: "Next step: close and export November". A month without a saved deposit can be closed too.
-- A closed month on Home shows "This month is closed and sent to the bookkeeper. Reopen it to change a payment.", with the buttons "Reopen November" and "See the export".
+- A closed month on Home shows "This month is closed and sent to the bookkeeper. Reopen it to change a payment.", with the button "Reopen November".
 
 ## Accessibility
 

@@ -19,7 +19,7 @@ Checked on 3 December 2026.
 
 | Screen           | Route              | Spec page        | Artboard        | State                                                                                                       |
 | ---------------- | ------------------ | ---------------- | --------------- | ----------------------------------------------------------------------------------------------------------- |
-| Home             | `/`                | `home.md`        | `Main`          | Built. Artboard behind: "close and export", "See the export" and "Reopen".                                  |
+| Home             | `/`                | `home.md`        | `Main`          | Built. Artboard behind: "close and export" and "Reopen".                                                    |
 | Import           | `/import`          | `import.md`      | `Import`        | Artboard and spec page in step. App behind: four changes wait for the work on the Import screen. See below. |
 | Categorize       | `/categorize`      | `categorize.md`  | `CategorizeV2`  | In step. The old design, `Review`, is on the Archive page of the canvas.                                    |
 | Record checks    | `/checks`          | `checks.md`      | `Checks`        | In step (D55). Two small wording differences are in the spec page.                                          |

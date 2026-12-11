@@ -156,8 +156,6 @@ export function previewRow(row: SheetRow): string[] {
 	];
 }
 
-const WIDTHS = [11, 34, 38, 10, 10, 11];
-
 /** "PayPal November 2026": the sheet's name and, with ".xlsx", the file's name. */
 export function sheetTitle(monthName: string, year: number): string {
 	return `PayPal ${monthName} ${year}`;
@@ -167,7 +165,7 @@ export function sheetTitle(monthName: string, year: number): string {
 export function sheetData(title: string, rows: readonly SheetRow[]): SheetData {
 	return {
 		name: title,
-		columns: SHEET_COLUMNS.map((header, index) => ({ header, width: WIDTHS[index] ?? 10 })),
+		columns: SHEET_COLUMNS,
 		rows: rows.map((row): Cell[] => [
 			{ kind: 'date', date: row.date },
 			{ kind: 'text', text: row.from },
