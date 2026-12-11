@@ -14,7 +14,14 @@
 	} from '#lib/db/reference.ts';
 	import { appSql } from '#lib/db/sql.ts';
 	import { formatCents } from '#lib/domain/money.ts';
-	import { letterBadge, statesValue, type PricePart } from '#lib/domain/prices.ts';
+	import { formatDate } from '#lib/domain/import-plan.ts';
+	import {
+		letterBadge,
+		parseDay,
+		PAST_CHANGE_NOTE,
+		statesValue,
+		type PricePart
+	} from '#lib/domain/prices.ts';
 
 	let list = $state.raw<PriceList | null>(null);
 	let failed = $state(false);
@@ -23,6 +30,16 @@
 
 	/** The plan that was refused because the words for the letter are missing. */
 	let asked = $state<number | null>(null);
+
+	/** Shown under "Changes start on" when the field holds no real day. */
+	let dayRefused = $state(false);
+
+	/** Today on this Mac, YYYY-MM-DD. "Changes start on" starts here (docs/decisions.md, D73). */
+	function today(): string {
+		const now = new Date();
+		const pad = (part: number) => String(part).padStart(2, '0');
+		return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+	}
 
 	const groups = [
 		{ kind: 'subscription', title: 'Subscriptions' },
@@ -37,7 +54,7 @@
 
 	onMount(async () => {
 		try {
-			list = await loadPriceList(appSql, new Date().getFullYear());
+			list = await loadPriceList(appSql, today());
 		} catch {
 			failed = true;
 		}
@@ -65,11 +82,11 @@
 		const { planId } = row;
 		try {
 			const text = await action(field.value);
-			list = await loadPriceList(appSql, list.year);
+			list = await loadPriceList(appSql, list.date);
 			saved = { planId, ok: true, text };
 		} catch (error) {
 			if (error instanceof SavedNotApplied) {
-				list = await loadPriceList(appSql, list.year);
+				list = await loadPriceList(appSql, list.date);
 				saved = { planId, ok: false, text: error.message };
 				return;
 			}
@@ -81,13 +98,27 @@
 		}
 	}
 
+	/** Shows the prices on another day. A change then starts on that day. */
+	async function chooseDay(field: HTMLInputElement) {
+		const day = parseDay(field.value);
+		dayRefused = day === null;
+		if (day === null || !list) return;
+		saved = null;
+		asked = null;
+		try {
+			list = await loadPriceList(appSql, day);
+		} catch {
+			failed = true;
+		}
+	}
+
 	function savePart(row: PriceRow, part: PricePart, field: HTMLInputElement) {
-		const year = list?.year ?? new Date().getFullYear();
+		const day = list?.date ?? today();
 		void change(row, field, shown(row, part), async (input) => {
-			const text = await savePlanPrice(appSql, row.planId, year, { part, input });
+			const text = await savePlanPrice(appSql, row.planId, day, { part, input });
 			// The amounts are saved, so the row itself now says whether it needs the words.
 			if (asked === row.planId) asked = null;
-			return text;
+			return day < today() ? `${text} ${PAST_CHANGE_NOTE}` : text;
 		});
 	}
 
@@ -99,9 +130,9 @@
 	}
 
 	function saveDescription(row: PriceRow, field: HTMLInputElement) {
-		const year = list?.year ?? new Date().getFullYear();
+		const day = list?.date ?? today();
 		void change(row, field, row.letterDescription ?? '', async (input) => {
-			await savePlanLetterDescription(appSql, row.planId, year, input);
+			await savePlanLetterDescription(appSql, row.planId, day, input);
 			const words = input.trim();
 			// The words are quoted, so she can check the sentence where she typed it.
 			return words === '' ? 'Saved.' : `Saved. The letter will say: you received ${words}.`;
@@ -134,7 +165,7 @@
 		The database could not be read. Close the app and open it again.
 	</p>
 {:else if list}
-	<h1>{list.year} price list</h1>
+	<h1>Price list</h1>
 	<p class="notice">
 		<strong>Why two numbers?</strong> The price is what the subscriber pays. The value is what the subscription
 		is worth. When someone pays more than the value, the rest is a contribution they can deduct. A Patron
@@ -143,6 +174,25 @@
 	<p class="muted">
 		Changes save automatically. They apply to new imports and to payments you haven't confirmed yet.
 	</p>
+
+	<div class="start">
+		<label>
+			Changes start on
+			<input
+				type="date"
+				value={list.date}
+				onchange={(event) => {
+					void chooseDay(event.currentTarget);
+				}}
+			/>
+		</label>
+		<p class="muted">
+			If the new prices started earlier, for example on the website, choose that day.
+		</p>
+		{#if dayRefused}
+			<p class="notice error" role="alert">Choose a day for the change.</p>
+		{/if}
+	</div>
 
 	<section class="card" aria-labelledby="prices-heading">
 		<h2 id="prices-heading">Plans</h2>
@@ -207,6 +257,9 @@
 												savePart(row, column.part, event.currentTarget);
 											}}
 										/>
+										{#if column.part === 'price' && row.validFrom}
+											<span class="muted since">Since {formatDate(row.validFrom)}</span>
+										{/if}
 									</td>
 								{/each}
 								<td><span class="badge">{badge(row)}</span></td>
@@ -235,6 +288,28 @@
 	.short {
 		width: 100%;
 		min-width: 340px;
+	}
+
+	.start {
+		margin: 16px 0;
+	}
+
+	.start label {
+		display: flex;
+		gap: 8px;
+		align-items: center;
+	}
+
+	.start p {
+		margin: 4px 0 0;
+		font-size: 13px;
+	}
+
+	.since {
+		display: block;
+		margin-top: 2px;
+		font-size: 12px;
+		white-space: nowrap;
 	}
 
 	.paypal {

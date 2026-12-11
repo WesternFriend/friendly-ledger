@@ -1,8 +1,8 @@
 # Screen: Price list
 
-Status: built for the demo on 11 December 2026. On 3 December 2026 the product owner clicked through it and asked for one rule for every plan and a calmer table. The text below is the result. Not clicked through again yet.
+Status: built for the demo on 11 December 2026. On 3 December 2026 the product owner clicked through it and asked for one rule for every plan and a calmer table. The text below is the result. On 11 December 2026 the field "Changes start on" was added, so older prices are kept (decision D73). Not clicked through again yet.
 
-Sources: `SPEC.md` sections 3.3 and 3.4, `examples.md` section I, decisions D46, D49, D50, D52 and D53, and `glossary.md`.
+Sources: `SPEC.md` sections 3.3 and 3.4, `examples.md` section I, decisions D46, D50, D52, D53 and D73, and `glossary.md`.
 
 Design: artboard `PriceList` ("Price list: price = value + contribution (dark)"). Compared on 3 December 2026: in step.
 
@@ -10,16 +10,27 @@ Route: `/settings/prices`. Opened from Settings with "Open price list". A line a
 
 ## Purpose
 
-The editor sees what each plan costs and how much of it is a contribution, and changes it when a price changes.
+The editor sees what each plan costs and how much of it is a contribution, and changes it when a price changes. An older price is kept, so a past payment can be traced to the price that applied (decision D73).
 
 ## Layout
 
 From top to bottom:
 
-1. Title "2026 price list", for this year.
+1. Title "Price list".
 2. The note "Why two numbers?": "The price is what the subscriber pays. The value is what the subscription is worth. When someone pays more than the value, the rest is a contribution they can deduct. A Patron subscription works this way: it is a Basic subscription plus a contribution."
 3. One line: "Changes save automatically. They apply to new imports and to payments you haven't confirmed yet."
-4. The card "Plans", with one table.
+4. The date field "Changes start on" (see below).
+5. The card "Plans", with one table.
+
+## Changes start on
+
+A date field with the label "Changes start on", set to today when the screen opens (decision D73). The hint under it: "If the new prices started earlier, for example on the website, choose that day."
+
+- The table shows each plan's price on this date.
+- A change applies from this date until the plan's next change. The price that applied before stays as it was, and ends the day before.
+- When the date is the day a price started ("Since"), a change corrects that price. Payments that used it are not blocked.
+- Payments you already confirmed keep their amounts. When the date is before today, the saved message adds: "Payments you already confirmed keep their amounts. Check them in Categorize if they should change."
+- A date that is not a real date is refused: "Choose a day for the change." The table keeps the last date.
 
 ## Plans
 
@@ -30,7 +41,7 @@ One table for all plans, so the columns line up. A heading row starts each group
 | Column        | Shows                                                                                                                                                                           |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Plan          | The short name as a text field. Under it, small and gray: "PayPal: Patron Subscription - Print". Then, for a plan that states a value, the field "On the letter: you received". |
-| Price         | A money field.                                                                                                                                                                  |
+| Price         | A money field. Under it, small and gray: "Since Jan 1, 2026", the start of the price shown.                                                                                     |
 | Value         | A money field.                                                                                                                                                                  |
 | Contribution  | A money field.                                                                                                                                                                  |
 | On the letter | A short label: "States value", "All contribution" or "No letter". "No price yet" with no price.                                                                                 |
@@ -42,7 +53,7 @@ The short name is the name of the plan in Categorize (decision D46). The field i
 | States value     | The plan has a value and a contribution |
 | All contribution | The value is $0.00                      |
 | No letter        | The contribution is $0.00               |
-| No price yet     | The plan has no price this year         |
+| No price yet     | The plan has no price on that date      |
 
 ## On the letter: you received
 
@@ -63,24 +74,23 @@ One rule for every plan (decision D52, `examples.md` section I): the price is th
 - **A new value:** the price stays, and the contribution is the rest.
 - **A new contribution:** the price stays, and the value is the rest.
 - **A new price:** each part keeps its share. A plan with no contribution keeps none. A plan that is all contribution stays all contribution. Patron stays half and half: $90.00 to $100.00 gives $50.00 and $50.00. Any other share is kept in whole cents.
-- **A plan with no price this year:** the price field is empty and the two other fields are off. Entering a price gives the plan its first price, from January 1 of the year, with no contribution. She can then enter a contribution, which needs the words for the letter first.
+- **A plan with no price on that date:** the price field is empty and the two other fields are off. Entering a price gives the plan its first price, from the date in "Changes start on", with no contribution. She can then enter a contribution, which needs the words for the letter first.
 - **Accounts:** a part that is new for a plan goes to the account that part usually goes to. A value goes to the first account with the letter role "Value" (400). A contribution goes to the account for a contribution from a person.
-
-The price list row in use on December 31 of the year is changed in place (decision D49).
 
 ## Saving
 
 There is no Save button. A field is saved when she leaves it. The message appears in a row under the plan that was changed, not at the end of the card. A screen reader hears the same message.
 
-| Change                  | Message                                                             |
-| ----------------------- | ------------------------------------------------------------------- |
-| Short name              | "Saved. The plan is now shown as "Patron print"."                   |
-| Value or contribution   | "Saved. Value $10.00, contribution $5.00."                          |
-| Price, no contribution  | "Saved. Value $50.00, contribution $0.00 (still no contribution)."  |
-| Price, all contribution | "Saved. Value $0.00, contribution $20.00 (still all contribution)." |
-| Price, half and half    | "Saved. Value $50.00, contribution $50.00 (still half and half)."   |
-| Price, another share    | "Saved. Value $13.33, contribution $6.67 (same share as before)."   |
-| First price of a plan   | "Saved. Value $45.00, contribution $0.00."                          |
+| Change                                 | Message                                                                                                                 |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Short name                             | "Saved. The plan is now shown as "Patron print"."                                                                       |
+| Value or contribution                  | "Saved. Value $10.00, contribution $5.00."                                                                              |
+| Price, no contribution                 | "Saved. Value $50.00, contribution $0.00 (still no contribution)."                                                      |
+| Price, all contribution                | "Saved. Value $0.00, contribution $20.00 (still all contribution)."                                                     |
+| Price, half and half                   | "Saved. Value $50.00, contribution $50.00 (still half and half)."                                                       |
+| Price, another share                   | "Saved. Value $13.33, contribution $6.67 (same share as before)."                                                       |
+| First price of a plan                  | "Saved. Value $45.00, contribution $0.00."                                                                              |
+| Any of these, with a date before today | The message, then: "Payments you already confirmed keep their amounts. Check them in Categorize if they should change." |
 
 A change that is refused puts the field back to what it was. The message ends with "Nothing was changed."
 
@@ -112,4 +122,5 @@ Compared with the artboard `PriceList` on 3 December 2026: in step.
 
 - Not on the artboard: the loading state, and the message when the database cannot be read.
 - Artboard behind: it still has the card "Group rates", removed from the app (decision D72).
-- Not built, and not on the artboard: adding or removing a plan, dated prices.
+- Artboard behind: it has the title "2026 price list", no field "Changes start on" and no "Since" line under a price (decision D73).
+- Not built, and not on the artboard: adding or removing a plan, a list of a plan's older prices.

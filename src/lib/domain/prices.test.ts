@@ -1,7 +1,15 @@
 // docs/examples.md section I: the price list.
 
 import { describe, expect, it } from 'vitest';
-import { changeSplit, letterBadge, savedText, statesValue, type PriceSplit } from './prices.ts';
+import {
+	changeSplit,
+	dayBefore,
+	letterBadge,
+	parseDay,
+	savedText,
+	statesValue,
+	type PriceSplit
+} from './prices.ts';
 
 const patron: PriceSplit = { priceCents: 9000, valueCents: 4500 };
 const basic: PriceSplit = { priceCents: 4500, valueCents: 4500 };
@@ -98,5 +106,18 @@ describe('changeSplit', () => {
 		expect(statesValue(patron)).toBe(true);
 		expect(statesValue(basic)).toBe(false);
 		expect(statesValue(monthly)).toBe(false);
+	});
+});
+
+describe('days', () => {
+	it('reads a real day and refuses anything else', () => {
+		expect(parseDay(' 2027-01-01 ')).toBe('2027-01-01');
+		expect(parseDay('2027-02-30')).toBeNull();
+		expect(parseDay('')).toBeNull();
+	});
+
+	it('gives the day before, across a year and a leap day', () => {
+		expect(dayBefore('2027-01-01')).toBe('2026-12-31');
+		expect(dayBefore('2028-03-01')).toBe('2028-02-29');
 	});
 });

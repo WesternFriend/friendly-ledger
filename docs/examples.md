@@ -529,7 +529,7 @@ Expected: value $13.33, contribution $6.67. The value is rounded to whole cents,
 
 ### I6. The first price of a plan
 
-A plan has no price for 2026, and nothing in "On the letter: you received". The editor enters the price 45. (Every seeded plan has a price, so a test adds this plan itself.)
+A plan has no price for 2026, and nothing in "On the letter: you received". With "Changes start on" set to January 1, 2026, the editor enters the price 45. (Every seeded plan has a price, so a test adds this plan itself.)
 Expected: a price from January 1, 2026: price $45.00, value $45.00, contribution $0.00, value account 400. On the letter: "No letter". Before a price exists, a value is refused: "Enter a price first."
 
 ### I7. A plan that states a value needs words for the letter
@@ -550,3 +550,13 @@ Accepted with no words, because the plan is then on no letter:
 Entering a contribution of 5 on either of them afterwards is refused with the message above.
 
 Emptying the field of Patron print is refused: "The letter needs these words while the plan states a value. Nothing was changed."
+
+### I8. A new price keeps the old one
+
+"Patron print" costs $90.00 (value $45.00, contribution $45.00) since January 1, 2026, with no end. The editor sets "Changes start on" to January 1, 2027 and enters the price 100.
+Expected: the 2026 price is unchanged (price $90.00, value $45.00, the same accounts, from January 1, 2026) and now ends on December 31, 2026. A new price starts on January 1, 2027: price $100.00, value $50.00, contribution $50.00, with no end. A payment dated December 15, 2026 is suggested at $90.00. A payment dated January 15, 2027 is suggested at $100.00.
+
+### I9. A correction on the day a price started
+
+"Patron print" costs $90.00 since January 1, 2026. The editor sets "Changes start on" to January 1, 2026 and enters the price 96.
+Expected: that price is corrected in place, with no new price added. The message ends: "Payments you already confirmed keep their amounts. Check them in Categorize if they should change."
