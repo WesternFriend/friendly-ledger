@@ -22,7 +22,7 @@ fn database_url() -> &'static str {
 struct Migrations(sqlx::migrate::Migrator);
 
 /// Applies the pending migrations, after copying the database to `backups/` when it already
-/// holds records (decision D61). The web side calls this right after `Database.load`, which
+/// holds records (decision D64). The web side calls this right after `Database.load`, which
 /// opens the file but no longer migrates it. Calling it again does nothing once nothing is
 /// pending.
 #[tauri::command]

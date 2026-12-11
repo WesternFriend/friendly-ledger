@@ -30,7 +30,7 @@ Checked on 3 December 2026.
 | Letter preview           | None yet                   | None yet              | `LetterPreview` | Not built.                                                                                                  |
 | Close month              | `/close`                   | None yet              | `CloseMonth`    | Not built. The route is a placeholder.                                                                      |
 | First-time setup         | `/setup`                   | None yet              | `SetupImport`   | Not built. The route is a placeholder.                                                                      |
-| Records cannot be opened | None (replaces any screen) | `database-problem.md` | None yet        | Built (D61). No artboard yet.                                                                               |
+| Records cannot be opened | None (replaces any screen) | `database-problem.md` | None yet        | Built (D64). No artboard yet.                                                                               |
 
 ## Open differences
 

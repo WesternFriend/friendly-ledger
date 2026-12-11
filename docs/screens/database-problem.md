@@ -2,7 +2,7 @@
 
 Status: built on 11 December 2026 for issue #17. Not clicked through by the product owner yet.
 
-Sources: decisions D10 and D61, `SPEC.md` section 9.
+Sources: decisions D10 and D64, `SPEC.md` section 9.
 
 Design: no artboard yet.
 
@@ -10,7 +10,7 @@ Route: none. The message replaces whatever screen was open. The sidebar stays.
 
 ## Purpose
 
-When the app starts, it opens the database and applies any pending migrations (changes to how the records are stored). Before it applies one, it copies the database to the `backups` folder next to it (D61). If either step fails, the editor must not go on working: she sees what happened and what to do, in place of the screen.
+When the app starts, it opens the database and applies any pending migrations (changes to how the records are stored). Before it applies one, it copies the database to the `backups` folder next to it (D64). If either step fails, the editor must not go on working: she sees what happened and what to do, in place of the screen.
 
 ## Layout
 
@@ -45,6 +45,7 @@ The database could not be opened or read (`kind: "open"`), or anything else went
 - Name: the database file name, the local date and time, and the schema version before the update: `friendly-ledger-2026-12-11-143005-schema-3.db`.
 - A copy is made only when a migration is pending and the database already has migrations applied. A new database has nothing to copy.
 - An earlier copy is never overwritten.
+- When `backups/` already holds a copy of the database at the same schema version, no new copy is made. A migration that fails stays pending, so without this rule every start would write another full copy. The database cannot change between those starts: the app shows this message instead of opening it.
 
 ## Differences from the canvas
 

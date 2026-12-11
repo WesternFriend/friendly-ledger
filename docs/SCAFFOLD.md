@@ -176,7 +176,7 @@ pub fn run() {
 }
 ```
 
-Later, decision D61 took the migrations away from the plugin: the app now copies the database to `backups/` and then applies them itself (`src-tauri/src/migrate.rs`). The list of `Migration` entries in `lib.rs` stays the same.
+Later, decision D64 took the migrations away from the plugin: the app now copies the database to `backups/` and then applies them itself (`src-tauri/src/migrate.rs`). The list of `Migration` entries in `lib.rs` stays the same.
 
 Rules for all future migrations (copy into a comment at the top of the migrations folder, in a `README.md`):
 

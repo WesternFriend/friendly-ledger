@@ -1,4 +1,4 @@
-//! Applies the migrations, after copying the database when one is pending (decision D61).
+//! Applies the migrations, after copying the database when one is pending (decision D64).
 //! The SQL plugin would apply them inside `Database.load` with no chance to copy the file
 //! first, so the app applies them here instead, with the same sqlx migrator and table.
 
@@ -74,6 +74,26 @@ pub fn backup_path(database: &Path, stamp: &str, schema: i64) -> PathBuf {
     folder.join(format!("{stem}-{stamp}-schema-{schema}.db"))
 }
 
+/// A copy already made of this database at this schema version, if there is one. A migration
+/// that fails stays pending, so without this every start would write another full copy. The
+/// database cannot change between those starts, because the app does not open it after a failed
+/// migration, so the first copy still holds everything.
+fn existing_copy(database: &Path, schema: i64) -> Option<PathBuf> {
+    let folder = backup_path(database, "", schema).parent()?.to_path_buf();
+    let stem = database.file_stem()?.to_str()?;
+    let prefix = format!("{stem}-");
+    let suffix = format!("-schema-{schema}.db");
+    std::fs::read_dir(folder)
+        .ok()?
+        .filter_map(Result::ok)
+        .map(|entry| entry.path())
+        .find(|path| {
+            path.file_name()
+                .and_then(|name| name.to_str())
+                .is_some_and(|name| name.starts_with(&prefix) && name.ends_with(&suffix))
+        })
+}
+
 /// Copies the database with SQLite's `VACUUM INTO`: one consistent file, written inside a read
 /// transaction, so recent changes still in the WAL file are included.
 async fn back_up(pool: &SqlitePool, target: &Path) -> Result<(), String> {
@@ -94,18 +114,13 @@ async fn back_up(pool: &SqlitePool, target: &Path) -> Result<(), String> {
         let _ = std::fs::remove_file(target);
         return Err(error.to_string());
     }
-    let size = std::fs::metadata(target)
-        .map_err(|error| error.to_string())?
-        .len();
-    if size == 0 {
-        return Err(format!("{} is empty.", target.display()));
-    }
     Ok(())
 }
 
 /// Applies the pending migrations. When the database already holds applied migrations and one
 /// is pending, it is copied to `backups/` first, and if the copy fails nothing is migrated.
-/// A new database has nothing to protect, so it is not copied. `stamp` names the copy.
+/// A new database has nothing to protect, so it is not copied. When `backups/` already holds a
+/// copy at the same schema version, it is not copied again. `stamp` names the copy.
 pub async fn migrate_with_backup(
     pool: &SqlitePool,
     database: &Path,
@@ -122,9 +137,14 @@ pub async fn migrate_with_backup(
 
     let mut backup = None;
     if pending && let Some(&schema) = applied.last() {
-        let target = backup_path(database, stamp, schema);
-        back_up(pool, &target).await.map_err(MigrateError::Backup)?;
-        backup = Some(target);
+        backup = match existing_copy(database, schema) {
+            Some(copy) => Some(copy),
+            None => {
+                let target = backup_path(database, stamp, schema);
+                back_up(pool, &target).await.map_err(MigrateError::Backup)?;
+                Some(target)
+            }
+        };
     }
 
     // Run even when nothing is pending: the migrator also checks that no applied migration was
@@ -286,22 +306,67 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn an_earlier_copy_is_never_overwritten() {
+    async fn a_copy_at_the_same_schema_is_not_made_again() {
         let database = folder("existing-copy").join("friendly-ledger-dev.db");
         let pool = open(&database).await;
         migrate_with_backup(&pool, &database, &migrator(first()), STAMP)
             .await
             .unwrap();
-        let earlier = backup_path(&database, STAMP, 1);
+        let earlier = backup_path(&database, "2026-12-10-090000", 1);
         std::fs::create_dir_all(earlier.parent().unwrap()).unwrap();
         std::fs::write(&earlier, "an earlier copy").unwrap();
+        // A copy at another schema version, or of another database, does not count.
+        std::fs::write(backup_path(&database, STAMP, 11), "schema 11").unwrap();
+        std::fs::write(
+            earlier.with_file_name("friendly-ledger-2026-12-10-090000-schema-1.db"),
+            "the release database",
+        )
+        .unwrap();
 
-        let result = migrate_with_backup(&pool, &database, &migrator(first_two()), STAMP).await;
+        let outcome = migrate_with_backup(&pool, &database, &migrator(first_two()), STAMP)
+            .await
+            .unwrap();
 
-        assert!(matches!(result, Err(MigrateError::Backup(_))), "{result:?}");
+        assert_eq!(outcome.backup, Some(earlier.clone()));
+        assert_eq!(backups(&database).len(), 3);
         assert_eq!(
             std::fs::read_to_string(&earlier).unwrap(),
             "an earlier copy"
+        );
+        assert_eq!(versions(&pool).await, vec![1, 2]);
+    }
+
+    #[tokio::test]
+    async fn a_failing_migration_makes_one_copy_however_often_the_app_starts() {
+        let database = folder("failing").join("friendly-ledger-dev.db");
+        let pool = open(&database).await;
+        migrate_with_backup(&pool, &database, &migrator(first()), STAMP)
+            .await
+            .unwrap();
+        let broken = || {
+            let mut migrations = first();
+            migrations.push(migration(
+                2,
+                "ALTER TABLE no_such_table ADD COLUMN city TEXT;",
+            ));
+            migrator(migrations)
+        };
+
+        for stamp in [
+            "2026-12-11-090000",
+            "2026-12-11-090100",
+            "2026-12-12-080000",
+        ] {
+            let result = migrate_with_backup(&pool, &database, &broken(), stamp).await;
+            assert!(
+                matches!(result, Err(MigrateError::Migration(_))),
+                "{result:?}"
+            );
+        }
+
+        assert_eq!(
+            backups(&database),
+            vec!["friendly-ledger-dev-2026-12-11-090000-schema-1.db"]
         );
         assert_eq!(versions(&pool).await, vec![1]);
     }
