@@ -157,11 +157,9 @@ describe('the words on an answer', () => {
 		expect(letterText(subscription?.lines ?? [], ACCOUNTS, 'Casey')).toBe('Not on a letter');
 	});
 
-	it('does not promise a letter to an organization', () => {
+	it('puts an organization contribution on its letter like any contribution', () => {
 		const lines = [{ accountCode: '420.2', amountCents: 9000 }];
-		expect(letterText(lines, ACCOUNTS, 'Example')).toBe(
-			'Letters for organizations are not decided yet.'
-		);
+		expect(letterText(lines, ACCOUNTS, '')).toBe('$90.00 on the letter');
 	});
 });
 

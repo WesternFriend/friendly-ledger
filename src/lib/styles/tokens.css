@@ -14,6 +14,7 @@
 	--paper-bg: #ffffff;
 	--paper-text: #1c1f23;
 	--paper-rule: #c9cfd6;
+	--paper-highlight: #fdeeb0; /* what the app filled in, on the preview only */
 }
 
 /* Dark is the default theme. */

@@ -362,6 +362,20 @@ E11: version 2 is used whenever a payment has both a value part and a contributi
 
 E7 and E7a show the setting at work. It stays at $0.00: Western Friend has no minimum (decision D54). E7a: exactly $45.00 is not more than $45.00.
 
+More cases for the yearly total. All payments are confirmed, and the setting is $0.00.
+
+| #   | Donor's payments                                                                             | 2026 contribution total | 2026 letter?           | Version |
+| --- | -------------------------------------------------------------------------------------------- | ----------------------- | ---------------------- | ------- |
+| E13 | $100 donation on Dec 20, 2026, refunded in full on Jan 5, 2027 (the 2026 letter is not sent) | $0                      | No                     | -       |
+| E14 | $50 donation at 23:30 Pacific on Dec 31, 2026, and $30 at 0:15 Pacific on Jan 1, 2027        | $50                     | Yes                    | 1       |
+| E15 | Patron Print $90 refunded in full, and one $50 donation                                      | $50                     | Yes                    | 1       |
+| E16 | Fake Valley Friends Meeting, marked as an organization: one $500 donation (420.2)            | $500                    | Yes                    | 1       |
+| E17 | Sample Family Foundation: a $500 check coded 420.33 Special- Major Gifts, Matching           | $500                    | Yes, to the foundation | 1       |
+
+E13: a refund counts in the tax year of the payment it takes back (decisions D28 and D68), not in its own. The $30 of E14 is on the 2027 letter: the tax year is the one stored with the payment, from the date in its own time zone (A2, decision D16). E15: the refund is taken off its payment first, so that payment has no value part and no contribution part left, and the letter is version 1.
+
+E16 and E17: a contribution counts for the donor who paid it, whatever the contribution account. Every donor with a contribution gets a letter, organizations included, and the editor decides what to send (decision D69). B11 still holds: a matching gift is on the matching organization's letter, never on the letter of the employee whose gift was matched.
+
 ---
 
 ## F. Letter text
@@ -386,6 +400,23 @@ Rules shown by these examples:
 ### F3. Two Patron payments in one year
 
 A donor with two Patron PDF payments ($78 each): contribution total $78.00. The letter has two subscription paragraphs, or one combined paragraph listing both dates. (Format to confirm with the editor; the total must be $78.00 either way.)
+
+Until the editor answers, the app writes two paragraphs, one for each payment, oldest first.
+
+### F4. Version 2 with no other contributions (E4: Patron Print only, $45)
+
+> Thank you for your generous contributions to Western Friend in 2026 in the amount of $45.00.
+>
+> This total includes $45.00 from your subscription payment of $90.00 on November 14, 2026. In exchange for that payment you received a one-year Patron print subscription to Western Friend, with an estimated value of $45.00.
+
+The sentence "You received no goods or services in exchange for your other contributions." is left out, because there are none: the total is the contribution part of the Patron payment. It ends the last subscription paragraph only when the total is more than the contribution parts of those payments, as in F2. (Unconfirmed: part of the accountant review, open question 10.)
+
+### F5. Greeting and address
+
+| Donor                                                       | Greeting line    | Address block                                      |
+| ----------------------------------------------------------- | ---------------- | -------------------------------------------------- |
+| Pat Example, greeting "Pat", no address                     | Dear Pat,        | None. The letter goes from the date to "Dear Pat," |
+| Sam Sample, no greeting, 12 Fake Street, Faketown, CA 90000 | Dear Sam Sample, | Sam Sample / 12 Fake Street / Faketown, CA 90000   |
 
 ---
 
