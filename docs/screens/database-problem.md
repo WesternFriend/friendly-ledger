@@ -27,7 +27,7 @@ The copy could not be made (`kind: "backup"`). Nothing was migrated.
 - "Nothing was updated. Your records are as you left them."
 - "Check that the Mac has free disk space. Then quit the app and open it again. If this message comes back, contact the developer."
 
-A migration failed after the copy (`kind: "migration"`). Each migration is saved whole or not at all.
+A migration failed, or a migration already applied was changed since it ran (`kind: "migration"`). Each migration is saved whole or not at all. A copy exists only when a migration was pending: a changed migration with nothing pending makes no copy, so the "backups" folder may hold no copy from this start.
 
 - Heading: "The app could not update your records"
 - "This version of the app updates how your records are stored, and the update did not finish."
@@ -45,3 +45,7 @@ The database could not be opened or read (`kind: "open"`), or anything else went
 - Name: the database file name, the local date and time, and the schema version before the update: `friendly-ledger-2026-12-11-143005-schema-3.db`.
 - A copy is made only when a migration is pending and the database already has migrations applied. A new database has nothing to copy.
 - An earlier copy is never overwritten.
+
+## Differences from the canvas
+
+- The canvas has no artboard for this state yet. It needs one: the heading, the red notice and the folded "Details for the developer".
