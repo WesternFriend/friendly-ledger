@@ -19,10 +19,12 @@
 		"test:unit": "vitest",
 		"test": "npm run test:unit -- --run",
 		"tauri": "tauri",
-		"db:reset": "node scripts/db-reset.js"
+		"db:reset": "node scripts/db-reset.js",
+		"fake:paypal": "node scripts/fake-paypal-csv.ts"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
+		"@faker-js/faker": "^10.6.0",
 		"@fontsource/inter": "^5.3.0",
 		"@fontsource/source-serif-4": "^5.3.1",
 		"@sveltejs/adapter-static": "^4.0.1",

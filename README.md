@@ -24,6 +24,7 @@ Run `npm install` once, then:
 - `npm run lint`: Prettier and ESLint checks (`npm run format` fixes formatting).
 - `npm run tauri build`: build the macOS app bundle.
 - `npm run db:reset`: delete the development database, so the app builds it again from the migrations. Close the app first.
+- `npm run fake:paypal`: write a fake PayPal statement to `fake-data/` for trying the import screen by hand. Add `-- --help` to see the options (month, number of months, Excel form, edge cases).
 
 `npm run tauri dev` uses its own database file, `friendly-ledger-dev.db`. The built app uses `friendly-ledger.db`. The reset script only knows the first one.
 

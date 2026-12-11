@@ -190,3 +190,6 @@ src-tauri/gen/
 
 # Local release builds (scripts/release-local.sh)
 release-out/
+
+# Fake statements from scripts/fake-paypal-csv.ts. Fake, but never committed.
+/fake-data/
