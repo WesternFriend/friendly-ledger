@@ -1,6 +1,6 @@
 # Screen: Letter preview
 
-Status: specified on 11 December 2026 for issue #25. Not built yet.
+Status: built on 11 December 2026 for issue #25, without the parts that come with #26.
 
 Sources: `SPEC.md` sections 3.1, 4.4, 4.5 and 7 (screen 7), decisions D13, D21 and D24, examples E and F, and `glossary.md`. Where the canvas and the spec disagree, the spec wins. The differences are listed at the end.
 
@@ -22,13 +22,13 @@ The sheet is always light, in both themes (D18): it uses the paper tokens (`--pa
 
 From top to bottom:
 
-1. The link "Back to letters", to `/letters` with the same year.
+1. The link "Back to letters", to `/letters`. It opens the year shown at the start, not the year of this letter.
 2. Heading: the donor's name.
 3. The version, in one line:
    - "Version 1: contributions only."
    - "Version 2: includes a subscription. The letter says what the donor received for each payment that includes one."
 4. "Contribution total for 2026: $295.00".
-5. The payments counted, as a small table: date (`Nov 14, 2026`), paid, contribution. A refund shows its negative amounts and "Refund" under the date. Under the table: "Only categorized payments are counted."
+5. The payments counted, as a small table: date (`Nov 14, 2026`), paid, contribution. A refund is taken off the payment it belongs to, and that payment shows "Refunded in part or in full" under its date. A refund whose payment is not counted shows its own negative amounts and "Refund". Under the table: "Only categorized payments are counted."
 6. The checkbox "Highlight what the app fills in", on at the start.
 7. "Where each part comes from":
    - "Donor: the name, the greeting, and the address when one was typed in."

@@ -1,6 +1,6 @@
 # Screen: Year-end letters
 
-Status: specified on 11 December 2026 for issue #25. Not built yet.
+Status: built on 11 December 2026 for issue #25, without the parts that come with #26.
 
 Sources: `SPEC.md` sections 3.2, 4.4, 4.5 and 7 (screen 6), decisions D9, D13, D16, D24, D28, D37 and D54, examples E and F, and `glossary.md`. Where the canvas and the spec disagree, the spec wins. The differences are listed at the end.
 
@@ -138,7 +138,7 @@ Empty state, when no donor gets a letter: "No donor has a contribution in 2026 y
 
 ## Loading and errors
 
-- While loading: "Loading the 2026 letters…"
+- While loading: "Loading the letters…"
 - When the data cannot be read: "The letters could not be loaded. Nothing was changed." with "Try again".
 - When saving the price list check fails: "The check was not saved. Try again."
 

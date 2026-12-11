@@ -53,7 +53,7 @@ Decision D50. Tests in `src/lib/db/categorize.test.ts` hold the first three poin
 
 ### Letters
 
-Letters are built when they are shown, so a new signer, name or EIN changes every letter that is not sent yet. A letter that is marked as sent keeps its stored copy (`letters.snapshot`, `SPEC.md` section 6) and never changes. The Letters screen is not built yet. When it is, a test must show that a sent letter stays the same after a change in Settings.
+Letters are built when they are shown, so a new signer, name or EIN changes every letter that is not sent yet. A letter that is marked as sent keeps its stored copy (`letters.snapshot`, `SPEC.md` section 6) and never changes. Sent letters come with issue #26. Then a test must show that a sent letter stays the same after a change in Settings.
 
 ## Price list
 

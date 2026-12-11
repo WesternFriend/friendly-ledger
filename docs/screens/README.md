@@ -26,8 +26,8 @@ Checked on 3 December 2026.
 | Settings         | `/settings`        | `settings.md`       | `Settings`      | In step. The wording the product owner chose to keep is in the spec page.                                   |
 | Price list       | `/settings/prices` | `price-list.md`     | `PriceList`     | In step.                                                                                                    |
 | Donors           | `/donors`          | None yet            | None yet        | Not built. The route is a placeholder.                                                                      |
-| Year-end letters | `/letters`         | `letters.md`        | `Letters`       | Spec page written (#25). Artboard behind: see the spec page. App not built yet.                             |
-| Letter preview   | `/letters/2026/12` | `letter-preview.md` | `LetterPreview` | Spec page written (#25). Artboard behind: see the spec page. App not built yet.                             |
+| Year-end letters | `/letters`         | `letters.md`        | `Letters`       | Built (#25). Artboard behind: see the spec page. PDFs and sending come with #26.                            |
+| Letter preview   | `/letters/2026/12` | `letter-preview.md` | `LetterPreview` | Built (#25). Artboard behind: see the spec page. PDFs and sending come with #26.                            |
 | Close month      | `/close`           | None yet            | `CloseMonth`    | Not built. The route is a placeholder.                                                                      |
 | First-time setup | `/setup`           | None yet            | `SetupImport`   | Not built. The route is a placeholder.                                                                      |
 
