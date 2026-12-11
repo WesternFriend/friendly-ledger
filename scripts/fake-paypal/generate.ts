@@ -422,12 +422,17 @@ function withdrawalRows(context: MonthContext): Draft[] {
 /** A payment in euros and its two conversion rows, one second apart. */
 function euroRows(context: MonthContext, payer: Payer): Draft[] {
 	const seconds = context.faker.number.int({ min: 8 * 3600, max: 20 * 3600 });
-	const euro = payment({
-		when: stamp(context, 4, seconds),
-		description: DESCRIPTIONS.donation,
-		gross: 5000,
-		payer
-	});
+	// The conversion rows keep a reference to this object, so it gets its Transaction ID.
+	const euro: Draft = {
+		...payment({
+			when: stamp(context, 4, seconds),
+			description: DESCRIPTIONS.donation,
+			gross: 5000,
+			payer
+		}),
+		currency: 'EUR',
+		changesUsdBalance: false
+	};
 	const net = euro.gross + euro.fee;
 	const fromEuros = blankRow(stamp(context, 4, seconds + 1), DESCRIPTIONS.conversion, -net, euro);
 	const toDollars = blankRow(
@@ -436,20 +441,28 @@ function euroRows(context: MonthContext, payer: Payer): Draft[] {
 		Math.floor((net * 108) / 100),
 		euro
 	);
-	return [
-		{ ...euro, currency: 'EUR', changesUsdBalance: false },
-		{ ...fromEuros, currency: 'EUR', changesUsdBalance: false },
-		toDollars
-	];
+	return [euro, { ...fromEuros, currency: 'EUR', changesUsdBalance: false }, toDollars];
 }
 
-/** A chargeback of a subscription payment, the hold PayPal puts on it, and the hold's release. */
-function disputeRows(context: MonthContext, rows: Draft[]): Draft[] {
+/**
+ * A chargeback of a subscription payment, the hold PayPal puts on it, and the hold's release.
+ * When the month has no subscription payment early enough, one is added for the dispute.
+ */
+function disputeRows(context: MonthContext, rows: Draft[], payer: Payer): Draft[] {
 	// Early in the month, so the release a week later is still in the same month.
-	const parent = rows.find((row) => row.subscriptionId !== null && dayOf(row) < 20);
-	if (!parent) return [];
+	const found = rows.find((row) => row.subscriptionId !== null && dayOf(row) < 20);
+	const parent =
+		found ??
+		payment({
+			when: stamp(context, 2, 45_000),
+			description: DESCRIPTIONS.subscription,
+			gross: 4500,
+			payer,
+			subscriptionId: payer.subscriptionId ?? 'I-FAKESUB99999'
+		});
 	const day = dayOf(parent) + 1;
 	return [
+		...(found ? [] : [parent]),
 		{
 			...blankRow(stamp(context, day, 37_800), DESCRIPTIONS.chargeback, -parent.gross, parent),
 			email: parent.email,
@@ -463,7 +476,9 @@ function disputeRows(context: MonthContext, rows: Draft[]): Draft[] {
 /** Rows the main flow does not handle. They go to "Needs your decision" or are not imported. */
 function edgeRows(context: MonthContext, rows: Draft[]): Draft[] {
 	const people = context.payers.filter((payer) => payer.kind !== 'organization');
-	const someone = () => context.faker.helpers.arrayElement(people);
+	// With only organizations in the list, any payer will do.
+	const someone = () =>
+		context.faker.helpers.arrayElement(people.length > 0 ? people : context.payers);
 	return [
 		...euroRows(context, someone()),
 		payment({
@@ -481,7 +496,7 @@ function edgeRows(context: MonthContext, rows: Draft[]): Draft[] {
 			}),
 			noTransactionId: true
 		},
-		...disputeRows(context, rows)
+		...disputeRows(context, rows, someone())
 	];
 }
 

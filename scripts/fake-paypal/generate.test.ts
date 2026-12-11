@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { readPayPalCsv, type DescriptionRole, type RowOutcome } from '#lib/domain/paypal-csv.ts';
-import { DESCRIPTIONS, UNKNOWN_DESCRIPTION, generateStatement } from './generate.ts';
+import { DESCRIPTIONS, UNKNOWN_DESCRIPTION, generateStatement, makePayers } from './generate.ts';
 
 // The seeded Description roles, read from the migration so the test follows the seed.
 const SEED = readFileSync(
@@ -88,6 +88,29 @@ describe('generateStatement', () => {
 		expect(unknown(edge)).toBe(1);
 		expect(payments(edge).some((payment) => payment.currency === 'EUR')).toBe(true);
 		expect(payments(edge).some((payment) => payment.transactionId === null)).toBe(true);
+	});
+
+	it('links both currency conversion rows to the EUR payment', () => {
+		const rows = read(generateStatement({ edgeCases: true }));
+		const euro = payments(rows).find((payment) => payment.currency === 'EUR');
+		const conversions = rows.filter(
+			(row) => row.kind === 'not_money_in' && row.description === DESCRIPTIONS.conversion
+		);
+		expect(euro?.transactionId).toMatch(/^FAKE\d{13}$/);
+		expect(
+			conversions.map((row) => row.kind === 'not_money_in' && row.parentTransactionId)
+		).toEqual([euro?.transactionId, euro?.transactionId]);
+	});
+
+	it('always adds a chargeback, even with only one payer who is an organization', () => {
+		const seeds = Array.from({ length: 40 }, (_, index) => index + 1);
+		// Make sure the seeds include a list whose only payer is an organization.
+		expect(seeds.some((seed) => makePayers(seed, 1)[0]?.kind === 'organization')).toBe(true);
+		for (const seed of seeds) {
+			const text = generateStatement({ seed, payers: 1, edgeCases: true });
+			expect(text, `seed ${seed}`).toContain(`,${DESCRIPTIONS.chargeback},`);
+			expect(read(text).filter((row) => row.kind === 'unreadable')).toEqual([]);
+		}
 	});
 
 	it('refuses a month in the wrong form', () => {
