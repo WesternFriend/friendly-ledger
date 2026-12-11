@@ -17,19 +17,20 @@ The canvas is kept outside this repository. `docs/design/design.html` is an expo
 
 Checked on 3 December 2026.
 
-| Screen           | Route              | Spec page           | Artboard        | State                                                                                                                                              |
-| ---------------- | ------------------ | ------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Home             | `/`                | `home.md`           | `Main`          | In step. Designed, not built: a closed month with "Reopen it".                                                                                     |
-| Import           | `/import`          | `import.md`         | `Import`        | Artboard and spec page in step. App behind: four changes wait for the work on the Import screen. See below.                                        |
-| Categorize       | `/categorize`      | `categorize.md`     | `CategorizeV2`  | Spec page and app in step. Artboard behind: "‹ Back" and "Forward ›" (11 December); the organization question is gone (D72). `Review` is archived. |
-| Record checks    | `/checks`          | `checks.md`         | `Checks`        | Spec page and app in step. Artboard behind: column order, the date field (D61), "?", "(optional)", example D7.                                     |
-| Settings         | `/settings`        | `settings.md`       | `Settings`      | Artboard behind: the keywords, the threshold and the payment-list checkbox are gone (D72).                                                         |
-| Price list       | `/settings/prices` | `price-list.md`     | `PriceList`     | Artboard behind: the "Group rates" card is gone (D72).                                                                                             |
-| Donors           | `/donors`          | None yet            | None yet        | Not built. The route is a placeholder.                                                                                                             |
-| Year-end letters | `/letters`         | `letters.md`        | `Letters`       | Built (#25). Artboard behind: see the spec page. PDFs and sending come with #26.                                                                   |
-| Letter preview   | `/letters/2026/12` | `letter-preview.md` | `LetterPreview` | Built (#25). Artboard behind: see the spec page. PDFs and sending come with #26.                                                                   |
-| Close month      | `/close`           | None yet            | `CloseMonth`    | Not built. The route is a placeholder.                                                                                                             |
-| First-time setup | `/setup`           | None yet            | `SetupImport`   | Not in v1 (D71): the earlier months are categorized in the app. The route is a placeholder.                                                        |
+| Screen                   | Route                      | Spec page             | Artboard        | State                                                                                                                                              |
+| ------------------------ | -------------------------- | --------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home                     | `/`                        | `home.md`             | `Main`          | In step. Designed, not built: a closed month with "Reopen it".                                                                                     |
+| Import                   | `/import`                  | `import.md`           | `Import`        | Artboard and spec page in step. App behind: four changes wait for the work on the Import screen. See below.                                        |
+| Categorize               | `/categorize`              | `categorize.md`       | `CategorizeV2`  | Spec page and app in step. Artboard behind: "‹ Back" and "Forward ›" (11 December); the organization question is gone (D72). `Review` is archived. |
+| Record checks            | `/checks`                  | `checks.md`           | `Checks`        | Spec page and app in step. Artboard behind: column order, the date field (D61), "?", "(optional)", example D7.                                     |
+| Settings                 | `/settings`                | `settings.md`         | `Settings`      | Artboard behind: the keywords, the threshold and the payment-list checkbox are gone (D72).                                                         |
+| Price list               | `/settings/prices`         | `price-list.md`       | `PriceList`     | Artboard behind: the "Group rates" card is gone (D72).                                                                                             |
+| Donors                   | `/donors`                  | None yet              | None yet        | Not built. The route is a placeholder.                                                                                                             |
+| Year-end letters         | `/letters`                 | `letters.md`          | `Letters`       | Built (#25). Artboard behind: see the spec page. PDFs and sending come with #26.                                                                   |
+| Letter preview           | `/letters/2026/12`         | `letter-preview.md`   | `LetterPreview` | Built (#25). Artboard behind: see the spec page. PDFs and sending come with #26.                                                                   |
+| Close month              | `/close`                   | None yet              | `CloseMonth`    | Not built. The route is a placeholder.                                                                                                             |
+| First-time setup         | `/setup`                   | None yet              | `SetupImport`   | Not in v1 (D71): the earlier months are categorized in the app. The route is a placeholder.                                                        |
+| Records cannot be opened | None (replaces any screen) | `database-problem.md` | None yet        | Built (D64). No artboard yet.                                                                                                                      |
 
 ## Open differences
 
