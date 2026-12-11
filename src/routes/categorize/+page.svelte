@@ -3,7 +3,6 @@
 	import { resolve } from '$app/paths';
 	import PaymentEditor from '#lib/components/PaymentEditor.svelte';
 	import {
-		answerDonorType,
 		answerPossibleMatch,
 		changeDonor,
 		confirmPayments,
@@ -578,9 +577,6 @@
 					}}
 					onrestore={() => {
 						change((id) => restorePayment(appSql, id), current.id);
-					}}
-					ondonortype={(type: 'person' | 'organization') => {
-						change((id) => answerDonorType(appSql, id, type), current.donor?.id ?? 0);
 					}}
 					onmatch={(samePerson: boolean) => {
 						change((id) => answerPossibleMatch(appSql, id, samePerson), current.donor?.id ?? 0);

@@ -20,13 +20,12 @@ From top to bottom:
 2. The note "Why two numbers?": "The price is what the subscriber pays. The value is what the subscription is worth. When someone pays more than the value, the rest is a contribution they can deduct. A Patron subscription works this way: it is a Basic subscription plus a contribution."
 3. One line: "Changes save automatically. They apply to new imports and to payments you haven't confirmed yet."
 4. The card "Plans", with one table.
-5. The card "Group rates, for each subscriber".
 
 ## Plans
 
 A hint above the table: "The price is always the value plus the contribution. Name: write it so it fits in a sentence, for example: the ___ price."
 
-One table for all plans, so the columns line up. A heading row starts each group: "Subscriptions", "Monthly donations", "One-time products". The group only sorts the plans. It never changes what can be entered.
+One table for all plans, so the columns line up. A heading row starts each group: "Subscriptions" and "Monthly donations". The group only sorts the plans. It never changes what can be entered.
 
 | Column        | Shows                                                                                                                                                                           |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -51,7 +50,7 @@ A letter states a value only for a plan with both parts: a value above $0.00 and
 
 - The field is under the name of the plan, with the label "On the letter: you received". Example text: "a one-year Patron print subscription to Western Friend".
 - It is shown only on a plan that states a value. Today these are the three Patron plans. It is also shown right after a change was refused because the words are missing, until an amount of that plan is saved.
-- A plan with no contribution (Basic, Low-income, International, "One year of magazine") is on no letter. It shows no field and needs no words, also for its first price. A plan that is all contribution shows none either.
+- A plan with no contribution (Basic, Low-income, International) is on no letter. It shows no field and needs no words, also for its first price. A plan that is all contribution shows none either.
 - A change that gives a plan both parts while the field is empty is refused: "Add what the subscriber receives, for the letter. Nothing was changed." The field then appears on that row.
 - The field cannot be emptied while the plan states a value: "The letter needs these words while the plan states a value. Nothing was changed."
 - While the field is empty it shows example text: "a one-year … subscription to Western Friend".
@@ -100,10 +99,6 @@ A change that is refused puts the field back to what it was. The message ends wi
 
 After a change of a price, a value or a contribution, the app suggests again for the payments that are not confirmed (decision D50, `settings.md`, "What a change affects").
 
-## Group rates, for each subscriber
-
-The table of `SPEC.md` 3.4: group size, and the rate for print, PDF and both. Note: "Paid by check. All of it goes to 400 · Subscriptions, and there is no letter. The app does not suggest group orders: choose the account by hand." The rates cannot be changed here. Empty state: "No group rates for 2026 yet."
-
 ## States
 
 | State                       | Shows                                                              |
@@ -115,5 +110,6 @@ The table of `SPEC.md` 3.4: group size, and the rate for print, PDF and both. No
 
 Compared with the artboard `PriceList` on 3 December 2026: in step.
 
-- Not on the artboard: the loading state, the message when the database cannot be read, and the empty state of the group rates.
-- Not built, and not on the artboard: adding or removing a plan, changing the group rates, dated prices.
+- Not on the artboard: the loading state, and the message when the database cannot be read.
+- Artboard behind: it still has the card "Group rates", removed from the app (decision D72).
+- Not built, and not on the artboard: adding or removing a plan, dated prices.

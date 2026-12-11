@@ -44,7 +44,6 @@ CREATE TABLE accounts (
     letter_role IN (
       'contribution',
       'contribution_org',
-      'contribution_matching_org',
       'value',
       'none'
     )
@@ -80,19 +79,14 @@ CREATE TABLE donors (
   id INTEGER PRIMARY KEY,
   display_name TEXT NOT NULL,
   greeting TEXT,
-  type TEXT NOT NULL DEFAULT 'person' CHECK (type IN ('person', 'organization')),
   address_line1 TEXT,
   address_line2 TEXT,
   city TEXT,
   state TEXT,
   postal_code TEXT,
   country TEXT,
-  letter_method TEXT NOT NULL DEFAULT 'paper' CHECK (letter_method IN ('paper', 'email')),
   notes TEXT,
   merged_into_id INTEGER REFERENCES donors (id),
-  -- 1 once the editor has said whether this is a person or an organization. Until then the
-  -- organization keywords decide what the app asks (docs/SPEC.md 5.5).
-  type_confirmed INTEGER NOT NULL DEFAULT 0 CHECK (type_confirmed IN (0, 1)),
   -- A donor with the same name and another email: shown as "Possible match" until answered.
   possible_match_donor_id INTEGER REFERENCES donors (id) ON DELETE SET NULL,
   -- The import that created this donor, so undoing the import can remove it.
@@ -119,7 +113,7 @@ CREATE TABLE plans (
   name TEXT NOT NULL UNIQUE,
   -- The name on screen, in plain words. `name` is PayPal's name, kept for matching.
   short_name TEXT NOT NULL CHECK (trim(short_name) <> ''),
-  kind TEXT NOT NULL CHECK (kind IN ('subscription', 'recurring_donation', 'one_time')),
+  kind TEXT NOT NULL CHECK (kind IN ('subscription', 'recurring_donation')),
   letter_description TEXT,
   active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -144,22 +138,6 @@ CREATE TABLE plan_prices (
   CHECK (valid_to IS NULL OR valid_to >= valid_from),
   CHECK (value_cents = 0 OR value_account IS NOT NULL),
   CHECK (value_cents = price_cents OR contribution_account IS NOT NULL)
-);
-
--- Group rates per subscriber. Reference data only in v1. tier_max NULL means "or more".
-CREATE TABLE group_rates (
-  id INTEGER PRIMARY KEY,
-  tier_min INTEGER NOT NULL CHECK (tier_min >= 1),
-  tier_max INTEGER,
-  format TEXT NOT NULL CHECK (format IN ('print', 'pdf', 'both')),
-  price_cents INTEGER NOT NULL CHECK (price_cents > 0),
-  valid_from TEXT NOT NULL,
-  valid_to TEXT,
-  created_at TEXT NOT NULL DEFAULT (datetime('now')),
-  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
-  UNIQUE (tier_min, format, valid_from),
-  CHECK (tier_max IS NULL OR tier_max >= tier_min),
-  CHECK (valid_to IS NULL OR valid_to >= valid_from)
 );
 
 -- A PayPal subscription ID (I-...) that the editor has linked to a plan.
@@ -214,9 +192,8 @@ CREATE TABLE check_batches (
 -- date_local and tax_year are in the payment's own time zone, never converted to UTC.
 -- external_id is the PayPal Transaction ID; it is what makes a second import skip duplicates.
 -- Refunds have a negative gross_cents and point at the original payment.
--- For a check, date_local is the date written on the check, and tax_year comes from it
--- unless the editor sets the year herself (tax_year_overridden = 1). The deposit date is
--- on the check batch.
+-- For a check, date_local is the date written on the check, and tax_year comes from it.
+-- The deposit date is on the check batch.
 -- suggestion_code, suggestion_params and suggested_plan_id record why the app suggested a
 -- split or asked for a decision. suggestion_params holds the values of the reason as JSON
 -- (plan IDs, amounts, dates). The sentence is built from them when a screen shows it. "Similar payments" share a code, a plan and a description.
@@ -244,7 +221,6 @@ CREATE TABLE payments (
   status TEXT NOT NULL DEFAULT 'needs_decision' CHECK (
     status IN ('needs_decision', 'suggested', 'confirmed', 'excluded')
   ),
-  tax_year_overridden INTEGER NOT NULL DEFAULT 0 CHECK (tax_year_overridden IN (0, 1)),
   suggestion_code TEXT,
   suggestion_params TEXT,
   suggested_plan_id INTEGER REFERENCES plans (id),
@@ -296,11 +272,10 @@ CREATE TABLE letters (
   donor_id INTEGER NOT NULL REFERENCES donors (id),
   tax_year INTEGER NOT NULL,
   version INTEGER NOT NULL CHECK (version IN (1, 2)),
-  status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'ready', 'sent', 'corrected')),
+  status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'ready', 'sent')),
   sent_at TEXT,
   method TEXT CHECK (method IN ('paper', 'email')),
   snapshot TEXT,
-  corrects_letter_id INTEGER REFERENCES letters (id),
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );

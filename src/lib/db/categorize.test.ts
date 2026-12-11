@@ -8,7 +8,6 @@ import { answersFor, chosenAnswer, OTHER } from '#lib/domain/answers.ts';
 import { subscriptionSentence } from '#lib/domain/letter.ts';
 import { similarKey } from '#lib/domain/suggestions.ts';
 import {
-	answerDonorType,
 	answerPossibleMatch,
 	changeDonor,
 	confirmPayments,
@@ -24,12 +23,7 @@ import {
 	type PaymentView
 } from './categorize.ts';
 import { prepareImport, saveImport } from './import.ts';
-import {
-	saveAccountSetting,
-	saveOrganizationKeywords,
-	savePlanLetterDescription,
-	savePlanPrice
-} from './reference.ts';
+import { saveAccountSetting, savePlanLetterDescription, savePlanPrice } from './reference.ts';
 import { createTestSql, type TestSql } from './test-sql.ts';
 
 const FIXTURE = path.resolve(import.meta.dirname, '../../../tests/fixtures/paypal-statement.csv');
@@ -100,7 +94,7 @@ describe('reading', () => {
 			suggestionCode: 'price_match',
 			subscriptionId: 'I-FAKESUB00001',
 			linkedPlanId: null,
-			donor: { displayName: 'Margaret Example', isNew: true, typeConfirmed: false },
+			donor: { displayName: 'Margaret Example', isNew: true },
 			lines: [
 				{ accountCode: '400', classCode: 'magazine', amountCents: 4500, source: 'suggested' },
 				{ accountCode: '420', classCode: 'magazine', amountCents: 4500, source: 'suggested' }
@@ -113,7 +107,7 @@ describe('reading', () => {
 		expect(choices.accounts.map((account) => account.code)).toContain('420.2');
 		expect(choices.accounts.map((account) => account.code)).not.toContain('620.9');
 		expect(choices.classes.map((entry) => entry.code)).toEqual(['magazine', 'web', 'books']);
-		expect(choices.plans).toHaveLength(14);
+		expect(choices.plans).toHaveLength(13);
 		expect(choices.contributionAccount).toBe('420');
 	});
 });
@@ -285,6 +279,18 @@ describe('effect on the letter (examples C1, E4 and F2)', () => {
 		await undoConfirm(sql, undo);
 		expect((await refund()).otherContributionCents).toBe(0);
 	});
+
+	it("E16: counts a meeting's contribution on 420.2 like any contribution", async () => {
+		const original = find(october, 'FAKE0000000000004');
+		await confirmPayments(sql, [
+			{
+				paymentId: original.id,
+				lines: original.lines.map((entry) => ({ ...entry, accountCode: '420.2', source: 'user' })),
+				linkPlanId: null
+			}
+		]);
+		expect((await novemberRefund()).otherContributionCents).toBe(10_000);
+	});
 });
 
 describe('a payment in another currency (SPEC 4.1)', () => {
@@ -409,41 +415,6 @@ describe('other actions', () => {
 });
 
 describe('donor answers', () => {
-	function organizationPayment(): PaymentView {
-		const payment = october.find((entry) => entry.suggestionCode === 'organization');
-		if (!payment?.donor) throw new Error('The fixture has no organization payment in October.');
-		return payment;
-	}
-
-	it('B8: "Yes, an organization" is kept on the donor, and the contribution goes to 420.2', async () => {
-		const payment = organizationPayment();
-		await answerDonorType(sql, payment.donor?.id ?? 0, 'organization');
-		const after = await reload(payment.transactionId ?? '');
-		expect(after.donor).toMatchObject({ type: 'organization', typeConfirmed: true });
-		expect(after).toMatchObject({
-			status: 'suggested',
-			suggestionReason:
-				'One-time payment, no subscription. The donor is an organization, so the contribution goes to 420.2.',
-			lines: [{ accountCode: '420.2', classCode: null, amountCents: payment.grossCents }]
-		});
-	});
-
-	it('"No, a person" turns the payment into an ordinary suggestion', async () => {
-		const payment = organizationPayment();
-		await answerDonorType(sql, payment.donor?.id ?? 0, 'person');
-		const after = await reload(payment.transactionId ?? '');
-		expect(after.donor).toMatchObject({ type: 'person', typeConfirmed: true });
-		expect(after).toMatchObject({ status: 'suggested', suggestionCode: 'one_time' });
-		expect(after.lines).toEqual([
-			{
-				accountCode: '420',
-				classCode: 'magazine',
-				amountCents: payment.grossCents,
-				source: 'suggested'
-			}
-		]);
-	});
-
 	it('A12: "Same person" moves the email and payments to the existing donor', async () => {
 		const [match] = sql.all<{ id: number; possible_match_donor_id: number }>(
 			'SELECT id, possible_match_donor_id FROM donors WHERE possible_match_donor_id IS NOT NULL'
@@ -510,19 +481,6 @@ describe('"Change" on the donor line', () => {
 		expect(sql.all('SELECT id FROM donors WHERE id = ?', [before.id])).toHaveLength(1);
 	});
 
-	it('B8: moving a payment to an organization sends the contribution to 420.2', async () => {
-		const payment = find(october, 'FAKE0000000000004');
-		const margaret = find(october, 'FAKE0000000000001').donor;
-		if (!margaret) throw new Error('The fixture payment has a donor.');
-		await answerDonorType(sql, margaret.id, 'organization');
-
-		await changeDonor(sql, payment.id, margaret.id);
-		expect(await reload('FAKE0000000000004')).toMatchObject({
-			status: 'suggested',
-			lines: [{ accountCode: '420.2', amountCents: 10_000 }]
-		});
-	});
-
 	it('makes a new donor named after the payer', async () => {
 		const payment = find(october, 'FAKE0000000000004');
 		const donors = count('donors');
@@ -530,11 +488,7 @@ describe('"Change" on the donor line', () => {
 		const moved = await reload('FAKE0000000000004');
 		expect(count('donors')).toBe(donors + 1);
 		expect(moved.donor?.id).not.toBe(payment.donor?.id);
-		expect(moved.donor).toMatchObject({
-			displayName: payment.payerName,
-			isNew: true,
-			typeConfirmed: false
-		});
+		expect(moved.donor).toMatchObject({ displayName: payment.payerName, isNew: true });
 	});
 
 	it('keeps a confirmed payment confirmed, and refuses a closed month', async () => {
@@ -604,7 +558,6 @@ describe('a change in Settings and the payments that are not confirmed', () => {
 			dateLocal: payment.dateLocal,
 			suggestionCode: payment.suggestionCode,
 			refundLines: null,
-			organization: false,
 			accounts: choices.accounts,
 			plans: choices.plans,
 			planPrices: choices.planPrices,
@@ -739,13 +692,5 @@ describe('a change in Settings and the payments that are not confirmed', () => {
 			status: 'needs_decision',
 			lines: []
 		});
-	});
-
-	it('asks about a payer after a keyword that fits the name is added', async () => {
-		const before = suggestedContribution();
-		const word = (before.payerName ?? '').split(' ').at(-1) ?? '';
-		await saveOrganizationKeywords(sql, ['Meeting', word]);
-		const after = await reload(before.transactionId ?? '');
-		expect(after).toMatchObject({ status: 'needs_decision', suggestionCode: 'organization' });
 	});
 });

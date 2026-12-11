@@ -15,8 +15,6 @@ export interface ReasonParams {
 	priceCents?: number;
 	/** The part of the price that is the value of the subscription. */
 	valueCents?: number;
-	/** Set when the contribution goes to the organization account, which the reason then names. */
-	organizationAccount?: string;
 	/** A refund: the payment it takes back. */
 	originalCents?: number;
 	originalCurrency?: string;
@@ -91,7 +89,6 @@ const WRITERS: Record<string, Writer> = {
 	one_time: () => 'One-time payment, no subscription.',
 	one_time_at_subscription_price: (params, plans) =>
 		`${amountOf(params)} is ${priceOf(plans)}, but it came as a one-time payment, not a renewal.`,
-	organization: () => "The payer's name looks like an organization.",
 	unknown_description: () => 'PayPal type not recognized.',
 	no_transaction_id: () => 'No PayPal transaction ID.',
 	other_currency: () => OTHER_CURRENCY_REASON,
@@ -122,11 +119,7 @@ export function reasonText(
 ): string {
 	const writer = WRITERS[code];
 	if (!writer) return '';
-	const note =
-		params.organizationAccount === undefined
-			? ''
-			: ` The donor is an organization, so the contribution goes to ${params.organizationAccount}.`;
-	return `${writer(params, plansOf(params, shortNames))}${note}`;
+	return writer(params, plansOf(params, shortNames));
 }
 
 /** Reads the values stored with a payment. Anything that is not an object gives no values. */

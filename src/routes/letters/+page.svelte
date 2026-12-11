@@ -71,9 +71,7 @@
 		from the payments you have categorized.
 	</p>
 	<p>
-		Who gets a letter: every donor whose {view.year} contribution total is more than
-		{formatCents(view.minContributionCents)}.
-		<a href={resolve('/settings')}>Change in Settings</a>
+		Who gets a letter: every donor whose {view.year} contribution total is more than $0.00.
 	</p>
 
 	<div class="columns">
@@ -198,9 +196,6 @@
 									>
 										{letter.name}
 									</a>
-									{#if letter.organization}
-										<span class="muted small">Organization</span>
-									{/if}
 								</td>
 								<td class="amount">{formatCents(letter.totalCents)}</td>
 								<td>{letter.version === 2 ? 'Includes a subscription' : 'Contributions only'}</td>
@@ -262,10 +257,5 @@
 	.names {
 		margin: 6px 0;
 		padding-left: 18px;
-	}
-
-	.small {
-		display: block;
-		font-size: 13px;
 	}
 </style>

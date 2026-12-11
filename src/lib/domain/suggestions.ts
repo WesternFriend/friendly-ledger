@@ -12,7 +12,7 @@ export interface PlanPrice {
 	planName: string;
 	/** The plan's name on screen, used in reasons. */
 	shortName: string;
-	kind: 'subscription' | 'recurring_donation' | 'one_time';
+	kind: 'subscription' | 'recurring_donation';
 	/** YYYY-MM-DD, first day the price applies. */
 	validFrom: string;
 	/** YYYY-MM-DD, last day the price applies. null means it still applies. */
@@ -31,10 +31,6 @@ export interface SuggestionRules {
 	accountClasses: ReadonlyMap<string, string | null>;
 	/** Where a contribution from a person goes (420 in the seed data). */
 	contributionAccount: string;
-	/** Where a contribution from an organization goes (420.2 in the seed data). */
-	organizationAccount: string;
-	/** Words that make a payer name look like an organization (SPEC section 5.5). */
-	organizationKeywords: readonly string[];
 }
 
 export interface PaymentToSuggest {
@@ -54,8 +50,6 @@ export interface PaymentToSuggest {
 	/** The plan this subscription ID is linked to, or null when it is not linked yet. */
 	linkedPlanId: number | null;
 	payerName: string | null;
-	/** What the editor said this donor is, or null when she has not been asked yet. */
-	donorType: 'person' | 'organization' | null;
 }
 
 /**
@@ -71,7 +65,6 @@ export type SuggestionCode =
 	| 'recurring_no_price_match'
 	| 'one_time'
 	| 'one_time_at_subscription_price'
-	| 'organization'
 	| 'unknown_description'
 	| 'no_transaction_id'
 	| 'other_currency'
@@ -126,65 +119,11 @@ function line(
 	};
 }
 
-/**
- * Where a contribution line goes. A donor marked as an organization gets the organization
- * account (420.2) in place of the ordinary contribution account (420). Subscription value
- * lines and other accounts are never changed.
- */
-function contributionAccountFor(
-	payment: PaymentToSuggest,
-	rules: SuggestionRules,
-	account: string = rules.contributionAccount
-): string {
-	const swap = payment.donorType === 'organization' && account === rules.contributionAccount;
-	return swap ? rules.organizationAccount : account;
-}
-
-/** Adds the sentence that says why a contribution line uses the organization account. */
-function withOrganizationNote(
-	suggestion: Suggestion,
-	payment: PaymentToSuggest,
-	rules: SuggestionRules
-): Suggestion {
-	const account = rules.organizationAccount;
-	const used =
-		payment.donorType === 'organization' &&
-		account !== rules.contributionAccount &&
-		suggestion.lines.some((entry) => entry.accountCode === account);
-	if (!used) return suggestion;
-	return reasoned(rules, {
-		...suggestion,
-		params: { ...suggestion.params, organizationAccount: account }
-	});
-}
-
-/** True while the editor has not said what this donor is and the name has a keyword. */
-function looksLikeUnansweredOrganization(
-	payment: PaymentToSuggest,
-	rules: SuggestionRules
-): boolean {
-	return (
-		payment.donorType === null &&
-		looksLikeOrganization(payment.payerName, rules.organizationKeywords)
-	);
-}
-
-function askAboutOrganization(payment: PaymentToSuggest, rules: SuggestionRules): Suggestion {
-	return reasoned(rules, {
-		status: 'needs_decision',
-		code: 'organization',
-		params: {},
-		planId: null,
-		lines: [line(rules, rules.organizationAccount, payment.grossCents, 'suggested')]
-	});
-}
-
 /** The split lines a price list entry gives: the value part first, then the contribution part. */
 function linesFromPrice(
 	rules: SuggestionRules,
 	price: PlanPrice,
-	source: SuggestedLine['source'],
-	payment: PaymentToSuggest
+	source: SuggestedLine['source']
 ): SuggestedLine[] {
 	const lines: SuggestedLine[] = [];
 	const contributionCents = price.priceCents - price.valueCents;
@@ -192,8 +131,7 @@ function linesFromPrice(
 		lines.push(line(rules, price.valueAccount, price.valueCents, source));
 	}
 	if (contributionCents > 0 && price.contributionAccount !== null) {
-		const account = contributionAccountFor(payment, rules, price.contributionAccount);
-		lines.push(line(rules, account, contributionCents, source));
+		lines.push(line(rules, price.contributionAccount, contributionCents, source));
 	}
 	return lines;
 }
@@ -204,25 +142,6 @@ function sameSplit(a: PlanPrice, b: PlanPrice): boolean {
 		a.valueAccount === b.valueAccount &&
 		a.contributionAccount === b.contributionAccount
 	);
-}
-
-/**
- * True when the name contains one of the keywords as a whole word, in any capitals.
- * "Sample Family Foundation" matches "Foundation". "Pat Fundy" does not match "Fund".
- */
-export function looksLikeOrganization(name: string | null, keywords: readonly string[]): boolean {
-	if (name === null) return false;
-	const words = (text: string): string =>
-		` ${text
-			.toLowerCase()
-			.split(/[^\p{L}\p{N}]+/u)
-			.filter((word) => word !== '')
-			.join(' ')} `;
-	const nameWords = words(name);
-	return keywords.some((keyword) => {
-		const keywordWords = words(keyword);
-		return keywordWords.trim() !== '' && nameWords.includes(keywordWords);
-	});
 }
 
 /** Step 1: the subscription ID is already linked to a plan. */
@@ -256,7 +175,7 @@ function suggestLinked(
 		code: 'linked_plan',
 		params,
 		planId,
-		lines: linesFromPrice(rules, price, 'plan', payment)
+		lines: linesFromPrice(rules, price, 'plan')
 	});
 }
 
@@ -273,7 +192,7 @@ function suggestByPrice(payment: PaymentToSuggest, rules: SuggestionRules): Sugg
 			code: 'recurring_no_price_match',
 			params: { amountCents },
 			planId: null,
-			lines: [line(rules, contributionAccountFor(payment, rules), amountCents, 'suggested')]
+			lines: [line(rules, rules.contributionAccount, amountCents, 'suggested')]
 		});
 	}
 	const planIds = matches.map((price) => price.planId);
@@ -292,7 +211,7 @@ function suggestByPrice(payment: PaymentToSuggest, rules: SuggestionRules): Sugg
 		params: { planIds, amountCents, valueCents: first.valueCents },
 		// Two plans at one price give the same split, so the app does not ask which (examples B3).
 		planId: matches.length === 1 ? first.planId : null,
-		lines: linesFromPrice(rules, first, 'suggested', payment)
+		lines: linesFromPrice(rules, first, 'suggested')
 	});
 }
 
@@ -311,13 +230,12 @@ function suggestOneTime(payment: PaymentToSuggest, rules: SuggestionRules): Sugg
 			lines: []
 		});
 	}
-	if (looksLikeUnansweredOrganization(payment, rules)) return askAboutOrganization(payment, rules);
 	return reasoned(rules, {
 		status: 'suggested',
 		code: 'one_time',
 		params: {},
 		planId: null,
-		lines: [line(rules, contributionAccountFor(payment, rules), amountCents, 'suggested')]
+		lines: [line(rules, rules.contributionAccount, amountCents, 'suggested')]
 	});
 }
 
@@ -338,8 +256,6 @@ function suggestByRules(payment: PaymentToSuggest, rules: SuggestionRules): Sugg
 		return needsDecision('unknown_description');
 	}
 	if (payment.subscriptionId === null) return suggestOneTime(payment, rules);
-	// A recurring payment from a name that looks like an organization waits for the answer too.
-	if (looksLikeUnansweredOrganization(payment, rules)) return askAboutOrganization(payment, rules);
 	if (payment.linkedPlanId !== null) return suggestLinked(payment, payment.linkedPlanId, rules);
 	return suggestByPrice(payment, rules);
 }
@@ -383,7 +299,7 @@ export function suggestSplit(payment: PaymentToSuggest, rules: SuggestionRules):
 	if (payment.currency !== 'USD') {
 		return needsDecision('other_currency');
 	}
-	return withOrganizationNote(suggestByRules(payment, rules), payment, rules);
+	return suggestByRules(payment, rules);
 }
 
 export interface SplitCheck {

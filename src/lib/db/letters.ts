@@ -17,7 +17,6 @@ interface DonorRow {
 	id: number;
 	display_name: string;
 	greeting: string | null;
-	type: string;
 	address_line1: string | null;
 	address_line2: string | null;
 	city: string | null;
@@ -29,7 +28,6 @@ interface DonorRow {
 export interface LetterRow {
 	donorId: number;
 	name: string;
-	organization: boolean;
 	totalCents: number;
 	version: 1 | 2;
 	hasAddress: boolean;
@@ -62,7 +60,6 @@ export interface LettersView {
 	year: number;
 	/** Every tax year that holds payments, newest first. */
 	years: number[];
-	minContributionCents: number;
 	letters: LetterRow[];
 	totalCents: number;
 	checklist: LettersChecklist;
@@ -80,15 +77,6 @@ export async function listTaxYears(sql: Sql): Promise<number[]> {
 		'SELECT DISTINCT tax_year FROM payments ORDER BY tax_year DESC'
 	);
 	return rows.map((row) => row.tax_year);
-}
-
-/** The setting "Letters go to donors whose yearly contribution total is more than" (D54). */
-export async function loadMinContribution(sql: Sql): Promise<number> {
-	const [row] = await sql.select<{ value: string }>(
-		"SELECT value FROM settings WHERE key = 'letter_min_contribution_cents'"
-	);
-	const cents = Number(row?.value);
-	return Number.isInteger(cents) ? cents : 0;
 }
 
 interface LineRow {
@@ -163,7 +151,7 @@ async function loadYearPayments(sql: Sql, year: number): Promise<Map<number, Yea
 async function loadDonors(sql: Sql, ids: readonly number[]): Promise<Map<number, DonorRow>> {
 	if (ids.length === 0) return new Map();
 	const rows = await sql.select<DonorRow>(
-		`SELECT id, display_name, greeting, type, address_line1, address_line2, city, state,
+		`SELECT id, display_name, greeting, address_line1, address_line2, city, state,
 		        postal_code, country
 		 FROM donors WHERE id IN (${placeholders(ids.length)})`,
 		[...ids]
@@ -180,7 +168,6 @@ function byName(a: { name: string }, b: { name: string }): number {
 }
 
 interface YearLetters {
-	minContributionCents: number;
 	summaries: Map<number, LetterSummary>;
 	donors: Map<number, DonorRow>;
 	/** Donors who get a letter, sorted by name. */
@@ -188,13 +175,9 @@ interface YearLetters {
 }
 
 async function loadYearLetters(sql: Sql, year: number): Promise<YearLetters> {
-	const [minContributionCents, payments] = await Promise.all([
-		loadMinContribution(sql),
-		loadYearPayments(sql, year)
-	]);
+	const payments = await loadYearPayments(sql, year);
 	const summaries = new Map<number, LetterSummary>();
-	for (const [donorId, list] of payments)
-		summaries.set(donorId, summarizeLetter(list, minContributionCents));
+	for (const [donorId, list] of payments) summaries.set(donorId, summarizeLetter(list));
 	const donors = await loadDonors(sql, [...summaries.keys()]);
 	const letters: LetterRow[] = [];
 	for (const [donorId, summary] of summaries) {
@@ -203,14 +186,13 @@ async function loadYearLetters(sql: Sql, year: number): Promise<YearLetters> {
 		letters.push({
 			donorId,
 			name: donor.display_name,
-			organization: donor.type === 'organization',
 			totalCents: summary.totalCents,
 			version: summary.version,
 			hasAddress: hasAddress(donor)
 		});
 	}
 	letters.sort((a, b) => byName(a, b) || a.donorId - b.donorId);
-	return { minContributionCents, summaries, donors, letters };
+	return { summaries, donors, letters };
 }
 
 async function loadPossibleMatches(
@@ -263,7 +245,6 @@ export async function loadLetters(sql: Sql, year: number): Promise<LettersView> 
 	return {
 		year,
 		years,
-		minContributionCents: yearLetters.minContributionCents,
 		letters,
 		totalCents: letters.reduce((sum, letter) => sum + letter.totalCents, 0),
 		checklist: {
@@ -308,7 +289,6 @@ export interface LetterView {
 	year: number;
 	donorId: number;
 	name: string;
-	organization: boolean;
 	summary: LetterSummary;
 	/** null when the donor gets no letter for the year. */
 	letter: LetterDocument | null;
@@ -324,13 +304,13 @@ export async function loadLetter(
 	donorId: number,
 	today: string
 ): Promise<LetterView | null> {
-	const [{ letters, summaries, donors, minContributionCents }, templates] = await Promise.all([
+	const [{ letters, summaries, donors }, templates] = await Promise.all([
 		loadYearLetters(sql, year),
 		loadTemplates(sql)
 	]);
 	const donor = donors.get(donorId) ?? (await loadDonors(sql, [donorId])).get(donorId);
 	if (donor === undefined) return null;
-	const summary = summaries.get(donorId) ?? summarizeLetter([], minContributionCents);
+	const summary = summaries.get(donorId) ?? summarizeLetter([]);
 	const letterDonor: LetterDonor = {
 		name: donor.display_name,
 		greeting: donor.greeting,
@@ -350,7 +330,6 @@ export async function loadLetter(
 		year,
 		donorId,
 		name: donor.display_name,
-		organization: donor.type === 'organization',
 		summary,
 		letter: summary.getsLetter
 			? buildLetter({ templates, donor: letterDonor, year, today, summary })

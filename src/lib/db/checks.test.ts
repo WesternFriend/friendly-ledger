@@ -4,13 +4,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { repeatNotes, SPLIT, type CheckEntry } from '#lib/domain/checks.ts';
-import {
-	answerDonorType,
-	confirmPayments,
-	countTodo,
-	listMonths,
-	listPayments
-} from './categorize.ts';
+import { confirmPayments, countTodo, listMonths, listPayments } from './categorize.ts';
 import {
 	deleteBatch,
 	listBatches,
@@ -373,21 +367,6 @@ describe('a check that needs a split (examples D4)', () => {
 			])
 		).toEqual([{ account_code: '400', amount_cents: 9000 }]);
 	});
-
-	it('is not touched when its donor is asked about again', async () => {
-		const batchId = await saveBatch(sql, {
-			...november,
-			entries: [entry({ donorName: 'Fake Friends Meeting', accountCode: SPLIT })]
-		});
-		const [check] = await listPayments(sql, 2026, 11);
-		if (!check?.donor) throw new Error('The check has no donor.');
-		await answerDonorType(sql, check.donor.id, 'organization');
-		expect((await loadBatch(sql, batchId))?.entries[0]?.accountCode).toBe(SPLIT);
-		expect((await listPayments(sql, 2026, 11))[0]).toMatchObject({
-			status: 'needs_decision',
-			suggestionCode: 'check_split'
-		});
-	});
 });
 
 describe('two donors with the same name (examples D5)', () => {
@@ -419,12 +398,11 @@ describe('two donors with the same name (examples D5)', () => {
 	it('shows a hint for each, so she can tell them apart', async () => {
 		await saveBatch(sql, { ...november, entries: [entry({ donorChoice: 7 })] });
 		expect((await loadCheckChoices(sql)).donors).toEqual([
-			{ id: 7, name: 'Pat Example', hint: 'last paid Nov 12, 2026', organization: false },
+			{ id: 7, name: 'Pat Example', hint: 'last paid Nov 12, 2026' },
 			{
 				id: 8,
 				name: 'Pat Example',
-				hint: 'pat@example.com · no payments yet',
-				organization: false
+				hint: 'pat@example.com · no payments yet'
 			}
 		]);
 	});

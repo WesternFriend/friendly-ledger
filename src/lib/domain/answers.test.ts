@@ -38,7 +38,6 @@ const BASE: AnswerInput = {
 	dateLocal: '2026-10-05',
 	suggestionCode: null,
 	refundLines: null,
-	organization: false,
 	accounts: ACCOUNTS,
 	plans: [
 		{ id: 1, shortName: 'Basic print subscription' },
@@ -64,6 +63,7 @@ describe('answersFor: the answers offered for a payment', () => {
 		expect(answers.map((answer) => answer.title)).toEqual([
 			'Patron print subscription',
 			'A contribution',
+			'A contribution from a meeting or organization',
 			'A subscription only',
 			'A book purchase'
 		]);
@@ -77,6 +77,7 @@ describe('answersFor: the answers offered for a payment', () => {
 		expect(titles({ ...BASE, totalCents: 4500 })).toEqual([
 			'Basic print subscription',
 			'A contribution',
+			'A contribution from a meeting or organization',
 			'A book purchase'
 		]);
 	});
@@ -84,26 +85,27 @@ describe('answersFor: the answers offered for a payment', () => {
 	it('does not name a plan when two plans share the price', () => {
 		expect(titles({ ...BASE, totalCents: 3900 })).toEqual([
 			'A contribution',
+			'A contribution from a meeting or organization',
 			'A subscription only',
 			'A book purchase'
 		]);
 	});
 
-	it('offers the organization answer only for an organization, in place of "A contribution"', () => {
-		const answers = answersFor({ ...BASE, organization: true });
-		expect(answers.map((answer) => answer.title)).toEqual([
-			'A contribution from a meeting or organization',
-			'Patron print subscription',
-			'A subscription only',
-			'A book purchase'
-		]);
-		expect(answers[1]?.lines[1]?.accountCode).toBe('420.2');
+	it('B8: always offers the answer for a meeting, right after "A contribution" (D72)', () => {
+		const answers = answersFor(BASE);
+		const index = answers.findIndex((answer) => answer.id === 'organization');
+		expect(answers[index - 1]?.title).toBe('A contribution');
+		expect(answers[index]).toMatchObject({
+			title: 'A contribution from a meeting or organization',
+			lines: [{ accountCode: '420.2', amountCents: 9000 }]
+		});
 	});
 
 	it('offers "A recurring contribution" only for a recurring payment with no price match', () => {
 		const input = { ...BASE, totalCents: 5000, suggestionCode: 'recurring_no_price_match' };
 		expect(titles(input)).toEqual([
 			'A recurring contribution',
+			'A contribution from a meeting or organization',
 			'A subscription only',
 			'A book purchase'
 		]);
@@ -113,6 +115,7 @@ describe('answersFor: the answers offered for a payment', () => {
 		const refundLines = [{ accountCode: '420', classCode: 'magazine', amountCents: -10000 }];
 		expect(titles({ ...BASE, totalCents: -10000, refundLines })).toEqual([
 			'The same accounts, taken back',
+			'A contribution from a meeting or organization',
 			'A subscription only',
 			'A book purchase'
 		]);
@@ -143,7 +146,7 @@ describe('chosenAnswer', () => {
 });
 
 describe('the words on an answer', () => {
-	const [patron, contribution, subscription] = answersFor(BASE);
+	const [patron, contribution, , subscription] = answersFor(BASE);
 
 	it('lists the accounts with their names and amounts', () => {
 		expect(accountsText(patron?.lines ?? [], ACCOUNTS)).toBe(

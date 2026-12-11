@@ -8,7 +8,6 @@ import {
 	splitChoices,
 	splitTotalCents,
 	statusLabel,
-	looksLikeOrganization,
 	suggestSplit,
 	type PaymentToSuggest,
 	type PlanPrice,
@@ -67,19 +66,7 @@ function rulesWith(planPrices: PlanPrice[]): SuggestionRules {
 			['420', 'magazine'],
 			['420.2', null]
 		]),
-		contributionAccount: '420',
-		organizationAccount: '420.2',
-		organizationKeywords: [
-			'Meeting',
-			'Friends',
-			'Church',
-			'Quaker',
-			'Foundation',
-			'Fund',
-			'Trust',
-			'Society',
-			'Association'
-		]
+		contributionAccount: '420'
 	};
 }
 
@@ -96,7 +83,6 @@ function payment(overrides: Partial<PaymentToSuggest>): PaymentToSuggest {
 		subscriptionId: null,
 		linkedPlanId: null,
 		payerName: 'Alex Sample',
-		donorType: 'person',
 		...overrides
 	};
 }
@@ -326,152 +312,20 @@ describe('one-time payment (SPEC 5.1 step 3)', () => {
 		expect(suggestSplit(payment({ grossCents: 9000 }), rules).status).toBe('suggested');
 	});
 
-	it('B8: a payment from a donor marked as an organization goes to the organization account', () => {
+	it('B8: a payment from a Quaker meeting gets the same suggestion as anyone (D72)', () => {
 		const result = suggestSplit(
-			payment({
-				grossCents: 50000,
-				payerName: 'Fake Valley Friends Meeting',
-				donorType: 'organization'
-			}),
+			payment({ grossCents: 50000, payerName: 'Fake Valley Friends Meeting' }),
 			RULES
 		);
 		expect(result).toMatchObject({
 			status: 'suggested',
 			code: 'one_time',
-			reason:
-				'One-time payment, no subscription. The donor is an organization, so the contribution goes to 420.2.',
+			reason: 'One-time payment, no subscription.',
 			planId: null,
-			lines: [{ accountCode: '420.2', classCode: null, amountCents: 50000, source: 'suggested' }]
-		});
-	});
-
-	it('B8a: an organization that pays a Patron subscription keeps 400 and gets 420.2', () => {
-		const result = suggestSplit(
-			payment({
-				subscriptionId: 'I-TEST00000010',
-				linkedPlanId: PLAN.patronPrint,
-				payerName: 'Fake Valley Friends Meeting',
-				donorType: 'organization'
-			}),
-			RULES
-		);
-		expect(result).toMatchObject({
-			status: 'suggested',
-			code: 'linked_plan',
-			reason:
-				'The PayPal subscription is linked to this plan, and $90.00 is its price. The donor is an organization, so the contribution goes to 420.2.',
-			planId: PLAN.patronPrint,
 			lines: [
-				{ accountCode: '400', classCode: 'magazine', amountCents: 4500, source: 'plan' },
-				{ accountCode: '420.2', classCode: null, amountCents: 4500, source: 'plan' }
+				{ accountCode: '420', classCode: 'magazine', amountCents: 50000, source: 'suggested' }
 			]
 		});
-	});
-
-	it('B8a: an organization on a monthly donation plan gets 420.2', () => {
-		const result = suggestSplit(
-			payment({
-				subscriptionId: 'I-TEST00000011',
-				grossCents: 1500,
-				payerName: 'Sample Family Foundation',
-				donorType: 'organization'
-			}),
-			RULES
-		);
-		expect(result.status).toBe('suggested');
-		expect(result.reason).toBe(
-			'$15.00 is the Monthly donation ($15) price. The donor is an organization, so the contribution goes to 420.2.'
-		);
-		expect(result.lines).toEqual([
-			{ accountCode: '420.2', classCode: null, amountCents: 1500, source: 'suggested' }
-		]);
-	});
-
-	it('B8a: an organization that pays a Basic subscription changes nothing', () => {
-		const result = suggestSplit(
-			payment({ subscriptionId: 'I-TEST00000012', grossCents: 4500, donorType: 'organization' }),
-			RULES
-		);
-		expect(result.reason).toBe('$45.00 is the Basic print subscription price.');
-		expect(result.lines.map((entry) => entry.accountCode)).toEqual(['400']);
-	});
-
-	it('B8a: a recurring payment from a name that looks like an organization waits for the answer', () => {
-		const result = suggestSplit(
-			payment({
-				subscriptionId: 'I-TEST00000010',
-				linkedPlanId: PLAN.patronPrint,
-				payerName: 'Fake Valley Friends Meeting',
-				donorType: null
-			}),
-			RULES
-		);
-		expect(result).toMatchObject({
-			status: 'needs_decision',
-			code: 'organization',
-			reason: "The payer's name looks like an organization."
-		});
-	});
-
-	it('B8a: an organization at a subscription price still needs a decision', () => {
-		const result = suggestSplit(payment({ grossCents: 9000, donorType: 'organization' }), RULES);
-		// As in B7: no lines, and nothing about the organization added to the reason.
-		expect(result).toMatchObject({
-			status: 'needs_decision',
-			code: 'one_time_at_subscription_price',
-			reason:
-				'$90.00 is the Patron print subscription price, but it came as a one-time payment, not a renewal.',
-			planId: null,
-			lines: []
-		});
-	});
-
-	it('a donor the editor confirmed as a person is not asked about again', () => {
-		const result = suggestSplit(
-			payment({ grossCents: 50000, payerName: 'Jo Church', donorType: 'person' }),
-			RULES
-		);
-		expect(result.code).toBe('one_time');
-	});
-
-	it('B8: the first time, the name alone sends it to needs decision', () => {
-		const result = suggestSplit(
-			payment({ grossCents: 50000, payerName: 'Fake Valley Friends Meeting', donorType: null }),
-			RULES
-		);
-		expect(result).toMatchObject({
-			status: 'needs_decision',
-			code: 'organization',
-			reason: "The payer's name looks like an organization."
-		});
-		expect(result.lines[0]?.accountCode).toBe('420.2');
-	});
-});
-
-describe('looksLikeOrganization (B8, SPEC 5.5)', () => {
-	const keywords = RULES.organizationKeywords;
-
-	it.each([
-		['Fake Valley Friends Meeting', true],
-		['Sample Family Foundation', true],
-		['SAMPLE FAMILY FOUNDATION', true],
-		['first church, sampletown', true],
-		['Pat Fundy', false],
-		['Chris Trustman', false],
-		['Alex Sample', false],
-		['', false]
-	])('%j: %j', (name, expected) => {
-		expect(looksLikeOrganization(name, keywords)).toBe(expected);
-	});
-
-	it('is false with no name, and ignores empty keywords', () => {
-		expect(looksLikeOrganization(null, keywords)).toBe(false);
-		expect(looksLikeOrganization('Alex Sample', ['', ' '])).toBe(false);
-	});
-
-	it('matches a keyword of several words only as a whole phrase', () => {
-		expect(looksLikeOrganization('Sample Yearly Meeting', ['yearly meeting'])).toBe(true);
-		expect(looksLikeOrganization('Meeting Yearly Sample', ['yearly meeting'])).toBe(false);
 	});
 });
 
