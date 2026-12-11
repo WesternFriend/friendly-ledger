@@ -278,6 +278,12 @@ Expected: total $1,250.00, message "The checks match the bank statement." Save e
 Same batch, but one $75.00 check typed as $25.00.
 Expected: total $1,200.00, message "$50.00 short of the bank statement." No row is highlighted: marking an amount that is unusual for a donor is outside the MVP. The editor can still save ("Save anyway"); the month shows a warning on Home until fixed.
 
+### D2a. No bank statement amount
+
+The same batch as D1, with "Deposit on bank statement" left empty.
+Expected: total $1,250.00, message "Not compared with the bank statement. Type the deposit on the bank statement to compare it with the checks." No ✓ and no ⚠. Save is enabled and says "Save checks". The saved deposit shows "Not entered" and "Not compared" in the list of deposits, and Home does not count it as a deposit that does not match. Opening it again shows the field empty, and typing $1,250.00 then makes it match as in D1.
+Why: in the January to November catch-up she often will not have the statement at hand (decision D63).
+
 ### D3. Check written in one year and deposited in the next
 
 Check dated 12/30/2026, in a deposit batch dated 1/4/2027.

@@ -20,7 +20,8 @@ import { placeholders, type Sql, type Statement } from './sql.ts';
 export interface BatchSummary {
 	id: number;
 	depositDate: string;
-	expectedCents: number;
+	/** The deposit on the bank statement. null when it was not typed (decision D63). */
+	expectedCents: number | null;
 	totalCents: number;
 	checks: number;
 }
@@ -271,7 +272,8 @@ export interface BatchToSave {
 	/** null for a new batch. */
 	id: number | null;
 	depositDate: string;
-	expectedCents: number;
+	/** null: saved without a bank statement amount, and not compared (decision D63). */
+	expectedCents: number | null;
 	entries: readonly CheckEntry[];
 }
 

@@ -176,14 +176,20 @@ describe('batchBalance', () => {
 		expect(batchBalance(125_000, [130_000]).title).toBe('$50.00 more than the bank statement.');
 	});
 
-	it('waits for the bank statement amount', () => {
-		expect(batchBalance(null, [7500])).toMatchObject({ totalCents: 7500, matches: null });
+	it('D2a: without a bank statement amount, the checks are not compared', () => {
+		expect(batchBalance(null, [7500])).toEqual({
+			totalCents: 7500,
+			matches: null,
+			title: 'Not compared with the bank statement.',
+			text: 'Type the deposit on the bank statement to compare it with the checks.'
+		});
 	});
 
 	it('labels a batch in the list', () => {
 		expect(balanceLabel(125_000, 125_000)).toBe('Matches the bank statement');
 		expect(balanceLabel(125_000, 120_000)).toBe('$50.00 short');
 		expect(balanceLabel(125_000, 130_000)).toBe('$50.00 more than the bank statement');
+		expect(balanceLabel(null, 130_000)).toBe('Not compared');
 	});
 });
 
@@ -200,12 +206,12 @@ describe('saveBlocker: the line beside a disabled Save', () => {
 		},
 		1
 	);
-	const full = { depositDate: '2026-11-21', expectedCents: 7500, rows: [ok] };
+	const full = { depositDate: '2026-11-21', expected: '75.00', rows: [ok] };
 
 	it('names the first thing missing', () => {
 		expect(saveBlocker({ ...full, depositDate: '' })).toBe('Enter the deposit date to save.');
-		expect(saveBlocker({ ...full, expectedCents: null })).toBe(
-			'Enter the deposit on the bank statement to save.'
+		expect(saveBlocker({ ...full, expected: '75,o0' })).toBe(
+			'Enter the deposit on the bank statement as an amount, for example 1250.00, or leave it empty.'
 		);
 		expect(saveBlocker({ ...full, rows: [{ kind: 'blank' }] })).toBe(
 			'Enter at least one check to save.'
@@ -227,7 +233,12 @@ describe('saveBlocker: the line beside a disabled Save', () => {
 
 	it('is null when the deposit can be saved, matching or not', () => {
 		expect(saveBlocker(full)).toBeNull();
-		expect(saveBlocker({ ...full, expectedCents: 9900 })).toBeNull();
+		expect(saveBlocker({ ...full, expected: '99' })).toBeNull();
+	});
+
+	it('D2a: does not need the bank statement amount', () => {
+		expect(saveBlocker({ ...full, expected: '' })).toBeNull();
+		expect(saveBlocker({ ...full, expected: '  ' })).toBeNull();
 	});
 });
 

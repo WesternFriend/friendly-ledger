@@ -67,7 +67,7 @@
 	}
 
 	const EXPECTED_HELP =
-		'Type the deposit total from the bank statement. The app adds up the checks you enter and compares the two, so a missing check or a typing mistake shows before you save.';
+		'Type the deposit total from the bank statement, if you have it. The app adds up the checks you enter and compares the two, so a missing check or a typing mistake shows before you save. Without it, the deposit is saved but not compared.';
 	/** Date fields left half typed (the value stays empty until the date is whole). */
 	let halfTyped = $state<Record<string, boolean>>({});
 
@@ -172,7 +172,8 @@
 			draft = {
 				id,
 				depositDate: batch.depositDate,
-				expected: formatCents(batch.expectedCents).replace('$', ''),
+				expected:
+					batch.expectedCents === null ? '' : formatCents(batch.expectedCents).replace('$', ''),
 				rows: batch.entries.map((entry) => toRow(entry))
 			};
 		} catch (problem) {
@@ -251,12 +252,14 @@
 	);
 	/** Why Save is disabled, or null when the deposit can be saved. */
 	const blocker = $derived(
-		draft ? saveBlocker({ depositDate: draft.depositDate, expectedCents, rows: read }) : null
+		draft
+			? saveBlocker({ depositDate: draft.depositDate, expected: draft.expected, rows: read })
+			: null
 	);
 	const canSave = $derived(!busy && draft !== null && blocker === null);
 
 	async function save() {
-		if (!draft || expectedCents === null || !canSave) return;
+		if (!draft || !canSave) return;
 		busy = true;
 		error = '';
 		try {
@@ -326,7 +329,7 @@
 			</label>
 			<div class="field">
 				<span class="field-label">
-					<label for="deposit-expected">Deposit on bank statement</label>
+					<label for="deposit-expected">Deposit on bank statement (optional)</label>
 					<span
 						class={['help', { hidden: tipHidden }]}
 						role="presentation"
@@ -630,14 +633,17 @@
 				</thead>
 				<tbody>
 					{#each batches as batch (batch.id)}
+						{@const compared = batch.expectedCents !== null}
 						{@const matches = batch.totalCents === batch.expectedCents}
 						<tr>
 							<td>{formatDate(batch.depositDate)}</td>
 							<td class="amount">{batch.checks}</td>
 							<td class="amount">{formatCents(batch.totalCents)}</td>
-							<td class="amount">{formatCents(batch.expectedCents)}</td>
-							<td class={matches ? 'matches' : 'off'}>
-								{matches ? '✓' : '⚠'}
+							<td class="amount">
+								{batch.expectedCents === null ? 'Not entered' : formatCents(batch.expectedCents)}
+							</td>
+							<td class={{ matches: compared && matches, off: compared && !matches }}>
+								{#if compared}{matches ? '✓' : '⚠'}{/if}
 								{balanceLabel(batch.expectedCents, batch.totalCents)}
 							</td>
 							<td>

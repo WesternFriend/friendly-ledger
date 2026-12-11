@@ -269,6 +269,18 @@ describe('checks beside PayPal payments', () => {
 		expect(home.attention.batchesOff).toBe(1);
 	});
 
+	it('D2a: a deposit without a bank statement amount is saved, listed and not counted as off', async () => {
+		const id = await saveBatch(sql, { ...november, expectedCents: null, entries: [entry()] });
+		expect(await listBatches(sql)).toEqual([
+			{ id, depositDate: '2026-11-21', expectedCents: null, totalCents: 7500, checks: 1 }
+		]);
+		expect((await loadBatch(sql, id))?.expectedCents).toBeNull();
+		expect((await loadHome(sql, '2026-12-03')).attention.batchesOff).toBe(0);
+		// Typed later, the amount is compared as usual.
+		await saveBatch(sql, { ...november, id, expectedCents: 9900, entries: [entry({ id: null })] });
+		expect((await loadHome(sql, '2026-12-03')).attention.batchesOff).toBe(1);
+	});
+
 	it('count in the contribution total of the donor, next to a PayPal payment', async () => {
 		await importFixture();
 		const before = await listPayments(sql, 2026, 10);

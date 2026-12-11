@@ -213,8 +213,8 @@ export function batchBalance(
 		return {
 			totalCents,
 			matches: null,
-			title: 'Enter the deposit amount from the bank statement.',
-			text: 'The app then compares it with the checks.'
+			title: 'Not compared with the bank statement.',
+			text: 'Type the deposit on the bank statement to compare it with the checks.'
 		};
 	}
 	const difference = expectedCents - totalCents;
@@ -239,15 +239,18 @@ export function batchBalance(
 
 /**
  * Why Save is disabled, in the line beside it: the first thing missing. null when the deposit
- * can be saved.
+ * can be saved. The bank statement amount is optional (decision D63), but one typed must be
+ * an amount: `expected` is the field as typed.
  */
 export function saveBlocker(state: {
 	depositDate: string;
-	expectedCents: number | null;
+	expected: string;
 	rows: readonly CheckRow[];
 }): string | null {
 	if (state.depositDate === '') return 'Enter the deposit date to save.';
-	if (state.expectedCents === null) return 'Enter the deposit on the bank statement to save.';
+	if (state.expected.trim() !== '' && parseCheckAmount(state.expected) === null) {
+		return 'Enter the deposit on the bank statement as an amount, for example 1250.00, or leave it empty.';
+	}
 	const who = state.rows.find((row) => row.kind === 'error' && row.who !== undefined);
 	if (who?.kind === 'error' && who.who !== undefined) return whoFirst(who.who);
 	if (state.rows.some((row) => row.kind === 'error')) return 'Fix the checks marked ⚠ to save.';
@@ -255,8 +258,12 @@ export function saveBlocker(state: {
 	return null;
 }
 
-/** "Matches", "$50.00 short" or "$50.00 more", for the list of deposits. */
-export function balanceLabel(expectedCents: number, totalCents: number): string {
+/**
+ * "Matches", "$50.00 short" or "$50.00 more", for the list of deposits. "Not compared" for a
+ * deposit saved without a bank statement amount (decision D63).
+ */
+export function balanceLabel(expectedCents: number | null, totalCents: number): string {
+	if (expectedCents === null) return 'Not compared';
 	const difference = expectedCents - totalCents;
 	if (difference === 0) return 'Matches the bank statement';
 	return difference > 0
