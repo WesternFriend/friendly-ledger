@@ -34,7 +34,7 @@ A migration failed after the copy (`kind: "migration"`). Each migration is saved
 - "Before an update, the app copies your records to the "backups" folder next to the database."
 - "Do not use the app until this is fixed. Contact the developer."
 
-Anything else stops the database from opening.
+The database could not be opened or read (`kind: "open"`), or anything else went wrong. Nothing was copied or migrated.
 
 - Heading: "The app could not open your records"
 - "Quit the app and open it again. If this message comes back, contact the developer."

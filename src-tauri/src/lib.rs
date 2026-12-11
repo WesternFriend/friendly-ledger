@@ -33,7 +33,7 @@ async fn migrate_database(
 ) -> Result<(), migrate::MigrateError> {
     let instances = instances.0.read().await;
     let Some(DbPool::Sqlite(pool)) = instances.get(DATABASE_URL) else {
-        return Err(migrate::MigrateError::Backup(
+        return Err(migrate::MigrateError::Open(
             "The database is not open.".into(),
         ));
     };
@@ -41,7 +41,7 @@ async fn migrate_database(
     let folder = app
         .path()
         .app_config_dir()
-        .map_err(|error| migrate::MigrateError::Backup(error.to_string()))?;
+        .map_err(|error| migrate::MigrateError::Open(error.to_string()))?;
     let file = DATABASE_URL.trim_start_matches("sqlite:");
     let stamp = chrono::Local::now().format("%Y-%m-%d-%H%M%S").to_string();
     migrate::migrate_with_backup(pool, &folder.join(file), &migrations.0, &stamp)

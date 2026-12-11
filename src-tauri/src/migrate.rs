@@ -12,6 +12,8 @@ use tauri_plugin_sql::Migration;
 #[derive(Debug, serde::Serialize, PartialEq)]
 #[serde(tag = "kind", content = "detail", rename_all = "snake_case")]
 pub enum MigrateError {
+    /// The database could not be read, so nothing was copied or migrated.
+    Open(String),
     /// The copy could not be made, so no migration ran.
     Backup(String),
     /// The copy was made (or none was needed), but a migration failed.
@@ -83,11 +85,15 @@ async fn back_up(pool: &SqlitePool, target: &Path) -> Result<(), String> {
     let target_text = target
         .to_str()
         .ok_or("The backup path is not valid text.")?;
-    sqlx::query("VACUUM INTO ?")
+    if let Err(error) = sqlx::query("VACUUM INTO ?")
         .bind(target_text)
         .execute(pool)
         .await
-        .map_err(|error| error.to_string())?;
+    {
+        // A half-written file must not pass for a backup.
+        let _ = std::fs::remove_file(target);
+        return Err(error.to_string());
+    }
     let size = std::fs::metadata(target)
         .map_err(|error| error.to_string())?
         .len();
@@ -108,7 +114,7 @@ pub async fn migrate_with_backup(
 ) -> Result<Outcome, MigrateError> {
     let applied = applied_versions(pool)
         .await
-        .map_err(|error| MigrateError::Backup(error.to_string()))?;
+        .map_err(|error| MigrateError::Open(error.to_string()))?;
     let pending = migrator
         .iter()
         .filter(|migration| !migration.migration_type.is_down_migration())

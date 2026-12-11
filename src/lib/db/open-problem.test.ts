@@ -17,6 +17,11 @@ describe('openProblem', () => {
 		);
 	});
 
+	it('does not blame the disk when the database could not be read', () => {
+		const problem = openProblem({ kind: 'open', detail: 'The database is not open.' });
+		expect(problem.heading).toBe('The app could not open your records');
+	});
+
 	it('keeps a raw error out of the sentences', () => {
 		const problem = openProblem(new Error('unable to open database file'));
 		expect(problem.heading).toBe('The app could not open your records');
