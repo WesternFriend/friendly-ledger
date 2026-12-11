@@ -38,8 +38,6 @@
 	$effect(() => {
 		void load(year, donorId);
 	});
-
-	const firstMissing = $derived(view?.summary.missingDescriptions[0] ?? null);
 </script>
 
 <p class="crumb"><a href={resolve('/letters')}>Back to letters</a></p>
@@ -67,12 +65,21 @@
 	<div class="layout">
 		<aside class="panel" aria-labelledby="donor-heading">
 			<h1 id="donor-heading">{view.name}</h1>
-			{#if letter.incomplete && firstMissing}
-				<p class="notice error">
-					This letter is not complete. The payment of {formatCents(firstMissing.paidCents)} on
-					{formatDate(firstMissing.dateLocal)} includes a subscription, but the app does not know what
-					the donor received.
-				</p>
+			{#if letter.incomplete}
+				{@const missing = view.summary.missingDescriptions}
+				<div class="notice error">
+					<p>
+						This letter is not complete. {missing.length === 1
+							? 'A payment includes'
+							: `${missing.length} payments include`} a subscription, but the app does not know what the
+						donor received:
+					</p>
+					<ul>
+						{#each missing as payment (payment.id)}
+							<li>{formatCents(payment.paidCents)} on {formatDate(payment.dateLocal)}</li>
+						{/each}
+					</ul>
+				</div>
 			{:else if view.summary.version === 2}
 				<p>
 					Version 2: includes a subscription. The letter says what the donor received for each
@@ -136,7 +143,7 @@
 			{#if view.summary.version === 2}
 				<p class="notice warn">
 					<strong>Check with the accountant:</strong> the wording for payments that include a subscription
-					is new (D13).
+					is new.
 				</p>
 			{/if}
 

@@ -35,7 +35,7 @@ From top to bottom:
    - "Categorized payments: the contribution total, and for version 2 each payment that includes a subscription."
    - "Settings: the heading, the organization's name and EIN, the closing paragraph and the signer."
    - "Price list: what the donor received, for version 2."
-8. For version 2 only, a note: "Check with the accountant: the wording for payments that include a subscription is new (D13)."
+8. For version 2 only, a note: "Check with the accountant: the wording for payments that include a subscription is new." (D13)
 9. "Previous letter" and "Next letter" buttons, in the order of the letter list. A button is disabled at the start or the end of the list.
 
 ## The letter
@@ -80,7 +80,7 @@ The highlight color is a paper token, the same in both themes.
 
 ### When the letter cannot be complete
 
-When a payment that includes a subscription has no plan (see `letters.md`, "What a donor received"), its paragraph cannot say what the donor received. The panel then shows, in place of the version line: "This letter is not complete. The payment of $90.00 on Mar 3, 2026 includes a subscription, but the app does not know what the donor received." The sheet shows `[what the donor received]` in that place, highlighted.
+When a payment that includes a subscription has no plan (see `letters.md`, "What a donor received"), its paragraph cannot say what the donor received. The panel then shows, in place of the version line: "This letter is not complete. A payment includes a subscription, but the app does not know what the donor received:" (or "2 payments include …"), then one line for each payment: "$90.00 on Mar 3, 2026". The sheet shows `[what the donor received]` in that place, highlighted.
 
 ### A donor with no letter
 

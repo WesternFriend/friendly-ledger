@@ -10,10 +10,27 @@
 	} as const;
 </script>
 
-<span class={['mark', kind]} aria-hidden="true">{marks[kind][0]}</span>
-<span class="visually-hidden">{marks[kind][1]}:</span>
+<span class="label">
+	<span class={['mark', kind]} aria-hidden="true">{marks[kind][0]}</span>
+	<span class="word">{marks[kind][1]}</span>
+</span>
 
 <style>
+	.label {
+		display: flex;
+		flex: none;
+		flex-direction: column;
+		align-items: center;
+		width: 5.5em;
+		font-size: 13px;
+		color: var(--text-muted);
+	}
+
+	.word {
+		margin-top: 2px;
+		text-align: center;
+	}
+
 	.mark {
 		flex: none;
 		width: 1.5em;

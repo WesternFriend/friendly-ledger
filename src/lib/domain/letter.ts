@@ -194,7 +194,9 @@ export function summarizeLetter(
 		getsLetter: totalCents > minContributionCents,
 		version: subscriptionPayments.length > 0 ? 2 : 1,
 		subscriptionPayments,
-		missingDescriptions: subscriptionPayments.filter((payment) => payment.description === null),
+		missingDescriptions: subscriptionPayments.filter(
+			(payment) => (payment.description ?? '').trim() === ''
+		),
 		payments: counted
 	};
 }
@@ -338,7 +340,11 @@ export function buildLetter(input: {
 				contribution: filled(formatCents(payment.contributionCents)),
 				paid: filled(formatCents(payment.paidCents)),
 				date: filled(letterDate(payment.dateLocal)),
-				description: filled(payment.description ?? MISSING_DESCRIPTION),
+				description: filled(
+					(payment.description ?? '').trim() === ''
+						? MISSING_DESCRIPTION
+						: (payment.description ?? '')
+				),
 				value: filled(formatCents(payment.valueCents))
 			});
 			const last = index === summary.subscriptionPayments.length - 1;

@@ -14,7 +14,6 @@
 	--paper-bg: #ffffff;
 	--paper-text: #1c1f23;
 	--paper-rule: #c9cfd6;
-	--paper-muted: #5b6470; /* small print on the paper, 6:1 on white */
 	--paper-highlight: #fdeeb0; /* what the app filled in, on the preview only */
 }
 

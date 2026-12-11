@@ -107,7 +107,7 @@
 							received. {n === 1 ? 'Its letter' : 'Their letters'} cannot say it. Open the letter to see
 							which payment it is.
 							<ul class="names">
-								{#each checklist.missingDescriptions as entry (`${entry.donorId}-${entry.dateLocal}-${entry.paidCents}`)}
+								{#each checklist.missingDescriptions as entry (entry.id)}
 									<li>
 										<a
 											href={resolve('/letters/[year]/[donor]', {
@@ -125,20 +125,21 @@
 					</li>
 				{/if}
 
-				{#if checklist.duplicateNames.length > 0}
-					{@const n = checklist.duplicateNames.length}
+				{#if checklist.possibleMatches.length > 0}
+					{@const n = checklist.possibleMatches.length}
 					<li>
 						<ChecklistMark kind="check" />
 						<div>
-							<strong>{count(n, 'name', 'names')}</strong>
-							{n === 1 ? 'belongs' : 'belong'} to more than one donor. If they are one person, they get
-							two letters, each with part of the total.
+							<strong>{count(n, 'donor', 'donors')}</strong>
+							may be the same person as another donor with the same name. One person with two donors gets
+							two letters, each with part of the total. Open Categorize payments and answer "Same donor"
+							or "New donor" for each.
 							<ul class="names">
-								{#each checklist.duplicateNames as entry (entry.name)}
-									<li>{entry.name} ({entry.donors} donors)</li>
+								{#each checklist.possibleMatches as entry (entry.donorId)}
+									<li>{entry.name}</li>
 								{/each}
 							</ul>
-							<span class="muted">Merging donors comes with the Donors screen.</span>
+							<a href={resolve('/categorize')}>Categorize payments</a>
 						</div>
 					</li>
 				{/if}
@@ -261,10 +262,6 @@
 	.names {
 		margin: 6px 0;
 		padding-left: 18px;
-	}
-
-	.item-actions {
-		margin-top: 8px;
 	}
 
 	.small {

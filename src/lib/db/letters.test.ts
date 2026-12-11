@@ -193,6 +193,20 @@ describe('loadLetters', () => {
 		expect(view.letters).toEqual([]);
 	});
 
+	it("E13: counts a January refund still to categorize in the December payment's year", async () => {
+		const pat = donor('Pat Example');
+		const original = pay({ donorId: pat, date: '2026-12-20', lines: [['420', 10_000]] });
+		pay({
+			donorId: pat,
+			date: '2027-01-05',
+			lines: [['420', -10_000]],
+			refundOf: original,
+			status: 'suggested'
+		});
+		expect((await loadLetters(sql, 2026)).checklist.toCategorize).toBe(1);
+		expect((await loadLetters(sql, 2027)).checklist.toCategorize).toBe(0);
+	});
+
 	it('counts only confirmed payments, and counts the rest as still to categorize', async () => {
 		const pat = donor('Pat Example');
 		pay({ donorId: pat, date: '2026-05-01', lines: [['420', 2500]] });
@@ -207,7 +221,7 @@ describe('loadLetters', () => {
 
 	it('D4: a Patron check split by hand has no plan, so the letter cannot say what was received', async () => {
 		const pat = donor('Pat Example');
-		pay({
+		const check = pay({
 			donorId: pat,
 			date: '2026-03-03',
 			source: 'check',
@@ -218,7 +232,7 @@ describe('loadLetters', () => {
 		});
 		const view = await loadLetters(sql, 2026);
 		expect(view.checklist.missingDescriptions).toEqual([
-			{ donorId: pat, name: 'Pat Example', dateLocal: '2026-03-03', paidCents: 9000 }
+			{ id: check, donorId: pat, name: 'Pat Example', dateLocal: '2026-03-03', paidCents: 9000 }
 		]);
 	});
 
@@ -236,18 +250,18 @@ describe('loadLetters', () => {
 		expect((await loadLetters(sql, 2026)).checklist.missingDescriptions).toEqual([]);
 	});
 
-	it('names duplicate donors and counts letters with no address', async () => {
+	it('lists possible matches not answered yet, and counts letters with no address', async () => {
 		const first = donor('Pat Example', { street: '12 Fake Street' });
-		donor('pat example');
-		const other = donor('Robin Sample');
+		const second = donor('Pat Example');
+		sql.run('UPDATE donors SET possible_match_donor_id = ? WHERE id = ?', [first, second]);
+		// Two namesakes the editor already called different people: not asked again.
+		const robin = donor('Robin Sample');
 		donor('Robin Sample');
 		pay({ donorId: first, date: '2026-05-01', lines: [['420', 2500]] });
-		const lee = donor('Lee Example');
-		pay({ donorId: lee, date: '2026-05-01', lines: [['420', 2500]] });
-		pay({ donorId: other, date: '2026-05-01', lines: [['400', 4500]] });
+		pay({ donorId: robin, date: '2026-05-01', lines: [['420', 2500]] });
 
 		const { checklist } = await loadLetters(sql, 2026);
-		expect(checklist.duplicateNames).toEqual([{ name: 'Pat Example', donors: 2 }]);
+		expect(checklist.possibleMatches).toEqual([{ donorId: second, name: 'Pat Example' }]);
 		expect(checklist.noAddress).toBe(1);
 	});
 
@@ -259,7 +273,7 @@ describe('loadLetters', () => {
 
 		const view = await loadLetters(sql, 2026);
 		expect(view.letters).toMatchObject([{ donorId: kept, totalCents: 4000 }]);
-		expect(view.checklist.duplicateNames).toEqual([]);
+		expect(view.checklist.possibleMatches).toEqual([]);
 	});
 
 	it('keeps the amounts saved at categorizing when a price changes later', async () => {

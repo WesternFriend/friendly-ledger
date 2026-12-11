@@ -275,6 +275,13 @@ describe('summarizeLetter: who gets a letter (section E)', () => {
 		expect(outcome([patron('2026-11-14', 4500, PATRON_PRINT)]).totalCents).toBe(4500);
 	});
 
+	it('treats blank words for what was received as missing', () => {
+		const check = patron('2026-03-03', 4500, '  ');
+		expect(summarizeLetter([check], 0).missingDescriptions.map((entry) => entry.id)).toEqual([
+			check.id
+		]);
+	});
+
 	it('lists a payment with a value and a contribution but no plan', () => {
 		const check = patron('2026-03-03', 4500, null);
 		const summary = summarizeLetter([check], 0);

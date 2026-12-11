@@ -57,39 +57,39 @@ The value part is the lines whose account has the letter role "value" (400).
 
 ## Before you send
 
-A checklist. Each item has a mark with its own shape and a word, so it does not depend on color.
+A checklist. Each item has a mark with its own shape, with its word shown under it ("To do", "Done", "Check", "Information"), so it does not depend on color.
 
 | Item                         | Mark when open  | Blocks printing | Mark when done |
 | ---------------------------- | --------------- | --------------- | -------------- |
 | Payments still to categorize | ✕ "To do"       | Yes             | ✓ "Done"       |
 | What a donor received        | ✕ "To do"       | Yes             | not shown      |
-| Possible duplicate donors    | ? "Check"       | No              | not shown      |
+| Possible matches             | ? "Check"       | No              | not shown      |
 | Donors with no address       | i "Information" | No              | not shown      |
 
 "Blocks printing" is for issue #26: it stores which items must be done before PDFs can be made. Previewing a letter is never blocked.
 
 ### Payments still to categorize
 
-Counts the payments of the tax year that are suggested or need a decision. Excluded payments ("Not income") do not count.
+Counts the payments of the tax year that are suggested or need a decision, with the same year rule as the totals: a refund counts in the tax year of the payment it takes back (D68). Excluded payments ("Not income") do not count.
 
 - Open: "**12 payments** from 2026 are not categorized yet. Their contributions are not in the totals below. Open Categorize payments, confirm or decide each one, then come back here." Link: "Categorize payments".
 - Done: "All 2026 payments are categorized."
 
 ### What a donor received
 
-A payment with a value part and a contribution part needs the words for what the donor received (D21). They come from the payment's plan: the plan its subscription ID is linked to, or else the plan the app suggested. A payment split by hand, such as a Patron subscription paid by check (D4), has no plan.
+A payment with a value part and a contribution part needs the words for what the donor received (D21). They come from the payment's plan: the plan its subscription ID is linked to, or else the plan the app suggested. A payment split by hand, such as a Patron subscription paid by check (D4), has no plan. The words are read from the plan each time a letter is shown, so a change to a plan's words changes the letters that are not sent yet. `allocations.value_description` is not used yet. Words that are empty or only spaces count as missing.
 
 - Open: "**1 payment** includes a subscription, but the app does not know what the donor received. Its letter cannot say it." Under it, one line for each payment: "Pat Example · $90.00 on Mar 3, 2026". Each line opens the donor's letter.
 - The item says "Open the letter to see which payment it is." The screen offers no fix yet: see "Defaults".
 - Shown only when at least one such payment exists.
 
-### Possible duplicate donors
+### Possible matches
 
-Two donors with the same name may be one person with two emails. Each would get a letter with part of the total.
+A donor created at import with the same name as another donor and a different email is marked "Possible match" until the editor answers on Categorize payments (`SPEC.md` 5.5). If they are one person, each donor would get a letter with part of the total. This is the same rule as "Needs your attention" on Home.
 
-- "**3 names** belong to more than one donor. If they are one person, they get two letters, each with part of the total." Under it, the names, each with the number of donors: "Pat Example (2 donors)".
-- Only names where at least one of the donors gets a letter. Names compare in any capitals.
-- The line "Merging donors comes with the Donors screen." The Donors screen (#23) is not built, so there is no link.
+- "**2 donors** may be the same person as another donor with the same name. One person with two donors gets two letters, each with part of the total. Open Categorize payments and answer "Same person" or "New donor" for each." Under it, the names. Link: "Categorize payments".
+- Only when that donor or the donor it may match gets a letter.
+- Two donors the editor called different people are not listed.
 
 ### Donors with no address
 
@@ -155,4 +155,4 @@ Removed for simplicity on 11 December 2026, after the product owner's review:
 | "Letter template and signer set" as a done item                      | Not an item: the template and the signer are seeded and always set |
 | No item for a payment with no plan                                   | The item, as above                                                 |
 | "2026 subscription values confirmed. View price list"                | Not an item: removed for simplicity, see "Defaults"                |
-| "Compare" link for duplicates                                        | No link until the Donors screen exists                             |
+| "Compare" link for duplicates                                        | A link to Categorize payments, where the question is answered      |

@@ -36,6 +36,8 @@ export interface LetterRow {
 }
 
 export interface MissingDescription {
+	/** The payment's ID. */
+	id: number;
 	donorId: number;
 	name: string;
 	dateLocal: string;
@@ -47,8 +49,11 @@ export interface LettersChecklist {
 	toCategorize: number;
 	/** Payments with a value and a contribution whose plan is not known. */
 	missingDescriptions: MissingDescription[];
-	/** Names held by more than one donor, where one of them gets a letter. */
-	duplicateNames: { name: string; donors: number }[];
+	/**
+	 * Donors still marked "Possible match" (same name, other email) where either donor gets a
+	 * letter: the same rule as Home's "Needs your attention".
+	 */
+	possibleMatches: { donorId: number; name: string }[];
 	/** Donors who get a letter and have no address. */
 	noAddress: number;
 }
@@ -208,20 +213,18 @@ async function loadYearLetters(sql: Sql, year: number): Promise<YearLetters> {
 	return { minContributionCents, summaries, donors, letters };
 }
 
-async function loadDuplicateNames(
+async function loadPossibleMatches(
 	sql: Sql,
 	letterDonors: ReadonlySet<number>
-): Promise<{ name: string; donors: number }[]> {
-	const rows = await sql.select<{ name: string; ids: string }>(
-		`SELECT MIN(display_name) AS name, group_concat(id) AS ids FROM donors
-		 WHERE merged_into_id IS NULL
-		 GROUP BY lower(trim(display_name)) HAVING COUNT(*) > 1`
+): Promise<{ donorId: number; name: string }[]> {
+	const rows = await sql.select<{ id: number; name: string; match_id: number }>(
+		`SELECT id, display_name AS name, possible_match_donor_id AS match_id FROM donors
+		 WHERE possible_match_donor_id IS NOT NULL AND merged_into_id IS NULL`
 	);
 	return rows
-		.map((row) => ({ name: row.name, ids: row.ids.split(',').map(Number) }))
-		.filter((row) => row.ids.some((id) => letterDonors.has(id)))
-		.map((row) => ({ name: row.name, donors: row.ids.length }))
-		.sort(byName);
+		.filter((row) => letterDonors.has(row.id) || letterDonors.has(row.match_id))
+		.map((row) => ({ donorId: row.id, name: row.name }))
+		.sort((a, b) => byName(a, b) || a.donorId - b.donorId);
 }
 
 /** Everything the Year-end letters screen shows for one tax year. */
@@ -230,8 +233,11 @@ export async function loadLetters(sql: Sql, year: number): Promise<LettersView> 
 		listTaxYears(sql),
 		loadYearLetters(sql, year),
 		sql.select<{ n: number }>(
+			// The same year rule as the totals: a refund counts in its payment's year (D68).
 			`SELECT COUNT(*) AS n FROM payments
-			 WHERE tax_year = ? AND status IN ('suggested', 'needs_decision')`,
+			 LEFT JOIN payments AS original ON original.id = payments.refund_of_payment_id
+			 WHERE COALESCE(original.tax_year, payments.tax_year) = ?
+			   AND payments.status IN ('suggested', 'needs_decision')`,
 			[year]
 		)
 	]);
@@ -244,6 +250,7 @@ export async function loadLetters(sql: Sql, year: number): Promise<LettersView> 
 		if (!summary.getsLetter) continue;
 		for (const payment of summary.missingDescriptions) {
 			missingDescriptions.push({
+				id: payment.id,
 				donorId,
 				name,
 				dateLocal: payment.dateLocal,
@@ -262,7 +269,7 @@ export async function loadLetters(sql: Sql, year: number): Promise<LettersView> 
 		checklist: {
 			toCategorize: todo[0]?.n ?? 0,
 			missingDescriptions,
-			duplicateNames: await loadDuplicateNames(sql, letterDonors),
+			possibleMatches: await loadPossibleMatches(sql, letterDonors),
 			noAddress: letters.filter((letter) => !letter.hasAddress).length
 		}
 	};
