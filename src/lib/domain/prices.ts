@@ -100,6 +100,6 @@ export function dayBefore(day: string): string {
 	return date.toISOString().slice(0, 10);
 }
 
-/** Added to the saved message when a change starts before today (docs/decisions.md, D73). */
+/** Added to the saved message when a change starts before today (docs/decisions/D73.md). */
 export const PAST_CHANGE_NOTE =
 	'Payments you already confirmed keep their amounts. Check them in Categorize if they should change.';

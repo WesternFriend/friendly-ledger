@@ -7,7 +7,7 @@ use tauri_plugin_sql::{DbInstances, DbPool, Migration, MigrationKind};
 mod migrate;
 
 // Debug builds use their own database file, so `npm run db:reset` can never touch a real
-// database (docs/decisions.md, D20). This is the only place the file name is decided:
+// database (docs/decisions/D20.md). This is the only place the file name is decided:
 // the web side asks for it with the `database_url` command.
 const DATABASE_URL: &str = if cfg!(debug_assertions) {
     "sqlite:friendly-ledger-dev.db"

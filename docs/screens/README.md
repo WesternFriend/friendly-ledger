@@ -8,39 +8,24 @@ Each screen exists three times: as an artboard on the design canvas, as a spec p
 
 - **The spec page leads.** Change it first, then the app and the artboard.
 - **One artboard, one spec page, one route.** A screen that gets its own route gets its own page and its own artboard.
-- **A difference is written down.** While one side is behind, the table below says which, and the spec page lists what differs under "Differences from the canvas".
+- **A difference is written down.** While one side is behind, the spec page's "Where it stands:" line says which, and the page lists what differs under "Differences from the canvas".
 - Each spec page names its artboard in a line that starts with "Design:".
 
 The canvas is kept outside this repository. `docs/design/design.html` is an export of it and can be older than the canvas. An artboard is named by its file on the canvas, without the ending: `PriceList`.
 
-## Where each screen stands
+## The screens
 
-Checked on 3 December 2026.
+Each spec page says where it stands in a line that starts with "Where it stands:", right under its "Design:" line. When a screen changes, update that line in the same commit. This list changes only when a screen is added or removed.
 
-| Screen                   | Route                      | Spec page             | Artboard        | State                                                                                                                                              |
-| ------------------------ | -------------------------- | --------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Home                     | `/`                        | `home.md`             | `Main`          | Built. Artboard behind: "close and export" and "Reopen".                                                                                           |
-| Import                   | `/import`                  | `import.md`           | `Import`        | Artboard and spec page in step. App behind: four changes wait for the work on the Import screen. See below.                                        |
-| Categorize               | `/categorize`              | `categorize.md`       | `CategorizeV2`  | Spec page and app in step. Artboard behind: "‹ Back" and "Forward ›" (11 December); the organization question is gone (D72). `Review` is archived. |
-| Record checks            | `/checks`                  | `checks.md`           | `Checks`        | Spec page and app in step. Artboard behind: column order, the date field (D61), "?", "(optional)", example D7.                                     |
-| Settings                 | `/settings`                | `settings.md`         | `Settings`      | Artboard behind: the keywords, the threshold and the payment-list checkbox are gone (D72).                                                         |
-| Price list               | `/settings/prices`         | `price-list.md`       | `PriceList`     | Artboard behind: the "Group rates" card is gone (D72); no "Changes start on" field or "Since" line (D73).                                          |
-| Donors                   | `/donors`                  | None yet              | None yet        | Not built. The route is a placeholder.                                                                                                             |
-| Year-end letters         | `/letters`                 | `letters.md`          | `Letters`       | Built (#25). Artboard behind: see the spec page. PDFs and sending come with #26.                                                                   |
-| Letter preview           | `/letters/2026/12`         | `letter-preview.md`   | `LetterPreview` | Built (#25). Artboard behind: see the spec page. PDFs and sending come with #26.                                                                   |
-| Close month              | `/close`                   | `close-month.md`      | `CloseMonth`    | Built. Artboard behind: five differences in the spec page.                                                                                         |
-| First-time setup         | `/setup`                   | None yet              | `SetupImport`   | Not in v1 (D71): the earlier months are categorized in the app. The route is a placeholder.                                                        |
-| Records cannot be opened | None (replaces any screen) | `database-problem.md` | None yet        | Built (D64). No artboard yet.                                                                                                                      |
-
-## Open differences
-
-Import, compared on 3 December 2026. The artboard and the spec page agree. The app is behind in four places, which wait for the work on the Import screen:
-
-| The spec page and the artboard say                                                                                                    | The app still does                                                    |
-| ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| New donors and new PayPal subscriptions are one line under the groups: "Also in this file: …". The groups add up to the new payments. | Lists "New subscriptions" and "New donors" as two rows of the groups. |
-| The heading has the count: "What the app suggests for the 84 new payments".                                                           | "What the app suggests for the new payments".                         |
-| After the import: "75 have a suggestion. 9 need your decision."                                                                       | Only "84 payments imported."                                          |
-| The history has the heading "Earlier imports".                                                                                        | "Import history".                                                     |
-
-When a screen changes, update its row in the same commit.
+- **Home**: route `/`, page `home.md`, artboard `Main`.
+- **Import**: route `/import`, page `import.md`, artboard `Import`.
+- **Categorize**: route `/categorize`, page `categorize.md`, artboard `CategorizeV2`.
+- **Record checks**: route `/checks`, page `checks.md`, artboard `Checks`.
+- **Settings**: route `/settings`, page `settings.md`, artboard `Settings`.
+- **Price list**: route `/settings/prices`, page `price-list.md`, artboard `PriceList`.
+- **Donors**: route `/donors`, no page yet, no artboard yet. Not built. The route is a placeholder.
+- **Year-end letters**: route `/letters`, page `letters.md`, artboard `Letters`.
+- **Letter preview**: route `/letters/2026/12`, page `letter-preview.md`, artboard `LetterPreview`.
+- **Close month**: route `/close`, page `close-month.md`, artboard `CloseMonth`.
+- **First-time setup**: route `/setup`, no page yet, artboard `SetupImport`. Not in v1 (D71): the earlier months are categorized in the app. The route is a placeholder.
+- **Records cannot be opened**: no route (it replaces any screen), page `database-problem.md`, no artboard yet.

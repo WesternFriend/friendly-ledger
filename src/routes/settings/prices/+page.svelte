@@ -34,7 +34,7 @@
 	/** Shown under "Changes start on" when the field holds no real day. */
 	let dayRefused = $state(false);
 
-	/** Today on this Mac, YYYY-MM-DD. "Changes start on" starts here (docs/decisions.md, D73). */
+	/** Today on this Mac, YYYY-MM-DD. "Changes start on" starts here (docs/decisions/D73.md). */
 	function today(): string {
 		const now = new Date();
 		const pad = (part: number) => String(part).padStart(2, '0');

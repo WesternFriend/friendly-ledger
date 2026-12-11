@@ -6,6 +6,8 @@ Sources: `SPEC.md` sections 3.3 and 3.4, `examples.md` section I, decisions D46,
 
 Design: artboard `PriceList` ("Price list: price = value + contribution (dark)"). Compared on 3 December 2026: in step.
 
+Where it stands: Artboard behind: the "Group rates" card is gone (D72); no "Changes start on" field or "Since" line (D73).
+
 Route: `/settings/prices`. Opened from Settings with "Open price list". A line at the top leads back: "Settings › Price list".
 
 ## Purpose
