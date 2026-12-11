@@ -84,7 +84,7 @@ When a payment that includes a subscription has no plan (see `letters.md`, "What
 
 ### A donor with no letter
 
-When the donor gets no letter for the year (for example after a refund), the page says: "Pat Example gets no 2026 letter. Their contribution total is $0.00." with the link "Back to letters".
+When the donor gets no letter for the year (for example after a refund), the page says: "Pat Example gets no 2026 letter. Their contribution total is $0.00." with the link "Back to letters". For an organization with contributions it adds: "This donor is an organization. Letters for organizations are not decided yet." (D69)
 
 ## Loading and errors
 

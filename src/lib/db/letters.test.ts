@@ -130,7 +130,6 @@ describe('loadLetters', () => {
 			{
 				donorId: casey,
 				name: 'Casey Sample',
-				organization: false,
 				totalCents: 29_500,
 				version: 2,
 				hasAddress: false
@@ -176,12 +175,23 @@ describe('loadLetters', () => {
 		expect((await loadLetters(sql, 2027)).letters[0]?.totalCents).toBe(3700);
 	});
 
-	it('E16: a meeting gets a letter for its contribution on 420.2', async () => {
+	it('E16: an organization gets no letter, and the checklist names it (D69)', async () => {
 		const meeting = donor('Fake Valley Friends Meeting', { type: 'organization' });
 		pay({ donorId: meeting, date: '2026-04-01', lines: [['420.2', 50_000]] });
-		expect((await loadLetters(sql, 2026)).letters).toMatchObject([
-			{ name: 'Fake Valley Friends Meeting', organization: true, totalCents: 50_000, version: 1 }
+		// A person with the same lines gets a letter.
+		const pat = donor('Pat Example');
+		pay({ donorId: pat, date: '2026-04-01', lines: [['420.2', 50_000]] });
+
+		const view = await loadLetters(sql, 2026);
+		expect(view.letters).toMatchObject([{ donorId: pat, totalCents: 50_000, version: 1 }]);
+		expect(view.totalCents).toBe(50_000);
+		expect(view.checklist.organizations).toEqual([
+			{ donorId: meeting, name: 'Fake Valley Friends Meeting' }
 		]);
+
+		const preview = await loadLetter(sql, 2026, meeting, '2027-01-15');
+		expect(preview).toMatchObject({ organization: true, letter: null });
+		expect(preview?.summary.totalCents).toBe(50_000);
 	});
 
 	it('E7: follows the setting "more than"', async () => {
