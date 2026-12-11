@@ -354,7 +354,7 @@ More cases for the yearly total. All payments are confirmed, and the setting is 
 
 E13: a refund counts in the tax year of the payment it takes back (decisions D28 and D68), not in its own. The $30 of E14 is on the 2027 letter: the tax year is the one stored with the payment, from the date in its own time zone (A2, decision D16). E15: the refund is taken off its payment first, so that payment has no value part and no contribution part left, and the letter is version 1.
 
-E16 and E17: a contribution counts for the donor who paid it, whatever the contribution account. Organizations get no special treatment. B11 still holds: a matching gift is on the matching organization's letter, never on the letter of the employee whose gift was matched. Open question 5 asks whether meetings and matching organizations should get letters at all. Until it is answered, they do.
+E16 and E17: a contribution counts for the donor who paid it, whatever the contribution account. Every donor with a contribution gets a letter, organizations included, and the editor decides what to send (decision D69). B11 still holds: a matching gift is on the matching organization's letter, never on the letter of the employee whose gift was matched.
 
 ---
 

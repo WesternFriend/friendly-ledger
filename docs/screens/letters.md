@@ -38,7 +38,7 @@ The contribution total is the sum of the donor's split lines whose account count
 - Only confirmed payments count. Payments that are suggested or need a decision are counted in the checklist instead.
 - A refund counts in the tax year of the payment it takes back, and takes from that payment (D28). A $100.00 contribution refunded in full adds nothing (E10, C1).
 - The PayPal fee never reduces the total (B12).
-- Every account whose letter role is a contribution counts, for the donor who paid it: 420, 420.2, 420.31, 420.32 and 420.33. Organizations get no special treatment. Open question 5 (do meetings and matching organizations get letters?) stays open. If the answer is no, the account's letter role in the chart of accounts is the place to change it.
+- Every account whose letter role is a contribution counts, for the donor who paid it: 420, 420.2, 420.31, 420.32 and 420.33. Every donor with a contribution gets a letter, organizations included (D69). The app has no special handling for them. The editor decides whether to print or send each letter.
 - Amounts come only from the split lines saved when the payment was categorized. A later change to the price list never changes them.
 - The rule looks at the line, not at the donor (D37).
 
@@ -141,7 +141,7 @@ The product owner approved these on 11 December 2026:
 Removed for simplicity on 11 December 2026, after the product owner's review:
 
 - The checklist item "price list confirmed" (`SPEC.md` section 7) and its button. Letters use the amounts saved when each payment was categorized, so a later price change cannot change a letter.
-- Settings that left organizations out of letters. Organizations are treated like any donor.
+- Settings that left organizations out of letters. Organizations are treated like any donor (D69).
 
 ## Differences from the canvas
 

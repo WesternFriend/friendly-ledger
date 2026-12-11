@@ -390,7 +390,7 @@ Seed on first run (and keep editable): the chart of accounts in 3.5, the price l
 2. Exact letterhead content (the editor will send heading and address details).
 3. How does the editor address envelopes today: from her address database (labels or mail merge), or with window envelopes? If window envelopes, the address on the letter becomes important and the address import may move up (see 4.4).
 4. Which account receives PayPal fees (620.9 or 620.1).
-5. Do Quaker meetings (420.2) and matching organizations (420.33) receive letters? Does 430 ever? Until answered: they get letters like any donor. A contribution line counts for the donor who paid it, through the account's letter role.
+5. Answered 11 December 2026: every donor with a contribution gets a letter, organizations included (Quaker meetings and matching organizations too). The editor decides whether to print or send each one. The app has no special handling (decision D69). Still open: does 430 ever go on a letter? It is not a contribution account now.
 6. Low-income subscription value on records: price paid or Basic price (no letter either way).
 7. "One year of magazine" prices and how it appears in PayPal.
 8. Does she download a **monthly statement** or a **custom statement** from PayPal? Monthly statements fit her routine and are the simplest instruction to give.
