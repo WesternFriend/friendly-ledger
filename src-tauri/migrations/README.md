@@ -1,6 +1,6 @@
 # Migrations
 
-SQLite migrations for Friendly Ledger. They are registered in `src-tauri/src/lib.rs` and applied at startup by `tauri-plugin-sql`.
+SQLite migrations for Friendly Ledger. They are registered in `src-tauri/src/lib.rs` and applied at startup by the `migrate_database` command (`src-tauri/src/migrate.rs`), not by `tauri-plugin-sql`. When a migration is pending, the command first copies the database to `backups/` next to it, and runs no migration if the copy fails (decision D64).
 
 Rules:
 
