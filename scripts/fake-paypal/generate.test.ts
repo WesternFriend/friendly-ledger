@@ -102,13 +102,19 @@ describe('generateStatement', () => {
 		).toEqual([euro?.transactionId, euro?.transactionId]);
 	});
 
-	it('always adds a chargeback, even with only one payer who is an organization', () => {
+	it('always adds a chargeback, its hold and the release, even with only one payer who is an organization', () => {
 		const seeds = Array.from({ length: 40 }, (_, index) => index + 1);
 		// Make sure the seeds include a list whose only payer is an organization.
 		expect(seeds.some((seed) => makePayers(seed, 1)[0]?.kind === 'organization')).toBe(true);
 		for (const seed of seeds) {
 			const text = generateStatement({ seed, payers: 1, edgeCases: true });
-			expect(text, `seed ${seed}`).toContain(`,${DESCRIPTIONS.chargeback},`);
+			for (const description of [
+				DESCRIPTIONS.chargeback,
+				DESCRIPTIONS.hold,
+				DESCRIPTIONS.holdReversal
+			]) {
+				expect(text, `seed ${seed}`).toContain(`,${description},`);
+			}
 			expect(read(text).filter((row) => row.kind === 'unreadable')).toEqual([]);
 		}
 	});
