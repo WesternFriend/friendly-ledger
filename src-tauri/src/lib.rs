@@ -198,15 +198,28 @@ async fn restore_backup(
     result.map(|_| ())
 }
 
-/// The copy made when the app closes. Errors are remembered for Home by `back_up_now`.
-fn back_up_on_close(app: &tauri::AppHandle) {
-    tauri::async_runtime::block_on(async {
-        let instances = app.state::<DbInstances>();
-        let (Ok(pool), Ok(database)) = (open_pool(&instances).await, database_path(app)) else {
-            return;
-        };
-        let _ = backup::back_up_now(&pool, &database, &stamp()).await;
-    });
+/// The copy made when the app closes (D74). A plugin, registered before the SQL plugin, so its
+/// `Exit` handler runs while the database is still open: the SQL plugin closes it on `Exit`.
+/// `Exit` comes both when the window is closed and on Cmd+Q, which sends no `ExitRequested`.
+/// Errors are remembered for Home by `back_up_now`.
+fn backup_on_close() -> tauri::plugin::TauriPlugin<tauri::Wry> {
+    tauri::plugin::Builder::new("backup-on-close")
+        .on_event(|app, event| {
+            if let tauri::RunEvent::Exit = event {
+                tauri::async_runtime::block_on(async {
+                    let Some(instances) = app.try_state::<DbInstances>() else {
+                        return;
+                    };
+                    let (Ok(pool), Ok(database)) =
+                        (open_pool(&instances).await, database_path(app))
+                    else {
+                        return;
+                    };
+                    let _ = backup::back_up_now(&pool, &database, &stamp()).await;
+                });
+            }
+        })
+        .build()
 }
 
 #[derive(serde::Deserialize)]
@@ -290,6 +303,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(backup_on_close())
         .plugin(tauri_plugin_sql::Builder::default().build())
         .manage(Migrations(migrate::migrator(migrations)))
         .manage(ChosenBackup(Mutex::new(None)))
@@ -305,13 +319,8 @@ pub fn run() {
             choose_backup,
             restore_backup
         ])
-        .build(tauri::generate_context!())
-        .expect("error while building tauri application")
-        .run(|app, event| {
-            if let tauri::RunEvent::ExitRequested { .. } = event {
-                back_up_on_close(app);
-            }
-        });
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
 }
 
 #[cfg(test)]
