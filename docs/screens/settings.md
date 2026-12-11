@@ -18,12 +18,13 @@ At the top, in order:
 2. **Organization:** legal name, publication name and EIN as text fields. The time zone for payment dates can only be read: it decides the tax year of every payment.
 3. **Letters:** the note "A letter uses these values until it is marked as sent. A sent letter does not change." Then signer and signer title as text fields.
 4. **Plans and prices:** how many plans there are, and "Open price list".
+5. **Backups:** the two backup folders and "Restore from a backup". See "Backups" below.
 
 Then one heading, "Advanced", which is closed until she opens it. Under it: "Set up once for Western Friend. You will rarely need to change these."
 
-5. **Chart of accounts:** the income accounts with code, name (text field), letter role (text) and default class (menu). The code and the letter role cannot be changed here (decision D51), and accounts cannot be added or removed. Under the table, three menus in this order: "A contribution from a person goes to", "A contribution from an organization goes to" and "PayPal fees go to". Then the classes as text. The two contribution menus offer only accounts whose letter role is a contribution, so a choice here cannot take contributions off the letters. Under them: "These menus only offer accounts that count as contributions on letters."
-6. **PayPal subscriptions:** each linked subscription ID with its donor, its plan and "Open in PayPal". Empty state: "No subscription is linked to a plan yet." It cannot be changed here.
-7. **PayPal types:** each Description value with its meaning (Income, Refund, Not money in) and the column "Seen in a real file": "Yes" or "Not yet (a guess)". It cannot be changed here.
+6. **Chart of accounts:** the income accounts with code, name (text field), letter role (text) and default class (menu). The code and the letter role cannot be changed here (decision D51), and accounts cannot be added or removed. Under the table, three menus in this order: "A contribution from a person goes to", "A contribution from an organization goes to" and "PayPal fees go to". Then the classes as text. The two contribution menus offer only accounts whose letter role is a contribution, so a choice here cannot take contributions off the letters. Under them: "These menus only offer accounts that count as contributions on letters."
+7. **PayPal subscriptions:** each linked subscription ID with its donor, its plan and "Open in PayPal". Empty state: "No subscription is linked to a plan yet." It cannot be changed here.
+8. **PayPal types:** each Description value with its meaning (Income, Refund, Not money in) and the column "Seen in a real file": "Yes" or "Not yet (a guess)". It cannot be changed here.
 
 ### Saving
 
@@ -54,6 +55,54 @@ Decision D50. Tests in `src/lib/db/categorize.test.ts` hold the first three poin
 
 Letters are built when they are shown, so a new signer, name or EIN changes every letter that is not sent yet. A letter that is marked as sent keeps its stored copy (`letters.snapshot`, `SPEC.md` section 6) and never changes. Sent letters come with issue #26. Then a test must show that a sent letter stays the same after a change in Settings.
 
+## Backups
+
+Decision D74. A section of Settings, under "Plans and prices". Intro: "A copy of your records is made before each import and when you close the app. Choose an external drive and a folder in iCloud Drive, so your records survive a lost or broken laptop."
+
+Two rows, "Backup folder 1" and "Backup folder 2". Each row shows:
+
+- The folder, or "Not chosen".
+- Its state, in one line:
+
+| State                        | Line                                                    |
+| ---------------------------- | ------------------------------------------------------- |
+| The folder holds a copy      | "Last copy: Dec 11, 2026, 4:05 pm"                      |
+| The folder holds no copy yet | "No copy yet. One is made when you close the app."      |
+| The folder cannot be found   | "This folder cannot be found. Is the drive plugged in?" |
+
+- The button "Choose folder…", which opens the Mac's folder dialog. Cancelling it changes nothing.
+- When a folder is chosen, the button "Remove". The copies already in the folder stay there.
+
+The app finds the folder by its path. A drive that is not plugged in is skipped, and the other folder still gets its copy. A copy is never made in a folder that cannot be found: the app does not make the folder again.
+
+### When a copy is made
+
+- Before each import, when she presses the import button. If no copy can be made, the import still goes ahead.
+- When the app closes.
+
+A copy is named with the local date and time: `friendly-ledger-2026-12-11-160500.db`. It is a complete copy of the records, written with SQLite's backup (`VACUUM INTO`), so changes still in progress are included.
+
+### Old copies
+
+Each folder keeps the newest 30 copies. After a new copy is made in a folder, the older ones are deleted. Only files the app named are counted or deleted. Anything else in the folder is never touched. The `backups` folder next to the database (D64) is not pruned.
+
+### Restore
+
+The button "Restore from a backup…" opens the Mac's file dialog in Backup folder 1. She picks a copy. Cancelling changes nothing. The section then shows:
+
+"Backup from Dec 11, 2026, 4:05 pm (the time the file was saved). Restoring replaces all your records with the ones in this backup. Your records as they are now are kept as a backup first."
+
+Buttons "Restore and reopen" and "Cancel". After "Restore and reopen" the app copies the current records to the `backups` folder next to the database (`friendly-ledger-2026-12-11-161200-before-restore.db`). Then it puts the chosen copy in place and opens Home again. A backup from an earlier version of the app is updated on the way, as at any start (D64).
+
+| Refused                                                 | Message                                                                                              |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| The file is not a Friendly Ledger backup, or is damaged | "This file is not a backup of Friendly Ledger, or it is damaged. Nothing was changed."               |
+| The backup is from a newer version of the app           | "This backup is from a newer version of Friendly Ledger. Update the app first. Nothing was changed." |
+| The current records could not be kept first             | "Your current records could not be kept as a backup, so nothing was restored."                       |
+| Anything else                                           | "The backup could not be restored. Close the app and open it again."                                 |
+
+To undo a restore, restore the `-before-restore` copy. "Restore from a backup…" can open any folder.
+
 ## Price list
 
 The Price list has its own page: `price-list.md`.
@@ -66,5 +115,6 @@ Compared with the artboard `Settings` on 3 December 2026. The sections, their or
 - Time zone: the screen explains "PayPal reports Pacific time. A payment at 11 pm on December 31 counts in that year." The artboard says it decides the tax year and cannot be changed here.
 - Chart of accounts: the screen's column is "Letter role" and the role "Value, stated on the letter". The artboard says "On letters" and "Value, stated on letters". The intro is shorter on the artboard.
 - The intros of "PayPal subscriptions" and "PayPal types" are worded differently, and the first column of "PayPal types" is "Description in the PayPal file" on the screen.
+- Not on the artboard: the "Backups" section (D74).
 - Built, not on the artboard: the empty states, the loading state and the message when the database cannot be read.
-- Not built: adding or removing an account, a plan, a class or a PayPal type, changing an account code, a letter role or the time zone, picking a plan for a subscription ID, and backups. Not in v1 (decision D70): the settings file import and export, the letter wording editor, the signature image, the column mapping and the list of payments under the total. Removed (decision D72): the letter threshold setting and the organization keywords.
+- Not built: adding or removing an account, a plan, a class or a PayPal type, changing an account code, a letter role or the time zone and picking a plan for a subscription ID. Not in v1 (decision D70): the settings file import and export, the letter wording editor, the signature image, the column mapping and the list of payments under the total. Removed (decision D72): the letter threshold setting and the organization keywords.

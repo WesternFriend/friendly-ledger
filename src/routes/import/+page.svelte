@@ -10,6 +10,7 @@
 	} from '#lib/db/import.ts';
 	import { appSql } from '#lib/db/sql.ts';
 	import { refreshTodo } from '#lib/todo.svelte.ts';
+	import { backUpNow } from '#lib/backups.ts';
 	import {
 		closedMonthNotice,
 		formatAmount,
@@ -95,6 +96,9 @@
 		busy = true;
 		error = '';
 		try {
+			// A copy of the records before the import (D74). A failed copy does not stop the
+			// import: Home shows it.
+			await backUpNow().catch(() => null);
 			const batchId = await saveImport(appSql, fileName, plan);
 			step = { name: 'done', batchId, count: plan.payments.length };
 			await Promise.all([refreshHistory(), refreshTodo()]);

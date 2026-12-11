@@ -53,7 +53,8 @@ The app window enforces this with a Content Security Policy (`app.security.csp` 
 ## Backups
 
 - Before the app updates how the records are stored (a migration), it copies the database file to a `backups` folder next to it, in the app's data folder. These copies hold the same donor data as the database and stay on the Mac. Delete them with the data folder.
-- Automatic copies of the database file go to the folders chosen in Settings: an external drive and an iCloud Drive folder (the 3-2-1 rule: the original plus two copies, one of them off-site).
+- Copies of the database file go to up to two folders the editor chooses in Settings: an external drive and an iCloud Drive folder (the 3-2-1 rule: the original plus two copies, one of them off-site). A copy is made before each import and when the app closes. Each folder keeps the newest 30 copies (D74). The app writes the files to the folder and nothing else: it uses no cloud service of its own and no network. iCloud Drive syncs the folder as it syncs any file.
+- Before a restore, the current records are copied to the `backups` folder next to the database, as before a migration.
 - iCloud Drive is Apple's service, tied to the editor's Apple account. Turning on Advanced Data Protection for iCloud adds end-to-end encryption for those backups.
 - Anyone with a backup file can read the donor data in it. Keep the external drive somewhere safe.
 
