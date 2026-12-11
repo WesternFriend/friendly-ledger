@@ -534,7 +534,14 @@
 				</h2>
 				<div class="actions">
 					{#if afterMonth && afterMonth.key !== 'categorize'}
-						<a class="button" href={resolve(stepRoutes[afterMonth.key])}>{afterMonth.label}</a>
+						<a
+							class="button"
+							href={afterMonth.key === 'close'
+								? resolve(`/close?month=${monthKey}`)
+								: resolve(stepRoutes[afterMonth.key])}
+						>
+							{afterMonth.label}
+						</a>
 					{:else if monthWithWork}
 						{@const target = monthWithWork}
 						<button
