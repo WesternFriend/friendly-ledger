@@ -278,6 +278,12 @@ Expected: total $1,250.00, message "The checks match the bank statement." Save e
 Same batch, but one $75.00 check typed as $25.00.
 Expected: total $1,200.00, message "$50.00 short of the bank statement." No row is highlighted: marking an amount that is unusual for a donor is outside the MVP. The editor can still save ("Save anyway"); the month shows a warning on Home until fixed.
 
+### D2a. No bank statement amount
+
+The same batch as D1, with "Deposit on bank statement" left empty.
+Expected: total $1,250.00, message "Not compared with the bank statement. Type the deposit on the bank statement to compare it with the checks." No ✓ and no ⚠. Save is enabled and says "Save checks". The saved deposit shows "Not entered" and "Not compared" in the list of deposits, and Home does not count it as a deposit that does not match. Opening it again shows the field empty, and typing $1,250.00 then makes it match as in D1.
+Why: in the January to November catch-up she often will not have the statement at hand (decision D63).
+
 ### D3. Check written in one year and deposited in the next
 
 Check dated 12/30/2026, in a deposit batch dated 1/4/2027.
@@ -316,6 +322,20 @@ The menu "What it was for" starts at "Choose…". With the accounts as set up:
 
 Expected: the account of the choice is shown under the menu. The first two follow the accounts chosen in Settings. A check saved to 410 with "Other account…" opens again as "Other account…" with 410 chosen. A check with no choice cannot be saved: "Choose what the check was for."
 
+### D7. A check that is already saved
+
+A deposit of Mar 3, 2026 is saved. It holds check no. 1042 from Alex Sample, $50.00, and Alex Sample is the only donor with that name. The editor starts a new deposit of Apr 7, 2026.
+
+- She types check no. 1042 from "alex sample " (other capitals, a space at the end).
+  Expected: under the row, "⚠ Check 1: Check no. 1042 from Alex Sample is already saved, in the deposit of Mar 3, 2026. If it is the same check, remove this row." Save is enabled and says "Save anyway". Beside it: "Check 1 may be entered twice. Look at the note under it before you save."
+- She saves anyway. Expected: both checks are stored. The app never removes or changes a check itself.
+- Check no. " 1042 " (spaces around it) matches too. "01042", "1043" or no number does not.
+- The same check number from Sam Sample, or from Alex Sample marked "A new donor", does not match.
+- Two rows of the new deposit, check 2 and check 4, both no. 77 from Robin Sample, a new donor. Expected: only check 4 has a note: "Check no. 77 from Robin Sample is already in this deposit, as check 2. If it is the same check, remove this row." The two rows become one new donor when saved, so they count as the same donor.
+- She opens the deposit of Mar 3, 2026 again. Expected: no note under check no. 1042. A check is never compared with itself, and the rows of an open deposit are compared with each other as they are on the screen, not as they were saved.
+
+Why: typing January to November 2026 by hand makes double entry likely (decision D62). Two checks with one number from one donor are almost always a mistake, but the editor decides.
+
 ---
 
 ## E. Who gets a letter
@@ -342,6 +362,20 @@ E11: version 2 is used whenever a payment has both a value part and a contributi
 
 E7 and E7a show the setting at work. It stays at $0.00: Western Friend has no minimum (decision D54). E7a: exactly $45.00 is not more than $45.00.
 
+More cases for the yearly total. All payments are confirmed, and the setting is $0.00.
+
+| #   | Donor's payments                                                                             | 2026 contribution total | 2026 letter?           | Version |
+| --- | -------------------------------------------------------------------------------------------- | ----------------------- | ---------------------- | ------- |
+| E13 | $100 donation on Dec 20, 2026, refunded in full on Jan 5, 2027 (the 2026 letter is not sent) | $0                      | No                     | -       |
+| E14 | $50 donation at 23:30 Pacific on Dec 31, 2026, and $30 at 0:15 Pacific on Jan 1, 2027        | $50                     | Yes                    | 1       |
+| E15 | Patron Print $90 refunded in full, and one $50 donation                                      | $50                     | Yes                    | 1       |
+| E16 | Fake Valley Friends Meeting, marked as an organization: one $500 donation (420.2)            | $500                    | Yes                    | 1       |
+| E17 | Sample Family Foundation: a $500 check coded 420.33 Special- Major Gifts, Matching           | $500                    | Yes, to the foundation | 1       |
+
+E13: a refund counts in the tax year of the payment it takes back (decisions D28 and D68), not in its own. The $30 of E14 is on the 2027 letter: the tax year is the one stored with the payment, from the date in its own time zone (A2, decision D16). E15: the refund is taken off its payment first, so that payment has no value part and no contribution part left, and the letter is version 1.
+
+E16 and E17: a contribution counts for the donor who paid it, whatever the contribution account. Every donor with a contribution gets a letter, organizations included, and the editor decides what to send (decision D69). B11 still holds: a matching gift is on the matching organization's letter, never on the letter of the employee whose gift was matched.
+
 ---
 
 ## F. Letter text
@@ -366,6 +400,23 @@ Rules shown by these examples:
 ### F3. Two Patron payments in one year
 
 A donor with two Patron PDF payments ($78 each): contribution total $78.00. The letter has two subscription paragraphs, or one combined paragraph listing both dates. (Format to confirm with the editor; the total must be $78.00 either way.)
+
+Until the editor answers, the app writes two paragraphs, one for each payment, oldest first.
+
+### F4. Version 2 with no other contributions (E4: Patron Print only, $45)
+
+> Thank you for your generous contributions to Western Friend in 2026 in the amount of $45.00.
+>
+> This total includes $45.00 from your subscription payment of $90.00 on November 14, 2026. In exchange for that payment you received a one-year Patron print subscription to Western Friend, with an estimated value of $45.00.
+
+The sentence "You received no goods or services in exchange for your other contributions." is left out, because there are none: the total is the contribution part of the Patron payment. It ends the last subscription paragraph only when the total is more than the contribution parts of those payments, as in F2. (Unconfirmed: part of the accountant review, open question 10.)
+
+### F5. Greeting and address
+
+| Donor                                                       | Greeting line    | Address block                                      |
+| ----------------------------------------------------------- | ---------------- | -------------------------------------------------- |
+| Pat Example, greeting "Pat", no address                     | Dear Pat,        | None. The letter goes from the date to "Dear Pat," |
+| Sam Sample, no greeting, 12 Fake Street, Faketown, CA 90000 | Dear Sam Sample, | Sam Sample / 12 Fake Street / Faketown, CA 90000   |
 
 ---
 

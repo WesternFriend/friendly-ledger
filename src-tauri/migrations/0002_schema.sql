@@ -203,7 +203,8 @@ CREATE TABLE months (
 CREATE TABLE check_batches (
   id INTEGER PRIMARY KEY,
   deposit_date TEXT NOT NULL,
-  expected_total_cents INTEGER NOT NULL,
+  -- The deposit on the bank statement. NULL when the editor did not type it (D63).
+  expected_total_cents INTEGER,
   status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'saved')),
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))

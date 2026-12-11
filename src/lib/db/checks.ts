@@ -10,7 +10,8 @@ import {
 	SPLIT,
 	type CheckAccount,
 	type CheckEntry,
-	type CheckUse
+	type CheckUse,
+	type SavedCheck
 } from '#lib/domain/checks.ts';
 import { formatDate } from '#lib/domain/import-plan.ts';
 import { nameOfMonth } from '#lib/domain/home.ts';
@@ -19,7 +20,8 @@ import { placeholders, type Sql, type Statement } from './sql.ts';
 export interface BatchSummary {
 	id: number;
 	depositDate: string;
-	expectedCents: number;
+	/** The deposit on the bank statement. null when it was not typed (decision D63). */
+	expectedCents: number | null;
 	totalCents: number;
 	checks: number;
 }
@@ -158,6 +160,21 @@ export async function loadCheckChoices(sql: Sql): Promise<CheckChoices> {
 	return { accounts, uses, donors };
 }
 
+/**
+ * Every saved check with a number and a donor, for the note about a check entered twice
+ * (examples D7), earliest deposit first, with the number trimmed.
+ */
+export function loadSavedChecks(sql: Sql): Promise<SavedCheck[]> {
+	return sql.select<SavedCheck>(
+		`SELECT payments.check_batch_id AS batchId, check_batches.deposit_date AS depositDate,
+		        payments.donor_id AS donorId, TRIM(payments.check_number) AS checkNumber
+		 FROM payments
+		 JOIN check_batches ON check_batches.id = payments.check_batch_id
+		 WHERE payments.source = 'check' AND payments.donor_id IS NOT NULL AND TRIM(COALESCE(payments.check_number, '')) <> ''
+		 ORDER BY check_batches.deposit_date, payments.id`
+	);
+}
+
 async function nextId(sql: Sql, table: 'check_batches' | 'donors' | 'payments'): Promise<number> {
 	const [row] = await sql.select<{ next: number }>(
 		`SELECT COALESCE(MAX(id), 0) + 1 AS next FROM ${table}`
@@ -252,7 +269,8 @@ export interface BatchToSave {
 	/** null for a new batch. */
 	id: number | null;
 	depositDate: string;
-	expectedCents: number;
+	/** null: saved without a bank statement amount, and not compared (decision D63). */
+	expectedCents: number | null;
 	entries: readonly CheckEntry[];
 }
 
