@@ -11,36 +11,17 @@ function isRealDate(year: number, month: number, day: number): boolean {
 	);
 }
 
-function iso(year: number, month: number, day: number): string {
-	const pad = (value: number) => String(value).padStart(2, '0');
-	return `${year}-${pad(month)}-${pad(day)}`;
-}
-
-const CHECK_DATE = /^(\d{1,2})\/(\d{1,2})(?:\/(\d{2}|\d{4}))?$/;
+const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /**
- * Reads the date written on a check: "11/2", "11/02/26" or "11/02/2026". Returns
- * YYYY-MM-DD, or null when it is not a date.
- *
- * A date with no year takes the year of the deposit. A check cannot be deposited before it
- * was written, so when that date would be after the deposit, it is the year before: "12/28"
- * in a deposit of Jan 5, 2027 is Dec 28, 2026. This matters because the tax year comes from
- * the date on the check (decision D42).
+ * Reads the date on a check from its date field, which gives YYYY-MM-DD with the year
+ * (decision D61). Returns the date, or null when it is empty or not a real date.
  */
-export function parseCheckDate(input: string, depositDate: string): string | null {
-	const match = CHECK_DATE.exec(input.trim());
+export function parseCheckDate(input: string): string | null {
+	const match = ISO_DATE.exec(input.trim());
 	if (!match) return null;
-	const [month, day] = [Number(match[1]), Number(match[2])];
-	const typedYear = match[3];
-	if (typedYear !== undefined) {
-		const year = typedYear.length === 2 ? 2000 + Number(typedYear) : Number(typedYear);
-		return isRealDate(year, month, day) ? iso(year, month, day) : null;
-	}
-	const depositYear = Number(depositDate.slice(0, 4));
-	if (!Number.isInteger(depositYear) || depositYear < 2000) return null;
-	const sameYear = iso(depositYear, month, day);
-	const year = sameYear > depositDate ? depositYear - 1 : depositYear;
-	return isRealDate(year, month, day) ? iso(year, month, day) : null;
+	const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+	return year >= 2000 && isRealDate(year, month, day) ? match[0] : null;
 }
 
 /** How a typed name is compared with a donor's name: capitals and outer spaces do not count. */
@@ -153,12 +134,6 @@ export function whoFirst(name: string): string {
 	return `Choose who wrote the ${name.trim()} check first.`;
 }
 
-function dateMessage(date: string, depositDate: string): string {
-	return depositDate === '' && date !== ''
-		? 'Enter the deposit date first.'
-		: 'Enter the date on the check as month/day, for example 11/02.';
-}
-
 /** The message for a name that more than one donor has. The app never picks one itself. */
 export function sameNameMessage(name: string): string {
 	return `More than one donor is named ${name.trim()}. Choose which one this is.`;
@@ -189,12 +164,13 @@ function rowProblem(typed: {
  * Checks one row. A row with nothing typed in it is blank, and is not saved. sameName is how
  * many donors have the name on the check.
  */
-export function readCheckRow(draft: CheckDraft, depositDate: string, sameName: number): CheckRow {
+export function readCheckRow(draft: CheckDraft, sameName: number): CheckRow {
 	const typed = [draft.date, draft.donor, draft.number, draft.amount].map((text) => text.trim());
 	if (typed.every((text) => text === '')) return { kind: 'blank' };
 	const [date = '', donor = '', number = '', amount = ''] = typed;
-	const dateLocal = parseCheckDate(date, depositDate);
-	if (dateLocal === null) return { kind: 'error', message: dateMessage(date, depositDate) };
+	const dateLocal = parseCheckDate(date);
+	if (dateLocal === null)
+		return { kind: 'error', message: 'Enter the date on the check, with the year.' };
 	const amountCents = parseCheckAmount(amount);
 	const { accountCode, donorChoice } = draft;
 	if (needsWho(donor, sameName, donorChoice)) {
@@ -258,6 +234,24 @@ export function batchBalance(
 				: `${formatCents(-difference)} more than the bank statement.`,
 		text: 'A missing check or a typing mistake is the usual cause.'
 	};
+}
+
+/**
+ * Why Save is disabled, in the line beside it: the first thing missing. null when the deposit
+ * can be saved.
+ */
+export function saveBlocker(state: {
+	depositDate: string;
+	expectedCents: number | null;
+	rows: readonly CheckRow[];
+}): string | null {
+	if (parseCheckDate(state.depositDate) === null) return 'Enter the deposit date to save.';
+	if (state.expectedCents === null) return 'Enter the deposit on the bank statement to save.';
+	const who = state.rows.find((row) => row.kind === 'error' && row.who !== undefined);
+	if (who?.kind === 'error' && who.who !== undefined) return whoFirst(who.who);
+	if (state.rows.some((row) => row.kind === 'error')) return 'Fix the checks marked ⚠ to save.';
+	if (!state.rows.some((row) => row.kind === 'ok')) return 'Enter at least one check to save.';
+	return null;
 }
 
 /** "Matches", "$50.00 short" or "$50.00 more", for the list of deposits. */
