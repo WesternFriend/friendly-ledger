@@ -266,6 +266,7 @@ Status: Active.
 
 **D69. 2026-12-11. Every donor with a contribution gets a letter.**
 Organizations are included: Quaker meetings and matching organizations get a letter like anyone else. The app has no special handling for them. The editor decides whether to print or send each letter. Why: simplicity. Answers open question 5. Examples E16 and E17.
+Status: Active.
 
 **D71. 2026-12-11. No first-time setup import. The editor categorizes the earlier 2026 months in the app, one PayPal statement at a time.**
 Why: her coded sheets are typed by hand and their shape varies, so an importer would have to guess at many layouts. The suggestions and "Apply to similar" make each month quick, and it keeps the app small. Look at it again only if the catch-up turns out too slow. Replaces the first-time setup import in `SPEC.md` 5.4 and build step 7. Closes issue #22 as not planned. (Other unmerged branches use D61 to D70, so this number may change at merge.)
