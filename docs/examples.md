@@ -278,6 +278,12 @@ Expected: total $1,250.00, message "The checks match the bank statement." Save e
 Same batch, but one $75.00 check typed as $25.00.
 Expected: total $1,200.00, message "$50.00 short of the bank statement." No row is highlighted: marking an amount that is unusual for a donor is outside the MVP. The editor can still save ("Save anyway"); the month shows a warning on Home until fixed.
 
+### D2a. No bank statement amount
+
+The same batch as D1, with "Deposit on bank statement" left empty.
+Expected: total $1,250.00, message "Not compared with the bank statement. Type the deposit on the bank statement to compare it with the checks." No ✓ and no ⚠. Save is enabled and says "Save checks". The saved deposit shows "Not entered" and "Not compared" in the list of deposits, and Home does not count it as a deposit that does not match. Opening it again shows the field empty, and typing $1,250.00 then makes it match as in D1.
+Why: in the January to November catch-up she often will not have the statement at hand (decision D63).
+
 ### D3. Check written in one year and deposited in the next
 
 Check dated 12/30/2026, in a deposit batch dated 1/4/2027.
@@ -315,6 +321,20 @@ The menu "What it was for" starts at "Choose…". With the accounts as set up:
 | Split… (decide in Categorize)                 | None yet (D4)                                   |
 
 Expected: the account of the choice is shown under the menu. The first two follow the accounts chosen in Settings. A check saved to 410 with "Other account…" opens again as "Other account…" with 410 chosen. A check with no choice cannot be saved: "Choose what the check was for."
+
+### D7. A check that is already saved
+
+A deposit of Mar 3, 2026 is saved. It holds check no. 1042 from Alex Sample, $50.00, and Alex Sample is the only donor with that name. The editor starts a new deposit of Apr 7, 2026.
+
+- She types check no. 1042 from "alex sample " (other capitals, a space at the end).
+  Expected: under the row, "⚠ Check 1: Check no. 1042 from Alex Sample is already saved, in the deposit of Mar 3, 2026. If it is the same check, remove this row." Save is enabled and says "Save anyway". Beside it: "Check 1 may be entered twice. Look at the note under it before you save."
+- She saves anyway. Expected: both checks are stored. The app never removes or changes a check itself.
+- Check no. " 1042 " (spaces around it) matches too. "01042", "1043" or no number does not.
+- The same check number from Sam Sample, or from Alex Sample marked "A new donor", does not match.
+- Two rows of the new deposit, check 2 and check 4, both no. 77 from Robin Sample, a new donor. Expected: only check 4 has a note: "Check no. 77 from Robin Sample is already in this deposit, as check 2. If it is the same check, remove this row." The two rows become one new donor when saved, so they count as the same donor.
+- She opens the deposit of Mar 3, 2026 again. Expected: no note under check no. 1042. A check is never compared with itself, and the rows of an open deposit are compared with each other as they are on the screen, not as they were saved.
+
+Why: typing January to November 2026 by hand makes double entry likely (decision D62). Two checks with one number from one donor are almost always a mistake, but the editor decides.
 
 ---
 

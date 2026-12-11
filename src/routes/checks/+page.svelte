@@ -5,6 +5,7 @@
 		listBatches,
 		loadBatch,
 		loadCheckChoices,
+		loadSavedChecks,
 		saveBatch,
 		type BatchSummary,
 		type CheckChoices,
@@ -18,11 +19,15 @@
 		opensAsOther,
 		parseCheckAmount,
 		readCheckRow,
+		repeatLine,
+		repeatNotes,
+		rowIdentity,
 		saveBlocker,
 		SPLIT,
 		whoQuestion,
 		type CheckDraft,
-		type CheckEntry
+		type CheckEntry,
+		type SavedCheck
 	} from '#lib/domain/checks.ts';
 	import { formatDate } from '#lib/domain/import-plan.ts';
 	import { formatCents } from '#lib/domain/money.ts';
@@ -44,6 +49,8 @@
 
 	let batches = $state.raw<BatchSummary[]>([]);
 	let choices = $state.raw<CheckChoices | null>(null);
+	/** The saved checks with a number, for the note about a check entered twice. */
+	let savedChecks = $state.raw<SavedCheck[]>([]);
 	let draft = $state<Draft | null>(null);
 	let loaded = $state(false);
 	let busy = $state(false);
@@ -60,7 +67,7 @@
 	}
 
 	const EXPECTED_HELP =
-		'Type the deposit total from the bank statement. The app adds up the checks you enter and compares the two, so a missing check or a typing mistake shows before you save.';
+		'Type the deposit total from the bank statement, if you have it. The app adds up the checks you enter and compares the two, so a missing check or a typing mistake shows before you save. Without it, the deposit is saved but not compared.';
 	/** Date fields left half typed (the value stays empty until the date is whole). */
 	let halfTyped = $state<Record<string, boolean>>({});
 
@@ -78,7 +85,11 @@
 	}
 
 	async function refresh() {
-		[batches, choices] = await Promise.all([listBatches(appSql), loadCheckChoices(appSql)]);
+		[batches, choices, savedChecks] = await Promise.all([
+			listBatches(appSql),
+			loadCheckChoices(appSql),
+			loadSavedChecks(appSql)
+		]);
 	}
 
 	onMount(async () => {
@@ -163,7 +174,8 @@
 			draft = {
 				id,
 				depositDate: batch.depositDate,
-				expected: formatCents(batch.expectedCents).replace('$', ''),
+				expected:
+					batch.expectedCents === null ? '' : formatCents(batch.expectedCents).replace('$', ''),
 				rows: batch.entries.map((entry) => toRow(entry))
 			};
 		} catch (problem) {
@@ -218,8 +230,26 @@
 	const read = $derived(
 		draft ? draft.rows.map((row) => readCheckRow(row, sameName(row.donor).length)) : []
 	);
+	/** The note under each row about a check that may be entered twice (examples D7). */
+	const repeats = $derived(
+		draft
+			? repeatNotes(
+					draft.rows.map((row) => rowIdentity(row, sameName(row.donor))),
+					savedChecks,
+					draft.id
+				)
+			: []
+	);
+	/** The line beside Save while a check may be entered twice. */
+	const repeatWarning = $derived(
+		repeatLine(repeats.flatMap((note, index) => (note === null ? [] : [index + 1])))
+	);
 	const entries = $derived(read.flatMap((row) => (row.kind === 'ok' ? [row.entry] : [])));
 	const expectedCents = $derived(draft ? parseCheckAmount(draft.expected) : null);
+	/** True while "Deposit on bank statement" holds text that is not an amount. */
+	const expectedInvalid = $derived(
+		draft !== null && draft.expected.trim() !== '' && expectedCents === null
+	);
 	const balance = $derived(
 		batchBalance(
 			expectedCents,
@@ -228,12 +258,14 @@
 	);
 	/** Why Save is disabled, or null when the deposit can be saved. */
 	const blocker = $derived(
-		draft ? saveBlocker({ depositDate: draft.depositDate, expectedCents, rows: read }) : null
+		draft
+			? saveBlocker({ depositDate: draft.depositDate, expected: draft.expected, rows: read })
+			: null
 	);
 	const canSave = $derived(!busy && draft !== null && blocker === null);
 
 	async function save() {
-		if (!draft || expectedCents === null || !canSave) return;
+		if (!draft || !canSave) return;
 		busy = true;
 		error = '';
 		try {
@@ -303,7 +335,7 @@
 			</label>
 			<div class="field">
 				<span class="field-label">
-					<label for="deposit-expected">Deposit on bank statement</label>
+					<label for="deposit-expected">Deposit on bank statement (optional)</label>
 					<span
 						class={['help', { hidden: tipHidden }]}
 						role="presentation"
@@ -328,7 +360,7 @@
 					placeholder="0.00"
 					aria-describedby="expected-help"
 					bind:value={draft.expected}
-					aria-invalid={draft.expected.trim() !== '' && expectedCents === null}
+					aria-invalid={expectedInvalid}
 				/>
 			</div>
 		</div>
@@ -342,10 +374,13 @@
 			<span class="label">Checks entered</span>
 			<span class="figure">{formatCents(balance.totalCents)}</span>
 		</div>
-		<p>
-			<strong>{balance.matches === true ? '✓' : ''} {balance.title}</strong>
-			{balance.text}
-		</p>
+		<!-- Text that is not an amount: the line beside Save asks for one instead. -->
+		{#if !expectedInvalid}
+			<p>
+				<strong>{balance.matches === true ? '✓' : ''} {balance.title}</strong>
+				{balance.text}
+			</p>
+		{/if}
 	</div>
 
 	{#if error}
@@ -497,6 +532,11 @@
 							</td>
 						</tr>
 					{/if}
+					{#if repeats[index]}
+						<tr class="row-note">
+							<td colspan="6">⚠ Check {position}: {repeats[index]}</td>
+						</tr>
+					{/if}
 					{#if state?.kind === 'error' && state.who === undefined}
 						<tr class="row-error">
 							<td colspan="6">⚠ Check {position}: {state.message}</td>
@@ -516,11 +556,11 @@
 	<div class="actions">
 		<button
 			type="button"
-			class={['button', { secondary: balance.matches !== true }]}
+			class={['button', { secondary: balance.matches === false || repeatWarning !== null }]}
 			disabled={!canSave}
 			onclick={save}
 		>
-			{balance.matches === false ? 'Save anyway' : 'Save checks'}
+			{balance.matches === false || repeatWarning !== null ? 'Save anyway' : 'Save checks'}
 		</button>
 		<button type="button" class="button secondary" disabled={busy} onclick={() => (draft = null)}>
 			Cancel
@@ -538,6 +578,8 @@
 		<span class="muted">
 			{#if blocker !== null}
 				{blocker}
+			{:else if repeatWarning !== null}
+				{repeatWarning}
 			{:else}
 				Checks with one choice are confirmed when saved. "Split…" checks go to Categorize.
 			{/if}
@@ -583,7 +625,7 @@
 	{#if !loaded}
 		<p class="muted">Loading…</p>
 	{:else if batches.length === 0}
-		<p class="card">No deposits yet. Start one when the bank statement arrives.</p>
+		<p class="card">No deposits yet. Start one with New deposit.</p>
 	{:else}
 		<section class="card" aria-labelledby="batches-heading">
 			<h2 id="batches-heading">Deposits</h2>
@@ -600,14 +642,17 @@
 				</thead>
 				<tbody>
 					{#each batches as batch (batch.id)}
+						{@const compared = batch.expectedCents !== null}
 						{@const matches = batch.totalCents === batch.expectedCents}
 						<tr>
 							<td>{formatDate(batch.depositDate)}</td>
 							<td class="amount">{batch.checks}</td>
 							<td class="amount">{formatCents(batch.totalCents)}</td>
-							<td class="amount">{formatCents(batch.expectedCents)}</td>
-							<td class={matches ? 'matches' : 'off'}>
-								{matches ? '✓' : '⚠'}
+							<td class="amount">
+								{batch.expectedCents === null ? 'Not entered' : formatCents(batch.expectedCents)}
+							</td>
+							<td class={{ matches: compared && matches, off: compared && !matches }}>
+								{#if compared}{matches ? '✓' : '⚠'}{/if}
 								{balanceLabel(batch.expectedCents, batch.totalCents)}
 							</td>
 							<td>
@@ -883,6 +928,12 @@
 		padding-top: 0;
 		color: var(--warn-text);
 		background: var(--warn-bg);
+	}
+
+	/* A note, not a block: no background, so it does not read like a row message to fix. */
+	.row-note td {
+		padding-top: 0;
+		color: var(--warn-text);
 	}
 
 	.add {

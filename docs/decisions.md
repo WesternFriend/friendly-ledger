@@ -260,6 +260,14 @@ Status: Active.
 Why: at the check-in on 11 December the editor asked for a year on the check date and for a calendar. The date on the check sets the tax year (D41), so she should see the year she enters. The field is the same kind as "Deposit date". Replaces D42.
 Status: Active.
 
+**D62. 2026-12-11. The checks from January to November 2026 are typed into Record checks, one deposit at a time, with each deposit's real date. No importer and no new screen for now.**
+Why: keep it simple until real use shows what more is needed. Record checks already takes a deposit of any date, so nothing new has to be built before the January letters. An importer would first need a fake-data sample of her bank workbook (open question 9). Typing months of checks makes double entry likely, so the screen points out a check with the same number and donor as one already saved (example D7). She starts the catch-up in the first real release (v1.0.0), not in a test build: until that release a later build can change a migration, and the database of a test build then has to be deleted (D56). This answers open question 11 with option (b). Look at it again after she has entered a few deposits by hand: if typing takes too long, the importer is the next step.
+Status: Active.
+
+**D63. 2026-12-11. "Deposit on bank statement" is optional. A deposit can be saved with no bank statement amount, and is then not compared.**
+Why: at the check-in on 11 December the editor and the developer did not see that the field was required. For the January to November catch-up (D62) she often will not have the statement at hand. The deposit itself stays, because its date sets the month (D41). When she types the amount, the app compares it with the checks as before. A deposit with no amount is never counted as "does not match" on Home. This changes the answer to open question 21. Note: another branch (`claude/backup-before-migrations-9bb4a3`) also uses D61, so the numbers from D61 on may be renumbered when the branches are merged.
+Status: Active.
+
 **D68. 2026-12-11. On a letter, a refund counts in the tax year of the payment it takes back.**
 Why: D28 says a refund reduces the original payment's contribution, and C4 sends a refund of a year whose letter was sent to "Needs your decision", so a refund in January of a December payment changes the December year's letter while it is not sent. The "effect on the letter" on the Categorize screen still counts a refund in its own year. The two differ only for such a January refund. A refund of a payment that has both a value and a contribution is taken off that payment before the version is chosen (E15). Example E13.
 Status: Active.

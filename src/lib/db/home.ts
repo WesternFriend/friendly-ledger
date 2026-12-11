@@ -86,7 +86,8 @@ async function loadAttention(sql: Sql): Promise<Attention> {
 		    WHERE possible_match_donor_id IS NOT NULL AND merged_into_id IS NULL
 		   ) AS possibleMatches,
 		   (SELECT COUNT(*) FROM check_batches
-		    WHERE status = 'saved' AND expected_total_cents <>
+		    -- A deposit without a bank statement amount is not compared (D63).
+		    WHERE status = 'saved' AND expected_total_cents IS NOT NULL AND expected_total_cents <>
 		      (SELECT COALESCE(SUM(gross_cents), 0) FROM payments
 		       WHERE check_batch_id = check_batches.id)
 		   ) AS batchesOff`
