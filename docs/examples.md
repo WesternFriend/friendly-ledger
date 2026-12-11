@@ -426,6 +426,55 @@ The fee appears on the first line only. Split lines start with `:: split :: `.
 
 Checks never appear in the PayPal export. They stay on the bank side of the editor's workbook.
 
+### G3. Category text for each account
+
+The coded-sheet mapping holds "400 - subscription" (400), "420 - donation" (420), "465 - books, back list" (465) and "420.2 · Contributions- Quaker Meetings" (420.2).
+A PayPal payment on 11/20/2026 from Robin Example, $500.00, fee -$11.99, coded 420.31 / magazine.
+
+Expected export row:
+
+| date       | from / (TO)   | category                             | class    | amount | PayPal fee |
+| ---------- | ------------- | ------------------------------------ | -------- | ------ | ---------- |
+| 11/20/2026 | Robin Example | 420.31 · Special Giving- Major Gifts | magazine | 500.00 | -11.99     |
+
+Why: 420.31 has no category text, so the sheet shows its code and its name (decision D65). When two texts map to one account, the first in alphabetical order is used.
+
+### G4. Order of the rows, and payments left out
+
+November holds, as PayPal payments: Casey Example on 11/3/2026 at 9:00, $15.00, fee -$0.79, 420 / web, confirmed; Ash Example on 11/2/2026 at 14:00, $21.00, fee -$0.91, 465 / books, confirmed; Ash Example on 11/2/2026 at 8:00, $40.00, fee -$1.46, marked as not income; and a check of $100.00 in a November deposit.
+
+Expected export rows, in date and time order:
+
+| date      | from / (TO)   | category               | class | amount | PayPal fee |
+| --------- | ------------- | ---------------------- | ----- | ------ | ---------- |
+| 11/2/2026 | Ash Example   | 465 - books, back list | books | 21.00  | -0.91      |
+| 11/3/2026 | Casey Example | 420 - donation         | web   | 15.00  | -0.79      |
+
+The payment marked as not income has no split lines and is not in the sheet. The screen says "1 payment marked as not income is not in the sheet." The check is not in the sheet (G2).
+November totals: 420 · Contributions- Individuals $15.00, 465 · Sales - Backlist $21.00, PayPal fees -$1.70.
+
+### G5. A refund
+
+A refund on 11/25/2026 of Casey Example's $15.00 payment, gross -$15.00, fee $0.00, confirmed with the line 420 / web -$15.00.
+
+Expected export row:
+
+| date       | from / (TO)   | category       | class | amount | PayPal fee |
+| ---------- | ------------- | -------------- | ----- | ------ | ---------- |
+| 11/25/2026 | Casey Example | 420 - donation | web   | -15.00 | 0.00       |
+
+(How the editor writes a refund in her sheet is not known yet: decision D65.)
+
+### G6. A month with payments to do cannot be closed
+
+November has 12 payments that are suggested or need a decision.
+Expected: closing is refused with "12 payments still need to be categorized." Nothing changes. With 1 payment: "1 payment still needs to be categorized."
+
+### G7. Close and reopen
+
+All of November's payments are confirmed. Closing marks November as closed. Categorize, Record checks and Import then refuse changes to November. Reopening marks it as open again, and the payments can be changed.
+A month with no payments cannot be closed: "November 2026 has no payments yet."
+
 ---
 
 ## H. First-time setup import

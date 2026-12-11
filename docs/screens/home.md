@@ -1,6 +1,6 @@
 # Screen: Home
 
-Status: built for the demo on 11 December 2026. On 3 December 2026 the product owner clicked through it and asked for less on the screen: the content was right, but it repeated itself and gave empty months most of the space. The layout below is the result.
+Status: built for the demo on 11 December 2026. Closing and reopening a month were added for issue #20 the same day. On 3 December 2026 the product owner clicked through it and asked for less on the screen: the content was right, but it repeated itself and gave empty months most of the space. The layout below is the result.
 
 Sources: the design canvas (layout), `SPEC.md` section 7 and `glossary.md`. Where the canvas and the spec disagree, the spec wins. The differences are listed at the end.
 
@@ -36,7 +36,7 @@ One row of twelve chips. A chip shows a mark for the state and the short name of
 
 A payment is done when it is confirmed or marked as not income. The mark has a different shape for each state, so the state does not depend on color. A screen reader hears the full name and the state: "October, to do, 12 to categorize".
 
-The month chosen at the start is the earliest open month that still needs its import or its categorizing. Closing a month is not built yet, so a month that is categorized does not hold Home back. When no month needs work, it is the month after the last month that holds anything.
+The month chosen at the start is the earliest open month that holds payments. A month that is categorized but not closed still holds Home there, because closing is its next step. When every month with payments is closed, it is the month after the last month that holds anything.
 
 ## The month panel
 
@@ -61,7 +61,9 @@ The checklist shows progress and holds no links, so nothing competes with the bu
 
 A screen reader hears "Done:", "Next:" or "Later:" before each step.
 
-The next step button sits under the checklist and is for the chosen month: "Next step: categorize 12 October payments". It offers the first step of the checklist that is not done, and never the closing. When no month holds anything, the panel says "No payments yet" and the button says "Next step: import a PayPal file".
+The next step button sits under the checklist and is for the chosen month: "Next step: categorize 12 October payments". It offers the first step that is not done, in this order: the import, the categorizing, then the closing: "Next step: close and export October", which opens the Close month screen (`close-month.md`) for that month. The button does not offer recording checks, because a month can have no checks. The checklist still shows that step, and the Close month screen reminds the editor when the month has no deposit. When no month holds anything, the panel says "No payments yet" and the button says "Next step: import a PayPal file".
+
+A closed month has no next step button. Under its checklist: "This month is closed and sent to the bookkeeper. Reopen it to change a payment." Then the button "Reopen October", which opens the month again at once with the message "October is open again." The other screens say "Reopen it from Home", so this button must stay.
 
 ## Needs your attention
 
@@ -81,6 +83,6 @@ Empty state, in one line: "Nothing needs your attention."
 
 Compared with the artboard `Main` on 3 December 2026: in step.
 
-- Designed, not built: a closed month with the line "This month is closed and sent to the bookkeeper. Reopen it to change a payment."
+- The artboard has the closed line, not the button "Reopen October", nor the next step "close and export".
 - The artboard shows one row under "Needs your attention" as a sample. The three kinds of rows and the empty state above stand.
 - Not on the artboard: the panel "No payments yet", the loading state and the message when the database cannot be read.
