@@ -51,6 +51,17 @@
 	let saved = $state('');
 	let deleteDialog = $state<HTMLDialogElement>();
 	let nextKey = 0;
+	/** Date fields left half typed (the value stays empty until the date is whole). */
+	let halfTyped = $state<Record<string, boolean>>({});
+
+	/** True for a date field with nothing typed: it then hides the gray date WebKit draws. */
+	function looksEmpty(field: string, value: string): boolean {
+		return value === '' && halfTyped[field] !== true;
+	}
+
+	function noteHalfTyped(field: string, input: HTMLInputElement) {
+		halfTyped[field] = input.validity.badInput;
+	}
 
 	function describe(problem: unknown): string {
 		return problem instanceof Error ? problem.message : 'Close the app and open it again.';
@@ -269,7 +280,10 @@
 				<input
 					id="deposit-date"
 					type="date"
-					class={{ empty: draft.depositDate === '' }}
+					class={{ empty: looksEmpty('deposit', draft.depositDate) }}
+					onblur={(event) => {
+						noteHalfTyped('deposit', event.currentTarget);
+					}}
 					bind:value={draft.depositDate}
 				/>
 			</label>
@@ -330,7 +344,10 @@
 							<input
 								id={`check-date-${row.key}`}
 								type="date"
-								class={['date', { empty: row.date === '' }]}
+								class={['date', { empty: looksEmpty(`row-${row.key}`, row.date) }]}
+								onblur={(event) => {
+									noteHalfTyped(`row-${row.key}`, event.currentTarget);
+								}}
 								aria-label={`Check ${position}: date on the check`}
 								bind:value={row.date}
 							/>
@@ -624,8 +641,14 @@
 
 	/* An empty date field in the app's WebKit shows today's date in gray, which reads as a
 	   date already entered. Hide it until the field has focus, so an empty field looks empty. */
-	input.empty:not(:focus)::-webkit-datetime-edit {
+	input.empty:not(:focus),
+	input.empty:not(:focus)::-webkit-datetime-edit,
+	input.empty:not(:focus)::-webkit-datetime-edit-month-field,
+	input.empty:not(:focus)::-webkit-datetime-edit-day-field,
+	input.empty:not(:focus)::-webkit-datetime-edit-year-field,
+	input.empty:not(:focus)::-webkit-datetime-edit-text {
 		color: transparent;
+		-webkit-text-fill-color: transparent;
 	}
 
 	input[aria-invalid='true'] {

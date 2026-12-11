@@ -43,7 +43,7 @@ The band is a row of its own under the two fields. It shows "Checks entered" and
 One row for each check. The columns: "Date on the check", "Check no.", "Name on the check", "Amount" and "What it was for".
 
 - **Date on the check:** a date field with month, day and year, like "Deposit date". It can be typed or chosen from the calendar. The app does not work out the year (decision D61).
-- An empty date field looks empty. (The Mac shows today's date in gray in an empty date field, which looked like a date already entered and kept Save disabled with no reason given.)
+- An empty date field looks empty. A date that is only partly typed stays visible. (The Mac shows today's date in gray in an empty date field, which looked like a date already entered and kept Save disabled with no reason given.)
 - **Name on the check:** the field offers the names of the donors the app knows. Capitals do not count. A label beside the name says who the check goes to:
   - "Existing donor": one donor has the name.
   - "Organization": that donor is stored as an organization.
