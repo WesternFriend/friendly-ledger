@@ -11,7 +11,7 @@ It does two jobs:
 1. **Monthly income coding.** The editor imports the month's PayPal report, records checks from the bank statement, and assigns each payment to chart-of-accounts codes (with splits). The app exports the coded PayPal sheet in the format her bookkeeper already uses. This replaces work she does by hand in a spreadsheet today.
 2. **Year-end donation acknowledgment letters.** Because every payment is already coded, the app can produce a correct thank-you letter for each donor in January, including the IRS-required wording.
 
-The app is generic in code. Everything specific to Western Friend (names, accounts, prices, letter text) lives in configuration and seed data, so other small organizations could use it later.
+The app is built for Western Friend only (decision D70). Settings hold the values that change, such as prices, accounts and the signer. They are not there to make the app reusable by other organizations.
 
 The code is open source. The repository moves to the Western Friend GitHub organization before the first release. **No personal or financial data may ever be committed**: test fixtures use fake data only.
 
@@ -84,7 +84,7 @@ Subscriptions are PayPal plans that renew yearly. Value = the part that is not a
 - **No physical items or gifts** come with any subscription or donation (confirmed). The only goods or services are the subscriptions themselves.
 - International prices are higher because of postage, not a contribution.
 - Some prices collide (39, 20). That is harmless: the colliding products have the same value and no contribution.
-- **Recurring donations are also PayPal plans** (for example a $15 monthly plan). They start as 100% contribution (account 420). The Price list can give one a value, and it then works like Patron (decision D52). The plan catalog must therefore have a `kind`: `subscription` or `recurring_donation`.
+- **Recurring donations are also PayPal plans** (for example a $15 monthly plan). They start as 100% contribution (account 420). The plan catalog must therefore have a `kind`: `subscription` or `recurring_donation`.
 - There is also a one-time product, "One year of magazine" (prices to be confirmed).
 - Prices are versioned by year. A price list row has `valid_from` / `valid_to`.
 
@@ -98,7 +98,6 @@ Subscriptions are PayPal plans that renew yearly. Value = the part that is not a
 
 - 100% to account 400. No letter.
 - The group subscription feature was shelved until next year. For v1, store this table as reference data only. The editor codes group orders by hand (account 400).
-- Later: suggest a match when a check amount is an exact multiple of a tier rate, with the count inside that tier (for example $296 = 8 x $37 print).
 - **Out of scope for v1:** one order with mixed formats; a meeting contribution added on top of a group order. The editor enters these by hand with split lines. Do not auto-suggest them.
 - Group orders are sometimes paid through the PayPal donate button with a note. The statement has no note column, so the editor reads the note through "Open in PayPal".
 
@@ -171,8 +170,8 @@ Parsing rules:
 - **Donors are created at import** (see 5.5).
 - **Other currencies.** A payment in another currency goes to "Needs your decision" with the reason "Payments in other currencies are not supported yet." It has no lines, and Confirm stays disabled. A refund in another currency goes to "Needs your decision" too (example C5).
 - **Closed months.** Rows dated in a closed month are not imported, so an import cannot change a month already sent to the bookkeeper. The preview says "3 payments are in October, which is closed. Reopen October to import them."
-- **Not a PayPal statement.** When fewer than half of the required columns are found, the app says "This file doesn't look like a PayPal statement." and does not offer the column mapping.
-- Validate headers on import. If a required column is missing, show a mapping step. Otherwise there is no mapping UI.
+- **Not a PayPal statement.** When fewer than half of the required columns are found, the app says "This file doesn't look like a PayPal statement.".
+- Validate headers on import. If a required column is missing, the import stops and names the missing columns. There is no column mapping (decision D70).
 
 ### 4.2 The editor's coded PayPal sheet (her current spreadsheet format)
 
@@ -227,7 +226,6 @@ Thanks again for your steady support of Western Friend. I am glad to join you in
 
 In gratitude,
 
-{signature_image}
 
 Caitlin Churchill
 Editor / Executive Director
@@ -242,7 +240,7 @@ There must be **two versions**:
 
 The words for what the donor received ("a one-year Patron print subscription to Western Friend") come from the plan's `letter_description`, so the template names no plan.
 
-The required sentences are locked in the template editor. Everything else (heading, closing paragraph, signer) is editable in Settings. A letter uses the current values only until it is marked as sent. A sent letter keeps its snapshot, so a later change of signer, name, EIN or wording never rewrites a letter that was mailed. Optional setting: list each payment under the total (off by default).
+The letter wording is fixed in the app. There is no wording editor and no signature image in v1 (decision D70). The organization details and the signer are editable in Settings. A letter uses the current values only until it is marked as sent. A sent letter keeps its snapshot, so a later change of signer, name, EIN or wording never rewrites a letter that was mailed.
 
 ## 5. Matching and suggestion logic
 
@@ -292,7 +290,7 @@ The rules are in `src/lib/domain/suggestions.ts`. Each result has a code (for ex
 
 - Entered in a deposit batch with the deposit total from the bank statement. The app shows matched or how much it is off.
 - The screen is specified in `docs/screens/checks.md`. A check belongs to the month of its deposit (decision D41). A check that needs a split is finished on the Categorize screen (decision D44).
-- Each check stores the date written on it, and the batch stores the deposit date. The tax year comes from the **date on the check**, and the editor can override it. (Default until confirmed with the editor and the accountant: open question 12.)
+- Each check stores the date written on it, and the batch stores the deposit date. The tax year comes from the **date on the check**. (Default until confirmed with the editor and the accountant: open question 12.)
 
 ### 5.4 First-time setup import
 
@@ -351,7 +349,7 @@ See the design canvas for layouts. Each screen below exists there.
 5. **Close month and export:** totals by account, export preview in the coded-sheet format, export .xlsx, close/reopen month.
 6. **Year-end letters:** who gets a letter, pre-flight checklist (uncoded payments, possible duplicate donors, price list confirmed; missing addresses are information only, not a blocker), letter list with status, export PDFs for print, export recipient list (CSV), mark as sent (locks the letter).
 7. **Letter preview:** both versions, highlight of filled-in fields.
-8. **Settings:** organization (legal name, publication name, EIN, return address, time zone), letters (signer, signature image, templates, who gets a letter), chart of accounts with letter roles, plans and prices (link to price list), PayPal subscription links, PayPal report format, backups, export/import settings file.
+8. **Settings:** organization (legal name, publication name, EIN, return address, time zone), letters (signer, who gets a letter), chart of accounts with letter roles, plans and prices (link to price list), PayPal subscription links, PayPal report format, backups.
 9. **Price list:** per year, editable value per product, computed contribution, group rate table.
 10. **First-time setup import** (5.4). Not in v1 (decision D71).
 11. Not designed yet: Donors list, donor detail, donor merge. Keep them simple: list with flags (missing address, possible duplicate), detail with payments and letters, side-by-side merge with undo.
@@ -366,6 +364,7 @@ See the design canvas for layouts. Each screen below exists there.
 - Group-rate matching (shelved until next year; see 3.4).
 - Importing addresses from the separate address database (see 4.4). Addresses are optional and typed by hand in v1.
 - Multiple users or sync between computers.
+- Never asked for, so not built (decision D70): correction letters for a letter already sent, a letter wording editor, a signature image, a list of payments under the letter total, a settings file export and import, a column mapping step on import, a tax-year override on checks, and group-rate matching.
 
 ## 9. Technical decisions
 
@@ -388,6 +387,8 @@ Seed on first run (and keep editable): the chart of accounts in 3.5, the price l
 
 ## 11. Open questions (do not guess; leave configurable)
 
+An "Until answered" line is a placeholder, not a decision. Do not build more on it until the editor answers.
+
 1. Confirm with the editor: every donor with any contribution gets a letter (no minimum). The question to ask: "Does every donor get a letter, even for a single $20 donation?" (see 3.2)
 2. Exact letterhead content (the editor will send heading and address details).
 3. How does the editor address envelopes today: from her address database (labels or mail merge), or with window envelopes? If window envelopes, the address on the letter becomes important and the address import may move up (see 4.4).
@@ -399,7 +400,7 @@ Seed on first run (and keep editable): the chart of accounts in 3.5, the price l
 9. Structure of the bank workbook's check rows (one row per check, or deposit totals only).
 10. Accountant review of the version 2 letter, with the wording as it is now (decision D21). Descriptions to confirm: "a one-year Patron print subscription", "a one-year Patron PDF subscription", "a one-year Patron print and PDF subscription".
 11. **How do 2026's checks get into the app before the January letters?** This is the biggest schedule risk. Options: (a) import the check rows from her workbook (needs a fake-data sample of that sheet); (b) type January to November checks by hand, if there are few; (c) this year the app writes letters for PayPal donors only, and check donors are handled the old way. Until answered: build the PayPal steps as planned, and do not start (a) without a sample.
-12. Which date sets a check's tax year? Built as: the date on the check, with an override (5.3). Confirm with the editor and the accountant.
+12. Which date sets a check's tax year? Built as: the date on the check (5.3). Confirm with the editor and the accountant.
 13. Which Description values appear in a year of her statements? (A list of the values only, no other data.) Until answered: the seeded list in 4.1, marked unconfirmed.
 14. Does she open the PayPal file in Excel before saving it? If so, ask her to keep the original download for the app.
 15. What does she do today when a payment from an earlier year is refunded after its letter was sent? Until answered: "Needs your decision" (4.1).
