@@ -116,6 +116,7 @@ table.list .amount {
 }
 
 input[type='text'],
+input[type='date'],
 select {
 	padding: 6px 8px;
 	font: inherit;
