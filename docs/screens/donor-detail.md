@@ -4,9 +4,11 @@ Status: built on 11 December 2026 for issue #23.
 
 Sources: `SPEC.md` sections 4.4, 5.5, 6 and 7 (screen 11), decisions D17, D28 and D72, and `glossary.md`.
 
-Route: `/donors/2026/12`, the tax year and the donor's ID, as for the letter preview. The year is the one chosen on the Donors screen. Opened from the Donors screen (`donors.md`). The sidebar keeps "Donors" selected.
+Route: `/donors/2026/12`, the tax year and the donor's ID, as for the letter preview. The year is the one the Donors screen shows. Opened from the Donors screen (`donors.md`). The sidebar keeps "Donors" selected.
 
 Design: none yet. `SPEC.md` 7 lists the screen as "Not designed yet". There is no artboard.
+
+Where it stands: Built (#23). No artboard yet.
 
 ## Purpose
 

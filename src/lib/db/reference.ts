@@ -1,6 +1,6 @@
 // What the Settings and Price list screens show and save. The values start as the seed data
 // (docs/SPEC.md section 10). After a change of a price, an account or a keyword, the app
-// suggests again for the payments that are not confirmed (docs/decisions.md, D50).
+// suggests again for the payments that are not confirmed (docs/decisions/D50.md).
 
 import { toCents } from '#lib/domain/money.ts';
 import {
@@ -344,7 +344,7 @@ export interface AccountChange {
 
 /**
  * Changes the name and the default class of an account. Never its code, and never its letter
- * role: a new role would change every letter of the year (docs/decisions.md, D51).
+ * role: a new role would change every letter of the year (docs/decisions/D51.md).
  */
 export async function saveAccount(sql: Sql, code: string, change: AccountChange): Promise<void> {
 	const name = change.name.trim();

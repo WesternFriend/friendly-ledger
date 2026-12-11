@@ -8,6 +8,8 @@ Route: `/letters`. Sidebar label: "Year-end letters".
 
 Design: artboard `Letters` ("Year-end letters: pre-flight and list"). Compared on 11 December 2026: the artboard is behind. See "Differences from the canvas".
 
+Where it stands: Built (#25). Artboard behind: see the spec page. PDFs and sending come with #26.
+
 ## Purpose
 
 The editor sees who gets a letter for the tax year, checks that the year is ready, and opens each letter to read it.

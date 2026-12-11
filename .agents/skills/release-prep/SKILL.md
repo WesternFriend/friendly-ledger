@@ -5,7 +5,7 @@ description: Use when preparing a release or a test build of Friendly Ledger - c
 
 # Prepare a release
 
-The full checklist is in `docs/release.md`, and the decisions behind it are D19, D56, D57, D58 and D59 in `docs/decisions.md`. This skill covers what an agent prepares: a pull request that sets the version, with release notes ready to paste. It ends when that pull request is open.
+The full checklist is in `docs/release.md`, and the decisions behind it are D19, D56, D57, D58 and D59 in `docs/decisions/`. This skill covers what an agent prepares: a pull request that sets the version, with release notes ready to paste. It ends when that pull request is open.
 
 ## What only the maintainer does
 

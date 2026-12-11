@@ -8,6 +8,8 @@ Route: `/donors`. Sidebar label: "Donors".
 
 Design: none yet. `SPEC.md` 7 lists the screen as "Not designed yet". There is no artboard.
 
+Where it stands: Built (#23). No artboard yet.
+
 ## Purpose
 
 The editor finds a donor and sees which donors need a look: those with no address and those marked "Possible match". A click opens the donor for the year shown (`donor-detail.md`).
@@ -16,13 +18,15 @@ The editor finds a donor and sees which donors need a look: those with no addres
 
 From top to bottom:
 
-1. Title "Donors", with the year menu beside it when more than one tax year holds payments.
+1. Title "Donors".
 2. A search field, labeled "Search by name or email".
 3. The donor list.
 
 ## Tax year
 
-The same rule as the Year-end letters screen (`letters.md`, "Tax year"): last year at the start, or else the latest year that holds payments. The menu lists every tax year that holds payments, newest first. The year only changes the contribution totals. Every donor is listed in every year.
+The totals are for the year the Year-end letters screen starts on (`letters.md`, "Tax year"): last year, or else the latest year that holds payments. There is no year menu. Every donor is listed, whatever the year.
+
+Decided on the human's behalf on 11 December 2026, for review: no year menu, because the issue asks only for "the year's contribution total" and the editor uses this list for the letters year. A menu can be added if real use needs one.
 
 ## Donor list
 
@@ -37,7 +41,7 @@ One row per donor, sorted by name. Donors that were merged into another donor ar
 The flags:
 
 - **No address:** the first address line is empty. The same rule as "Donors with no address" on the Year-end letters screen. A missing address is information only: it never blocks a letter (D17).
-- **Possible match:** the import found another donor with the same name and another email (`SPEC.md` 5.5), and the editor has not answered yet. Both donors of the pair show the flag. The editor answers on Categorize payments, with "Same person" or "New donor".
+- **Possible match:** the import found another donor with the same name and another email (`SPEC.md` 5.5), and the editor has not answered yet. Only the donor the import marked shows the flag, not the donor it may match. This is the same rule as Home and Year-end letters, so the counts agree (decided on the human's behalf on 11 December 2026, for review). The editor answers on Categorize payments, with "Same person" or "New donor".
 
 ## Search
 

@@ -8,6 +8,8 @@ Route: `/letters/2026/12`, the tax year and the donor's ID. Opened from the lett
 
 Design: artboard `LetterPreview` ("Letter preview: contribution only vs. Patron"). Compared on 11 December 2026: the artboard is behind. See "Differences from the canvas".
 
+Where it stands: Built (#25). Artboard behind: see the spec page. PDFs and sending come with #26.
+
 ## Purpose
 
 The editor reads one donor's letter exactly as it will be printed, and sees which parts the app filled in.
