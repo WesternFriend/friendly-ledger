@@ -10,7 +10,8 @@ import {
 	SPLIT,
 	type CheckAccount,
 	type CheckEntry,
-	type CheckUse
+	type CheckUse,
+	type SavedCheck
 } from '#lib/domain/checks.ts';
 import { formatDate } from '#lib/domain/import-plan.ts';
 import { nameOfMonth } from '#lib/domain/home.ts';
@@ -156,6 +157,24 @@ export async function loadCheckChoices(sql: Sql): Promise<CheckChoices> {
 		accounts
 	);
 	return { accounts, uses, donors };
+}
+
+/**
+ * Every saved check with a number and a donor, for the note about a check entered twice
+ * (examples D7). A check of a donor merged into another counts for the donor it was merged into.
+ */
+export function loadSavedChecks(sql: Sql): Promise<SavedCheck[]> {
+	return sql.select<SavedCheck>(
+		`SELECT payments.id AS paymentId, payments.check_batch_id AS batchId,
+		        check_batches.deposit_date AS depositDate,
+		        COALESCE(donors.merged_into_id, payments.donor_id) AS donorId,
+		        TRIM(payments.check_number) AS checkNumber
+		 FROM payments
+		 JOIN check_batches ON check_batches.id = payments.check_batch_id
+		 JOIN donors ON donors.id = payments.donor_id
+		 WHERE payments.source = 'check' AND TRIM(COALESCE(payments.check_number, '')) <> ''
+		 ORDER BY check_batches.deposit_date, payments.id`
+	);
 }
 
 async function nextId(sql: Sql, table: 'check_batches' | 'donors' | 'payments'): Promise<number> {

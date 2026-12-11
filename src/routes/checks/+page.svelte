@@ -5,6 +5,7 @@
 		listBatches,
 		loadBatch,
 		loadCheckChoices,
+		loadSavedChecks,
 		saveBatch,
 		type BatchSummary,
 		type CheckChoices,
@@ -18,11 +19,15 @@
 		opensAsOther,
 		parseCheckAmount,
 		readCheckRow,
+		repeatLine,
+		repeatNotes,
+		rowDonorId,
 		saveBlocker,
 		SPLIT,
 		whoQuestion,
 		type CheckDraft,
-		type CheckEntry
+		type CheckEntry,
+		type SavedCheck
 	} from '#lib/domain/checks.ts';
 	import { formatDate } from '#lib/domain/import-plan.ts';
 	import { formatCents } from '#lib/domain/money.ts';
@@ -44,6 +49,8 @@
 
 	let batches = $state.raw<BatchSummary[]>([]);
 	let choices = $state.raw<CheckChoices | null>(null);
+	/** The saved checks with a number, for the note about a check entered twice. */
+	let savedChecks = $state.raw<SavedCheck[]>([]);
 	let draft = $state<Draft | null>(null);
 	let loaded = $state(false);
 	let busy = $state(false);
@@ -78,7 +85,11 @@
 	}
 
 	async function refresh() {
-		[batches, choices] = await Promise.all([listBatches(appSql), loadCheckChoices(appSql)]);
+		[batches, choices, savedChecks] = await Promise.all([
+			listBatches(appSql),
+			loadCheckChoices(appSql),
+			loadSavedChecks(appSql)
+		]);
 	}
 
 	onMount(async () => {
@@ -215,6 +226,28 @@
 
 	const read = $derived(
 		draft ? draft.rows.map((row) => readCheckRow(row, sameName(row.donor).length)) : []
+	);
+	/** The note under each row about a check that may be entered twice (examples D7). */
+	const repeats = $derived(
+		draft
+			? repeatNotes(
+					draft.rows.map((row) => {
+						const namesakes = sameName(row.donor);
+						const donorId = rowDonorId(
+							row.donorChoice,
+							namesakes.map((donor) => donor.id)
+						);
+						const stored = namesakes.find((donor) => donor.id === donorId);
+						return { number: row.number, donor: stored?.name ?? row.donor, donorId };
+					}),
+					savedChecks,
+					draft.id
+				)
+			: []
+	);
+	/** The line beside Save while a check may be entered twice. */
+	const repeatWarning = $derived(
+		repeatLine(repeats.flatMap((note, index) => (note === null ? [] : [index + 1])))
 	);
 	const entries = $derived(read.flatMap((row) => (row.kind === 'ok' ? [row.entry] : [])));
 	const expectedCents = $derived(draft ? parseCheckAmount(draft.expected) : null);
@@ -495,6 +528,11 @@
 							</td>
 						</tr>
 					{/if}
+					{#if repeats[index]}
+						<tr class="row-note">
+							<td colspan="6">⚠ Check {position}: {repeats[index]}</td>
+						</tr>
+					{/if}
 					{#if state?.kind === 'error' && state.who === undefined}
 						<tr class="row-error">
 							<td colspan="6">⚠ Check {position}: {state.message}</td>
@@ -514,11 +552,11 @@
 	<div class="actions">
 		<button
 			type="button"
-			class={['button', { secondary: balance.matches !== true }]}
+			class={['button', { secondary: balance.matches !== true || repeatWarning !== null }]}
 			disabled={!canSave}
 			onclick={save}
 		>
-			{balance.matches === false ? 'Save anyway' : 'Save checks'}
+			{balance.matches === false || repeatWarning !== null ? 'Save anyway' : 'Save checks'}
 		</button>
 		<button type="button" class="button secondary" disabled={busy} onclick={() => (draft = null)}>
 			Cancel
@@ -536,6 +574,8 @@
 		<span class="muted">
 			{#if blocker !== null}
 				{blocker}
+			{:else if repeatWarning !== null}
+				{repeatWarning}
 			{:else}
 				Checks with one choice are confirmed when saved. "Split…" checks go to Categorize.
 			{/if}
@@ -881,6 +921,12 @@
 		padding-top: 0;
 		color: var(--warn-text);
 		background: var(--warn-bg);
+	}
+
+	/* A note, not a block: no background, so it does not read like a row message to fix. */
+	.row-note td {
+		padding-top: 0;
+		color: var(--warn-text);
 	}
 
 	.add {

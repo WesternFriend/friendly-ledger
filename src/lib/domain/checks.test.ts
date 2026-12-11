@@ -7,11 +7,16 @@ import {
 	parseCheckAmount,
 	parseCheckDate,
 	readCheckRow,
+	repeatLine,
+	repeatNotes,
+	rowDonorId,
 	saveBlocker,
 	SPLIT,
 	whoFirst,
 	whoQuestion,
-	type CheckDraft
+	type CheckDraft,
+	type RowIdentity,
+	type SavedCheck
 } from './checks.ts';
 
 describe('parseCheckDate (decision D61)', () => {
@@ -273,5 +278,96 @@ describe('checkUses (examples D6)', () => {
 	it('leaves out a choice whose account does not exist', () => {
 		const uses = checkUses({ contributionAccount: null, organizationAccount: '999' }, accounts);
 		expect(uses.map((use) => use.code)).toEqual(['400', '465']);
+	});
+});
+
+describe('a check that is already saved (examples D7)', () => {
+	const ALEX = 7;
+	const SAM = 8;
+	const MARCH: SavedCheck = {
+		paymentId: 40,
+		batchId: 3,
+		depositDate: '2026-03-03',
+		donorId: ALEX,
+		checkNumber: '1042'
+	};
+	const alex = (number: string): RowIdentity => ({ number, donor: 'Alex Sample', donorId: ALEX });
+	const SAME = 'If it is the same check, remove this row.';
+
+	it('D7: a row with the number and donor of a saved check gets a note', () => {
+		expect(repeatNotes([alex('1042')], [MARCH], null)).toEqual([
+			`Check no. 1042 from Alex Sample is already saved, in the deposit of Mar 3, 2026. ${SAME}`
+		]);
+	});
+
+	it('D7: the line beside Save names the check, or counts them', () => {
+		expect(repeatLine([1])).toBe(
+			'Check 1 may be entered twice. Look at the note under it before you save.'
+		);
+		expect(repeatLine([2, 4, 5])).toBe(
+			'3 checks may be entered twice. Look at the notes under them before you save.'
+		);
+		expect(repeatLine([])).toBeNull();
+	});
+
+	it('D7: outer spaces do not count, but every other character does', () => {
+		expect(repeatNotes([alex(' 1042 ')], [MARCH], null)[0]).not.toBeNull();
+		expect(repeatNotes([alex('01042'), alex('1043'), alex('')], [MARCH], null)).toEqual([
+			null,
+			null,
+			null
+		]);
+	});
+
+	it('D7: another donor, or a new donor with the same name, does not match', () => {
+		const rows: RowIdentity[] = [
+			{ number: '1042', donor: 'Sam Sample', donorId: SAM },
+			{ number: '1042', donor: 'Alex Sample', donorId: null }
+		];
+		expect(repeatNotes(rows, [MARCH], null)).toEqual([null, null]);
+	});
+
+	it('D7: two rows of one deposit for the same new donor: only the later row has a note', () => {
+		const robin = (number: string): RowIdentity => ({
+			number,
+			donor: 'Robin Sample',
+			donorId: null
+		});
+		expect(repeatNotes([alex('5'), robin('77'), alex('6'), robin(' 77')], [], null)).toEqual([
+			null,
+			null,
+			null,
+			`Check no. 77 from Robin Sample is already in this deposit, as check 2. ${SAME}`
+		]);
+	});
+
+	it('D7: rows of one deposit for the same stored donor match too', () => {
+		expect(repeatNotes([alex('9'), alex('9')], [], null)[1]).toBe(
+			`Check no. 9 from Alex Sample is already in this deposit, as check 1. ${SAME}`
+		);
+	});
+
+	it('D7: a reopened deposit is never compared with its own saved checks', () => {
+		// Check no. 1042 is saved in deposit 3, which is open. A second saved check of deposit 3
+		// had no. 500, but the editor changed that row to 501: no note for a new row 500 either.
+		const stale = { ...MARCH, paymentId: 41, checkNumber: '500' };
+		expect(repeatNotes([alex('1042'), alex('501'), alex('500')], [MARCH, stale], 3)).toEqual([
+			null,
+			null,
+			null
+		]);
+	});
+
+	it('D7: with several saved matches, the earliest deposit is named', () => {
+		const later = { ...MARCH, paymentId: 50, batchId: 5, depositDate: '2026-05-01' };
+		expect(repeatNotes([alex('1042')], [later, MARCH], null)[0]).toContain('Mar 3, 2026');
+	});
+
+	it('rowDonorId: the chosen donor, the one donor with the name, or null', () => {
+		expect(rowDonorId('', [ALEX])).toBe(ALEX);
+		expect(rowDonorId('', [])).toBeNull();
+		expect(rowDonorId('', [ALEX, SAM])).toBeNull();
+		expect(rowDonorId(String(SAM), [ALEX, SAM])).toBe(SAM);
+		expect(rowDonorId('new', [ALEX])).toBeNull();
 	});
 });

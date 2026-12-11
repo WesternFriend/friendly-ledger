@@ -2,6 +2,7 @@
 // Pure code: what the editor typed in, checks and messages out.
 
 import { BOOKS_ACCOUNT, SUBSCRIPTION_ACCOUNT } from './answers.ts';
+import { formatDate } from './import-plan.ts';
 import { formatCents, toCents } from './money.ts';
 
 function isRealDate(year: number, month: number, day: number): boolean {
@@ -261,4 +262,94 @@ export function balanceLabel(expectedCents: number, totalCents: number): string 
 	return difference > 0
 		? `${formatCents(difference)} short`
 		: `${formatCents(-difference)} more than the bank statement`;
+}
+
+/** A saved check with a number and a donor, for the note about a check entered twice. */
+export interface SavedCheck {
+	paymentId: number;
+	batchId: number;
+	/** The deposit date of its batch, YYYY-MM-DD. */
+	depositDate: string;
+	donorId: number;
+	checkNumber: string;
+}
+
+/** One row of the open deposit, with the donor it goes to. */
+export interface RowIdentity {
+	/** The number as typed. */
+	number: string;
+	/** The stored name of the donor, or the name as typed for a new donor. */
+	donor: string;
+	/** The donor the row goes to, or null for a new donor. */
+	donorId: number | null;
+}
+
+/**
+ * The donor a row goes to: the donor the editor chose, or the one donor with the name.
+ * null for a new donor, or while she still has to choose between namesakes.
+ */
+export function rowDonorId(donorChoice: string, namesakes: readonly number[]): number | null {
+	if (donorChoice === 'new') return null;
+	if (donorChoice !== '') return Number(donorChoice);
+	return namesakes.length === 1 ? (namesakes[0] ?? null) : null;
+}
+
+/**
+ * Who a row is, for comparing rows of one deposit: the donor, or for a new donor the name,
+ * because saving makes one new donor of each name. null when the row has no number or no name.
+ */
+function rowKey(row: RowIdentity): string | null {
+	const number = row.number.trim();
+	if (number === '' || row.donor.trim() === '') return null;
+	const who = row.donorId === null ? `new:${donorKey(row.donor)}` : `donor:${row.donorId}`;
+	return `${who}|${number}`;
+}
+
+/** The end of each note: what to do if it is the same check. */
+const SAME_CHECK = 'If it is the same check, remove this row.';
+
+/**
+ * The note under each row about a check that may be entered twice (examples D7), or null.
+ * A row matches a saved check with the same number and donor, in any deposit but the open
+ * one, or an earlier row of the open deposit. The open deposit's saved checks are left out:
+ * its rows on the screen stand for them, so a check is never compared with itself.
+ * openBatchId is null for a new deposit.
+ */
+export function repeatNotes(
+	rows: readonly RowIdentity[],
+	saved: readonly SavedCheck[],
+	openBatchId: number | null
+): (string | null)[] {
+	const earlier = new Map<string, number>();
+	return rows.map((row, index) => {
+		const key = rowKey(row);
+		if (key === null) return null;
+		const first = `Check no. ${row.number.trim()} from ${row.donor.trim()}`;
+		const before = earlier.get(key);
+		if (before !== undefined) {
+			return `${first} is already in this deposit, as check ${before + 1}. ${SAME_CHECK}`;
+		}
+		earlier.set(key, index);
+		if (row.donorId === null) return null;
+		const match = saved
+			.filter(
+				(check) =>
+					check.batchId !== openBatchId &&
+					check.donorId === row.donorId &&
+					check.checkNumber.trim() === row.number.trim()
+			)
+			.sort((a, b) => a.depositDate.localeCompare(b.depositDate))[0];
+		return match
+			? `${first} is already saved, in the deposit of ${formatDate(match.depositDate)}. ${SAME_CHECK}`
+			: null;
+	});
+}
+
+/** The line beside Save while one or more checks may be entered twice. */
+export function repeatLine(positions: readonly number[]): string | null {
+	if (positions.length === 0) return null;
+	if (positions.length === 1) {
+		return `Check ${positions[0]} may be entered twice. Look at the note under it before you save.`;
+	}
+	return `${positions.length} checks may be entered twice. Look at the notes under them before you save.`;
 }

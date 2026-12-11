@@ -259,3 +259,7 @@ Status: Active.
 **D61. 2026-12-11. The date on a check is a full date with a year, entered in a date field with a calendar. The app does not work out the year.**
 Why: at the check-in on 11 December the editor asked for a year on the check date and for a calendar. The date on the check sets the tax year (D41), so she should see the year she enters. The field is the same kind as "Deposit date". Replaces D42.
 Status: Active.
+
+**D62. 2026-12-11. The checks from January to November 2026 are typed into Record checks, one deposit at a time, with each deposit's real date. No importer and no new screen for now.**
+Why: keep it simple until real use shows what more is needed. Record checks already takes a deposit of any date, so the editor can start at once, and nothing new has to be built before the January letters. An importer would first need a fake-data sample of her bank workbook (open question 9). Typing months of checks makes double entry likely, so the screen warns about a check with the same number and donor as one already saved (example D7). This answers open question 11 with option (b). Look at it again after she has entered a few deposits by hand: if typing takes too long, the importer is the next step.
+Status: Active.

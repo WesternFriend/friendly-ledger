@@ -316,6 +316,20 @@ The menu "What it was for" starts at "Choose…". With the accounts as set up:
 
 Expected: the account of the choice is shown under the menu. The first two follow the accounts chosen in Settings. A check saved to 410 with "Other account…" opens again as "Other account…" with 410 chosen. A check with no choice cannot be saved: "Choose what the check was for."
 
+### D7. A check that is already saved
+
+A deposit of Mar 3, 2026 is saved. It holds check no. 1042 from Alex Sample, $50.00, and Alex Sample is the only donor with that name. The editor starts a new deposit of Apr 7, 2026.
+
+- She types check no. 1042 from "alex sample " (other capitals, a space at the end).
+  Expected: under the row, "⚠ Check 1: Check no. 1042 from Alex Sample is already saved, in the deposit of Mar 3, 2026. If it is the same check, remove this row." Save is enabled and says "Save anyway". Beside it: "Check 1 may be entered twice. Look at the note under it before you save."
+- She saves anyway. Expected: both checks are stored. The app never removes or changes a check itself.
+- Check no. " 1042 " (spaces around it) matches too. "01042", "1043" or no number does not.
+- The same check number from Sam Sample, or from Alex Sample marked "A new donor", does not match.
+- Two rows of the new deposit, check 2 and check 4, both no. 77 from Robin Sample, a new donor. Expected: only check 4 has a note: "Check no. 77 from Robin Sample is already in this deposit, as check 2. If it is the same check, remove this row." The two rows become one new donor when saved, so they count as the same donor.
+- She opens the deposit of Mar 3, 2026 again. Expected: no note under check no. 1042. A check is never compared with itself, and the rows of an open deposit are compared with each other as they are on the screen, not as they were saved.
+
+Why: typing January to November 2026 by hand makes double entry likely (decision D62). Two checks with one number from one donor are almost always a mistake, but the editor decides.
+
 ---
 
 ## E. Who gets a letter
