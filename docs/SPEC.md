@@ -176,7 +176,7 @@ Parsing rules:
 
 ### 4.2 The editor's coded PayPal sheet (her current spreadsheet format)
 
-This is what she sends the bookkeeper monthly today. The app must **export** this format (v1) and **import** it once for the first-time setup (v1).
+This is what she sends the bookkeeper monthly today. The app must **export** this format (v1). It does not import it: the earlier months are categorized in the app (decision D71).
 
 | date       | from / (TO)          | category               | class    | amount | PayPal fee |
 | ---------- | -------------------- | ---------------------- | -------- | ------ | ---------- |
@@ -296,6 +296,8 @@ The rules are in `src/lib/domain/suggestions.ts`. Each result has a code (for ex
 
 ### 5.4 First-time setup import
 
+**Not in v1 (decision D71).** The editor imports each earlier PayPal statement and categorizes it in the app. The rules below are kept in case the decision is looked at again.
+
 - Inputs: PayPal CSV for the year so far, and her coded PayPal sheet for the same period.
 - Match rows by same gross and same fee, dates within 5 days. Copy codes and splits onto matched PayPal payments.
 - Unmatched PayPal rows go to "Needs your decision". Unmatched sheet rows are listed for checking (often typos).
@@ -351,7 +353,7 @@ See the design canvas for layouts. Each screen below exists there.
 7. **Letter preview:** both versions, highlight of filled-in fields.
 8. **Settings:** organization (legal name, publication name, EIN, return address, time zone), letters (signer, signature image, templates, who gets a letter), chart of accounts with letter roles, plans and prices (link to price list), PayPal subscription links, PayPal report format, backups, export/import settings file.
 9. **Price list:** per year, editable value per product, computed contribution, group rate table.
-10. **First-time setup import** (5.4).
+10. **First-time setup import** (5.4). Not in v1 (decision D71).
 11. Not designed yet: Donors list, donor detail, donor merge. Keep them simple: list with flags (missing address, possible duplicate), detail with payments and letters, side-by-side merge with undo.
 
 ## 8. Out of scope for v1
@@ -406,6 +408,10 @@ Seed on first run (and keep editable): the chart of accounts in 3.5, the price l
 18. The editor's macOS version and chip.
 19. Do payments or refunds in another currency happen at all? The editor says everything is in US dollars. Until a real example is seen: they go to "Needs your decision" (4.1), and nothing more is built.
 20. Examples C1 (the refund's donor) and C5 were worded by the coding agent, not by the editor. They are unconfirmed.
+21. Answered 11 December 2026: "Deposit on bank statement" stays a field she types from the bank statement, so the app can compare it with the checks. The note came from taking it for a total the app works out. A "?" beside the field now explains it (`docs/screens/checks.md`).
+22. From the same check-in: payments out (negative amounts) are to be categorized too, with account codes the editor will send. They never appear on letters. Until the codes arrive and the design is agreed: unchanged (4.1, MVP boundary). Tracked in issue #14.
+23. From the same check-in: every categorized payment, money in and out, should be exportable as Excel or CSV. The planned export is the coded PayPal sheet (4.2, build step 6). Which columns, and is it one file for PayPal and checks? Tracked in issue #15.
+24. From the same check-in: on Categorize she wants to go back to payments she categorized or skipped, to compare or correct them. Built as "‹ Back" and "Forward ›" over the payments seen (`docs/screens/categorize.md`). To confirm with the editor.
 
 ### MVP boundary
 
@@ -425,7 +431,7 @@ The refund code that exists is tested and stays, but it is frozen: no further wo
 4. Categorize screen: suggestions (5.1), split editor, subscription linking.
 5. Checks entry.
 6. Close month and export to the coded-sheet format. Test against the sample sheet layout.
-7. First-time setup import and matching.
+7. ~~First-time setup import and matching.~~ Dropped (decision D71): the earlier months are imported and categorized one statement at a time.
 8. Donors list, detail (with the optional address), merge.
 9. Letters: rules, both template versions, PDF export, mark as sent, frozen snapshots.
 10. Packaging, signing, updater.

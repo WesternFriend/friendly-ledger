@@ -30,10 +30,8 @@
 		/** Why the payment cannot be changed, or null when it can. */
 		readOnly: string | null;
 		busy: boolean;
-		hasPrevious: boolean;
 		onconfirm: (lines: PaymentLine[], linkPlanId: number | null) => void;
 		onskip: () => void;
-		onprevious: () => void;
 		onnotincome: () => void;
 		onrestore: () => void;
 		ondonortype: (type: 'person' | 'organization') => void;
@@ -46,10 +44,8 @@
 		choices,
 		readOnly,
 		busy,
-		hasPrevious,
 		onconfirm,
 		onskip,
-		onprevious,
 		onnotincome,
 		onrestore,
 		ondonortype,
@@ -571,36 +567,28 @@
 			{isTodo ? 'Skip' : 'Next'}
 		</button>
 		<span class="muted small">⌘↩ confirms</span>
-		<div class="more">
-			<button
-				type="button"
-				class="button quiet"
-				aria-expanded={moreOpen}
-				aria-controls="more-actions"
-				onclick={() => {
-					moreOpen = !moreOpen;
-				}}
-			>
-				More ▾
-			</button>
-			{#if moreOpen}
-				<div id="more-actions" class="popover">
-					<button
-						type="button"
-						class="button quiet"
-						disabled={busy || !hasPrevious}
-						onclick={onprevious}
-					>
-						Previous
-					</button>
-					{#if readOnly === null && isTodo && payment.source !== 'check'}
+		{#if readOnly === null && isTodo && payment.source !== 'check'}
+			<div class="more">
+				<button
+					type="button"
+					class="button quiet"
+					aria-expanded={moreOpen}
+					aria-controls="more-actions"
+					onclick={() => {
+						moreOpen = !moreOpen;
+					}}
+				>
+					More ▾
+				</button>
+				{#if moreOpen}
+					<div id="more-actions" class="popover">
 						<button type="button" class="button quiet" disabled={busy} onclick={onnotincome}>
 							Not income
 						</button>
-					{/if}
-				</div>
-			{/if}
-		</div>
+					</div>
+				{/if}
+			</div>
+		{/if}
 	</footer>
 
 	<details bind:open={detailsOpen}>

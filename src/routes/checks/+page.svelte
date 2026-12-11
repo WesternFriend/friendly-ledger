@@ -18,8 +18,8 @@
 		opensAsOther,
 		parseCheckAmount,
 		readCheckRow,
+		saveBlocker,
 		SPLIT,
-		whoFirst,
 		whoQuestion,
 		type CheckDraft,
 		type CheckEntry
@@ -51,6 +51,27 @@
 	let saved = $state('');
 	let deleteDialog = $state<HTMLDialogElement>();
 	let nextKey = 0;
+	/** Escape hides the tip of the "?" until the pointer or the focus comes back. */
+	let tipHidden = $state(false);
+
+	// Escape hides the tip of the "?", wherever the focus is (WCAG 1.4.13).
+	function hideTipOnEscape(event: KeyboardEvent) {
+		if (event.key === 'Escape') tipHidden = true;
+	}
+
+	const EXPECTED_HELP =
+		'Type the deposit total from the bank statement. The app adds up the checks you enter and compares the two, so a missing check or a typing mistake shows before you save.';
+	/** Date fields left half typed (the value stays empty until the date is whole). */
+	let halfTyped = $state<Record<string, boolean>>({});
+
+	/** True for a date field with nothing typed: it then hides the gray date WebKit draws. */
+	function looksEmpty(field: string, value: string): boolean {
+		return value === '' && halfTyped[field] !== true;
+	}
+
+	function noteHalfTyped(field: string, input: HTMLInputElement) {
+		halfTyped[field] = input.validity.badInput;
+	}
 
 	function describe(problem: unknown): string {
 		return problem instanceof Error ? problem.message : 'Close the app and open it again.';
@@ -87,14 +108,12 @@
 	}
 
 	function toRow(entry: CheckEntry): Row {
-		const [, month = '', day = ''] = entry.dateLocal.split('-');
 		nextKey += 1;
 		return {
 			key: nextKey,
 			id: entry.id,
 			donorChoice: entry.donorChoice === null ? '' : String(entry.donorChoice),
-			// The full year is kept, so a date from the year before stays as it is.
-			date: `${Number(month)}/${Number(day)}/${entry.dateLocal.slice(0, 4)}`,
+			date: entry.dateLocal,
 			donor: entry.donorName,
 			number: entry.checkNumber ?? '',
 			amount: formatCents(entry.amountCents).replace('$', ''),
@@ -129,11 +148,13 @@
 	function startBatch() {
 		error = '';
 		saved = '';
+		halfTyped = {};
 		draft = { id: null, depositDate: '', expected: '', rows: [blankRow()] };
 		void tick().then(() => document.getElementById('deposit-date')?.focus());
 	}
 
 	async function openBatch(id: number) {
+		halfTyped = {};
 		error = '';
 		saved = '';
 		try {
@@ -195,11 +216,7 @@
 	}
 
 	const read = $derived(
-		draft
-			? draft.rows.map((row) =>
-					readCheckRow(row, draft?.depositDate ?? '', sameName(row.donor).length)
-				)
-			: []
+		draft ? draft.rows.map((row) => readCheckRow(row, sameName(row.donor).length)) : []
 	);
 	const entries = $derived(read.flatMap((row) => (row.kind === 'ok' ? [row.entry] : [])));
 	const expectedCents = $derived(draft ? parseCheckAmount(draft.expected) : null);
@@ -209,19 +226,11 @@
 			entries.map((entry) => entry.amountCents)
 		)
 	);
-	const hasError = $derived(read.some((row) => row.kind === 'error'));
-	/** The first check that waits for the choice between donors with one name. */
-	const openQuestion = $derived(
-		read.flatMap((row) => (row.kind === 'error' && row.who !== undefined ? [row.who] : []))[0]
+	/** Why Save is disabled, or null when the deposit can be saved. */
+	const blocker = $derived(
+		draft ? saveBlocker({ depositDate: draft.depositDate, expectedCents, rows: read }) : null
 	);
-	const canSave = $derived(
-		!busy &&
-			draft !== null &&
-			draft.depositDate !== '' &&
-			expectedCents !== null &&
-			entries.length > 0 &&
-			!hasError
-	);
+	const canSave = $derived(!busy && draft !== null && blocker === null);
 
 	async function save() {
 		if (!draft || expectedCents === null || !canSave) return;
@@ -264,6 +273,8 @@
 	}
 </script>
 
+<svelte:window onkeydown={hideTipOnEscape} />
+
 {#if draft}
 	<header class="top">
 		<div>
@@ -280,19 +291,46 @@
 		<div class="deposit">
 			<label>
 				Deposit date
-				<input id="deposit-date" type="date" bind:value={draft.depositDate} />
-			</label>
-			<label>
-				Deposit on bank statement
 				<input
+					id="deposit-date"
+					type="date"
+					class={{ empty: looksEmpty('deposit', draft.depositDate) }}
+					onblur={(event) => {
+						noteHalfTyped('deposit', event.currentTarget);
+					}}
+					bind:value={draft.depositDate}
+				/>
+			</label>
+			<div class="field">
+				<span class="field-label">
+					<label for="deposit-expected">Deposit on bank statement</label>
+					<span
+						class={['help', { hidden: tipHidden }]}
+						role="presentation"
+						onpointerenter={() => (tipHidden = false)}
+					>
+						<button
+							type="button"
+							aria-label="About Deposit on bank statement"
+							aria-describedby="expected-help"
+							onfocus={() => (tipHidden = false)}
+						>
+							?
+						</button>
+						<span id="expected-help" role="tooltip">{EXPECTED_HELP}</span>
+					</span>
+				</span>
+				<input
+					id="deposit-expected"
 					type="text"
 					class="money"
 					inputmode="decimal"
 					placeholder="0.00"
+					aria-describedby="expected-help"
 					bind:value={draft.expected}
 					aria-invalid={draft.expected.trim() !== '' && expectedCents === null}
 				/>
-			</label>
+			</div>
 		</div>
 	</header>
 
@@ -319,8 +357,8 @@
 			<thead>
 				<tr>
 					<th scope="col">Date on the check</th>
-					<th scope="col">Name on the check</th>
 					<th scope="col">Check no.</th>
+					<th scope="col">Name on the check</th>
 					<th scope="col" class="amount">Amount</th>
 					<th scope="col">What it was for</th>
 					<th scope="col"><span class="visually-hidden">Remove</span></th>
@@ -338,11 +376,21 @@
 						<td>
 							<input
 								id={`check-date-${row.key}`}
-								type="text"
-								class="date"
-								placeholder="mm/dd"
+								type="date"
+								class={['date', { empty: looksEmpty(`row-${row.key}`, row.date) }]}
+								onblur={(event) => {
+									noteHalfTyped(`row-${row.key}`, event.currentTarget);
+								}}
 								aria-label={`Check ${position}: date on the check`}
 								bind:value={row.date}
+							/>
+						</td>
+						<td>
+							<input
+								type="text"
+								class="number"
+								aria-label={`Check ${position}: check number`}
+								bind:value={row.number}
 							/>
 						</td>
 						<td>
@@ -364,14 +412,6 @@
 									</span>
 								{/if}
 							</span>
-						</td>
-						<td>
-							<input
-								type="text"
-								class="number"
-								aria-label={`Check ${position}: check number`}
-								bind:value={row.number}
-							/>
 						</td>
 						<td class="amount">
 							<input
@@ -496,8 +536,8 @@
 			</button>
 		{/if}
 		<span class="muted">
-			{#if openQuestion !== undefined}
-				{whoFirst(openQuestion)}
+			{#if blocker !== null}
+				{blocker}
 			{:else}
 				Checks with one choice are confirmed when saved. "Split…" checks go to Categorize.
 			{/if}
@@ -606,7 +646,8 @@
 		gap: 12px;
 	}
 
-	.deposit label {
+	.deposit label,
+	.deposit .field {
 		display: grid;
 		gap: 4px;
 		font-size: 12px;
@@ -624,12 +665,71 @@
 		border-radius: var(--radius);
 	}
 
+	.field-label {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+	}
+
+	.help {
+		position: relative;
+	}
+
+	.help button {
+		width: 18px;
+		height: 18px;
+		padding: 0;
+		font: inherit;
+		font-size: 11px;
+		font-weight: 700;
+		line-height: 1;
+		color: var(--text-muted);
+		background: transparent;
+		border: 1px solid var(--border-strong);
+		border-radius: 50%;
+		cursor: help;
+	}
+
+	.help [role='tooltip'] {
+		position: absolute;
+		top: calc(100% + 6px);
+		right: 0;
+		z-index: 2;
+		display: none;
+		width: 280px;
+		padding: 10px 12px;
+		font-size: 13px;
+		font-weight: 400;
+		line-height: 1.4;
+		color: var(--text);
+		background: var(--surface);
+		border: 1px solid var(--border-strong);
+		border-radius: var(--radius);
+	}
+
+	.help:not(.hidden):hover [role='tooltip'],
+	.help:not(.hidden):focus-within [role='tooltip'] {
+		display: block;
+	}
+
 	.deposit input.money {
 		width: 140px;
 	}
 
 	input.money {
 		text-align: right;
+	}
+
+	/* An empty date field in the app's WebKit shows today's date in gray, which reads as a
+	   date already entered. Hide it until the field has focus, so an empty field looks empty. */
+	input.empty:not(:focus),
+	input.empty:not(:focus)::-webkit-datetime-edit,
+	input.empty:not(:focus)::-webkit-datetime-edit-month-field,
+	input.empty:not(:focus)::-webkit-datetime-edit-day-field,
+	input.empty:not(:focus)::-webkit-datetime-edit-year-field,
+	input.empty:not(:focus)::-webkit-datetime-edit-text {
+		color: transparent;
+		-webkit-text-fill-color: transparent;
 	}
 
 	input[aria-invalid='true'] {
@@ -694,7 +794,7 @@
 	}
 
 	.checks input.date {
-		width: 110px;
+		width: 150px;
 	}
 
 	.checks input.number {
