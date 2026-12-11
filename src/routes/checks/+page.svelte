@@ -51,6 +51,16 @@
 	let saved = $state('');
 	let deleteDialog = $state<HTMLDialogElement>();
 	let nextKey = 0;
+	/** Escape hides the tip of the "?" until the pointer or the focus comes back. */
+	let tipHidden = $state(false);
+
+	// Escape hides the tip of the "?", wherever the focus is (WCAG 1.4.13).
+	function hideTipOnEscape(event: KeyboardEvent) {
+		if (event.key === 'Escape') tipHidden = true;
+	}
+
+	const EXPECTED_HELP =
+		'Type the deposit total from the bank statement. The app adds up the checks you enter and compares the two, so a missing check or a typing mistake shows before you save.';
 	/** Date fields left half typed (the value stays empty until the date is whole). */
 	let halfTyped = $state<Record<string, boolean>>({});
 
@@ -261,6 +271,8 @@
 	}
 </script>
 
+<svelte:window onkeydown={hideTipOnEscape} />
+
 {#if draft}
 	<header class="top">
 		<div>
@@ -287,17 +299,36 @@
 					bind:value={draft.depositDate}
 				/>
 			</label>
-			<label>
-				Deposit on bank statement
+			<div class="field">
+				<span class="field-label">
+					<label for="deposit-expected">Deposit on bank statement</label>
+					<span
+						class={['help', { hidden: tipHidden }]}
+						role="presentation"
+						onpointerenter={() => (tipHidden = false)}
+					>
+						<button
+							type="button"
+							aria-label="What is this field?"
+							aria-describedby="expected-help"
+							onfocus={() => (tipHidden = false)}
+						>
+							?
+						</button>
+						<span id="expected-help" role="tooltip">{EXPECTED_HELP}</span>
+					</span>
+				</span>
 				<input
+					id="deposit-expected"
 					type="text"
 					class="money"
 					inputmode="decimal"
 					placeholder="0.00"
+					aria-describedby="expected-help"
 					bind:value={draft.expected}
 					aria-invalid={draft.expected.trim() !== '' && expectedCents === null}
 				/>
-			</label>
+			</div>
 		</div>
 	</header>
 
@@ -613,7 +644,8 @@
 		gap: 12px;
 	}
 
-	.deposit label {
+	.deposit label,
+	.deposit .field {
 		display: grid;
 		gap: 4px;
 		font-size: 12px;
@@ -629,6 +661,53 @@
 		background: var(--bg);
 		border: 1px solid var(--border-strong);
 		border-radius: var(--radius);
+	}
+
+	.field-label {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+	}
+
+	.help {
+		position: relative;
+	}
+
+	.help button {
+		width: 18px;
+		height: 18px;
+		padding: 0;
+		font: inherit;
+		font-size: 11px;
+		font-weight: 700;
+		line-height: 1;
+		color: var(--text-muted);
+		background: transparent;
+		border: 1px solid var(--border-strong);
+		border-radius: 50%;
+		cursor: help;
+	}
+
+	.help [role='tooltip'] {
+		position: absolute;
+		top: calc(100% + 6px);
+		right: 0;
+		z-index: 2;
+		display: none;
+		width: 280px;
+		padding: 10px 12px;
+		font-size: 13px;
+		font-weight: 400;
+		line-height: 1.4;
+		color: var(--text);
+		background: var(--surface);
+		border: 1px solid var(--border-strong);
+		border-radius: var(--radius);
+	}
+
+	.help:not(.hidden):hover [role='tooltip'],
+	.help:not(.hidden):focus-within [role='tooltip'] {
+		display: block;
 	}
 
 	.deposit input.money {

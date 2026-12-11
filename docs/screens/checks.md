@@ -26,6 +26,7 @@ The docs and the code call the group of checks a "deposit batch" (`glossary.md`)
 - Title "Record checks". Under it the heading "New deposit", or "Deposit of Nov 21, 2026" for a saved one.
 - Help: "Enter each check from the stack. Tab moves to the next field. Enter adds a new row."
 - Two fields at the top: "Deposit date" and "Deposit on bank statement".
+- Beside "Deposit on bank statement", a small "?" button. Pointing at it or moving to it with Tab shows: "Type the deposit total from the bank statement. The app adds up the checks you enter and compares the two, so a missing check or a typing mistake shows before you save." (Added because the editor and the developer took the field for a total the app works out, at the check-in on 11 December 2026.)
 
 ### The band
 
@@ -122,5 +123,6 @@ Compared with the artboard `Checks` on 3 December 2026.
 - The artboard names the accounts in short ("420 Contributions"). The screen uses the names from Settings.
 - The artboard has the columns in the order date, name, check no. The screen has date, check no., name (the editor's check-in, 11 December 2026).
 - The artboard shows the check date as "11/02". The screen has a date field with a year and a calendar (decision D61).
+- The "?" beside "Deposit on bank statement" is not on the artboard.
 - Built, not on the artboard: every field of every row can be changed, "Add a check" and "Remove", the list of deposits, "Cancel", "Delete this deposit", the messages under a row, and the closed month.
 - Not built: "Attach scans", choosing the tax year by hand, and marking an amount that is unusual for a donor (outside the MVP, and no longer on the artboard).
