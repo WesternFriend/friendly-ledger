@@ -347,7 +347,7 @@ See the design canvas for layouts. Each screen below exists there.
 3. **Categorize payments:** one at a time (default) and table view. Payment details with Open in PayPal links, donor match, suggestion with reason, split editor with account + class + amount + letter role, quick choices, live "effect on the letter" preview, blocking error when lines do not add up. Offer to apply the same split to similar payments.
 4. **Record checks:** deposit batch, fast keyboard entry, running total vs bank statement.
 5. **Close month and export:** totals by account, export preview in the coded-sheet format, export .xlsx, close/reopen month.
-6. **Year-end letters:** who gets a letter, pre-flight checklist (uncoded payments, possible duplicate donors; missing addresses and organizations left out of letters (D69) are information only, not a blocker), letter list with status, export PDFs for print, export recipient list (CSV), mark as sent (locks the letter).
+6. **Year-end letters:** who gets a letter, pre-flight checklist (uncoded payments, possible duplicate donors, price list confirmed; missing addresses are information only, not a blocker), letter list with status, export PDFs for print, export recipient list (CSV), mark as sent (locks the letter).
 7. **Letter preview:** both versions, highlight of filled-in fields.
 8. **Settings:** organization (legal name, publication name, EIN, return address, time zone), letters (signer, signature image, templates, who gets a letter), chart of accounts with letter roles, plans and prices (link to price list), PayPal subscription links, PayPal report format, backups, export/import settings file.
 9. **Price list:** per year, editable value per product, computed contribution, group rate table.
@@ -390,7 +390,7 @@ Seed on first run (and keep editable): the chart of accounts in 3.5, the price l
 2. Exact letterhead content (the editor will send heading and address details).
 3. How does the editor address envelopes today: from her address database (labels or mail merge), or with window envelopes? If window envelopes, the address on the letter becomes important and the address import may move up (see 4.4).
 4. Which account receives PayPal fees (620.9 or 620.1).
-5. Do Quaker meetings (420.2) and matching organizations (420.33) receive letters? Does 430 ever? Until answered: a donor marked as an organization gets no letter, and the letters checklist names it (decision D69).
+5. Do Quaker meetings (420.2) and matching organizations (420.33) receive letters? Does 430 ever?
 6. Low-income subscription value on records: price paid or Basic price (no letter either way).
 7. "One year of magazine" prices and how it appears in PayPal.
 8. Does she download a **monthly statement** or a **custom statement** from PayPal? Monthly statements fit her routine and are the simplest instruction to give.
@@ -401,7 +401,7 @@ Seed on first run (and keep editable): the chart of accounts in 3.5, the price l
 13. Which Description values appear in a year of her statements? (A list of the values only, no other data.) Until answered: the seeded list in 4.1, marked unconfirmed.
 14. Does she open the PayPal file in Excel before saving it? If so, ask her to keep the original download for the app.
 15. What does she do today when a payment from an earlier year is refunded after its letter was sent? Until answered: "Needs your decision" (4.1).
-16. Do donor-advised funds, PayPal Giving Fund or employer giving platforms occur? Until answered: mark such donors as organizations, categorize them as contributions, and leave them out of letters (decision D69).
+16. Do donor-advised funds, PayPal Giving Fund or employer giving platforms occur? Until answered: mark such donors as organizations, categorize them as contributions, and leave them out of letters.
 17. Real yearly volumes: PayPal payments, checks, donors, letters.
 18. The editor's macOS version and chip.
 19. Do payments or refunds in another currency happen at all? The editor says everything is in US dollars. Until a real example is seen: they go to "Needs your decision" (4.1), and nothing more is built.

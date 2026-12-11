@@ -60,9 +60,6 @@
 		{view.name} gets no {view.year} letter. Their contribution total is
 		{formatCents(view.summary.totalCents)}.
 	</p>
-	{#if view.organization && view.summary.getsLetter}
-		<p>This donor is an organization. Letters for organizations are not decided yet.</p>
-	{/if}
 {:else}
 	{@const letter = view.letter}
 	<div class="layout">

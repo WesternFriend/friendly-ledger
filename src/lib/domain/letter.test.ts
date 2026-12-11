@@ -256,14 +256,14 @@ describe('summarizeLetter: who gets a letter (section E)', () => {
 		expect(summary.payments[0]).toMatchObject({ paidCents: 0, refunded: true });
 	});
 
-	it('a contribution on 420.2 counts in the total (who gets no letter is D69, in the db)', () => {
+	it("E16: a meeting's contribution on 420.2 gets version 1", () => {
 		expect(outcome([payment('2026-04-01', [['contribution_org', 50_000]])])).toEqual({
 			totalCents: 50_000,
 			version: 1
 		});
 	});
 
-	it('a matching gift on 420.33 counts in the total of the donor who paid it', () => {
+	it('E17: a matching gift on 420.33 counts for the matching organization', () => {
 		expect(outcome([payment('2026-04-01', [['contribution_matching_org', 50_000]])])).toEqual({
 			totalCents: 50_000,
 			version: 1

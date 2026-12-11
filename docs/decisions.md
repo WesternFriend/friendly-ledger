@@ -259,7 +259,3 @@ Status: Active.
 **D68. 2026-12-11. On a letter, a refund counts in the tax year of the payment it takes back.**
 Why: D28 says a refund reduces the original payment's contribution, and C4 sends a refund of a year whose letter was sent to "Needs your decision", so a refund in January of a December payment changes the December year's letter while it is not sent. The "effect on the letter" on the Categorize screen still counts a refund in its own year. The two differ only for such a January refund. A refund of a payment that has both a value and a contribution is taken off that payment before the version is chosen (E15). Example E13.
 Status: Active.
-
-**D69. 2026-12-11. A donor marked as an organization gets no year-end letter for now.**
-Why: platforms such as PayPal Giving Fund give the donor their own tax receipt, so a letter from us would count the contribution twice. One rule with no settings is enough until the editor answers open questions 5 and 16. It also covers Quaker meetings and matching organizations. The rule is never silent: the "Before you send" checklist names each organization with contributions in the year. A person with the same split lines gets a letter. Examples E16 and E17.
-Status: Active, until open questions 5 and 16 are answered.

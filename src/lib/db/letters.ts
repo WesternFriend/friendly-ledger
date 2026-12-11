@@ -29,6 +29,7 @@ interface DonorRow {
 export interface LetterRow {
 	donorId: number;
 	name: string;
+	organization: boolean;
 	totalCents: number;
 	version: 1 | 2;
 	hasAddress: boolean;
@@ -55,8 +56,6 @@ export interface LettersChecklist {
 	possibleMatches: { donorId: number; name: string }[];
 	/** Donors who get a letter and have no address. */
 	noAddress: number;
-	/** Organizations with contributions: no letter until open questions 5 and 16 are answered (D69). */
-	organizations: { donorId: number; name: string }[];
 }
 
 export interface LettersView {
@@ -186,8 +185,6 @@ interface YearLetters {
 	donors: Map<number, DonorRow>;
 	/** Donors who get a letter, sorted by name. */
 	letters: LetterRow[];
-	/** Organizations whose total would get a letter. They get none for now (D69). */
-	organizations: { donorId: number; name: string }[];
 }
 
 async function loadYearLetters(sql: Sql, year: number): Promise<YearLetters> {
@@ -200,25 +197,20 @@ async function loadYearLetters(sql: Sql, year: number): Promise<YearLetters> {
 		summaries.set(donorId, summarizeLetter(list, minContributionCents));
 	const donors = await loadDonors(sql, [...summaries.keys()]);
 	const letters: LetterRow[] = [];
-	const organizations: { donorId: number; name: string }[] = [];
 	for (const [donorId, summary] of summaries) {
 		const donor = donors.get(donorId);
 		if (!summary.getsLetter || donor === undefined) continue;
-		if (donor.type === 'organization') {
-			organizations.push({ donorId, name: donor.display_name });
-			continue;
-		}
 		letters.push({
 			donorId,
 			name: donor.display_name,
+			organization: donor.type === 'organization',
 			totalCents: summary.totalCents,
 			version: summary.version,
 			hasAddress: hasAddress(donor)
 		});
 	}
 	letters.sort((a, b) => byName(a, b) || a.donorId - b.donorId);
-	organizations.sort((a, b) => byName(a, b) || a.donorId - b.donorId);
-	return { minContributionCents, summaries, donors, letters, organizations };
+	return { minContributionCents, summaries, donors, letters };
 }
 
 async function loadPossibleMatches(
@@ -255,7 +247,7 @@ export async function loadLetters(sql: Sql, year: number): Promise<LettersView> 
 	const missingDescriptions: MissingDescription[] = [];
 	for (const [donorId, summary] of summaries) {
 		const name = donors.get(donorId)?.display_name ?? '';
-		if (!letterDonors.has(donorId)) continue;
+		if (!summary.getsLetter) continue;
 		for (const payment of summary.missingDescriptions) {
 			missingDescriptions.push({
 				id: payment.id,
@@ -278,8 +270,7 @@ export async function loadLetters(sql: Sql, year: number): Promise<LettersView> 
 			toCategorize: todo[0]?.n ?? 0,
 			missingDescriptions,
 			possibleMatches: await loadPossibleMatches(sql, letterDonors),
-			noAddress: letters.filter((letter) => !letter.hasAddress).length,
-			organizations: yearLetters.organizations
+			noAddress: letters.filter((letter) => !letter.hasAddress).length
 		}
 	};
 }
@@ -326,23 +317,6 @@ export interface LetterView {
 	nextDonorId: number | null;
 }
 
-function toLetterDonor(donor: DonorRow): LetterDonor {
-	return {
-		name: donor.display_name,
-		greeting: donor.greeting,
-		address: hasAddress(donor)
-			? {
-					line1: donor.address_line1,
-					line2: donor.address_line2,
-					city: donor.city,
-					state: donor.state,
-					postalCode: donor.postal_code,
-					country: donor.country
-				}
-			: null
-	};
-}
-
 /** One donor's letter for one tax year. `today` (YYYY-MM-DD) is the letter's date. */
 export async function loadLetter(
 	sql: Sql,
@@ -357,6 +331,20 @@ export async function loadLetter(
 	const donor = donors.get(donorId) ?? (await loadDonors(sql, [donorId])).get(donorId);
 	if (donor === undefined) return null;
 	const summary = summaries.get(donorId) ?? summarizeLetter([], minContributionCents);
+	const letterDonor: LetterDonor = {
+		name: donor.display_name,
+		greeting: donor.greeting,
+		address: hasAddress(donor)
+			? {
+					line1: donor.address_line1,
+					line2: donor.address_line2,
+					city: donor.city,
+					state: donor.state,
+					postalCode: donor.postal_code,
+					country: donor.country
+				}
+			: null
+	};
 	const index = letters.findIndex((letter) => letter.donorId === donorId);
 	return {
 		year,
@@ -364,11 +352,9 @@ export async function loadLetter(
 		name: donor.display_name,
 		organization: donor.type === 'organization',
 		summary,
-		// An organization gets no letter until open questions 5 and 16 are answered (D69).
-		letter:
-			summary.getsLetter && donor.type !== 'organization'
-				? buildLetter({ templates, donor: toLetterDonor(donor), year, today, summary })
-				: null,
+		letter: summary.getsLetter
+			? buildLetter({ templates, donor: letterDonor, year, today, summary })
+			: null,
 		previousDonorId: index > 0 ? (letters[index - 1]?.donorId ?? null) : null,
 		nextDonorId: index === -1 ? null : (letters[index + 1]?.donorId ?? null)
 	};

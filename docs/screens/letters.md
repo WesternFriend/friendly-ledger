@@ -38,8 +38,7 @@ The contribution total is the sum of the donor's split lines whose account count
 - Only confirmed payments count. Payments that are suggested or need a decision are counted in the checklist instead.
 - A refund counts in the tax year of the payment it takes back, and takes from that payment (D28). A $100.00 contribution refunded in full adds nothing (E10, C1).
 - The PayPal fee never reduces the total (B12).
-- Every account whose letter role is a contribution counts, for the donor who paid it: 420, 420.2, 420.31, 420.32 and 420.33.
-- A donor marked as an organization gets no letter for now (D69). Platforms such as PayPal Giving Fund give the donor their own receipt, so a letter from us would count the contribution twice. This also covers Quaker meetings and matching organizations until open questions 5 and 16 are answered. The checklist names each one, so nothing is left out silently.
+- Every account whose letter role is a contribution counts, for the donor who paid it: 420, 420.2, 420.31, 420.32 and 420.33. Organizations get no special treatment. Open question 5 (do meetings and matching organizations get letters?) stays open. If the answer is no, the account's letter role in the chart of accounts is the place to change it.
 - Amounts come only from the split lines saved when the payment was categorized. A later change to the price list never changes them.
 - The rule looks at the line, not at the donor (D37).
 
@@ -66,7 +65,6 @@ A checklist. Each item has a mark with its own shape, with its word shown under 
 | What a donor received        | ✕ "To do"       | Yes             | not shown      |
 | Possible matches             | ? "Check"       | No              | not shown      |
 | Donors with no address       | i "Information" | No              | not shown      |
-| Organizations                | i "Information" | No              | not shown      |
 
 "Blocks printing" is for issue #26: it stores which items must be done before PDFs can be made. Previewing a letter is never blocked.
 
@@ -98,11 +96,6 @@ A donor created at import with the same name as another donor and a different em
 - "**7 donors** have no address. Their letters leave the address out." (`SPEC.md` 4.4: a missing address never blocks a letter.)
 - Only donors who get a letter.
 
-### Organizations
-
-- "**2 organizations** have contributions in 2026 but no letter. Letters for organizations are not decided yet." Under it, the names.
-- Only organizations whose total would otherwise get a letter.
-
 ### Under the checklist
 
 - While an item that blocks printing is open: "You can read every letter now. Printing waits until the items marked To do are done."
@@ -112,13 +105,13 @@ A donor created at import with the same name as another donor and a different em
 
 Heading: "148 letters", or "1 letter". Under it: "Total of all letters: $12,345.00".
 
-| Column             | Shows                                             |
-| ------------------ | ------------------------------------------------- |
-| Donor              | The donor's name.                                 |
-| Contribution total | `$1,250.00`, right aligned                        |
-| Version            | "Contributions only" or "Includes a subscription" |
-| Address            | "Yes" or "None"                                   |
-| Status             | "Draft". #26 adds "Sent".                         |
+| Column             | Shows                                                       |
+| ------------------ | ----------------------------------------------------------- |
+| Donor              | The donor's name. An organization has "Organization" under. |
+| Contribution total | `$1,250.00`, right aligned                                  |
+| Version            | "Contributions only" or "Includes a subscription"           |
+| Address            | "Yes" or "None"                                             |
+| Status             | "Draft". #26 adds "Sent".                                   |
 
 - Sorted by donor name, A to Z.
 - The donor name is a link to the letter's preview (`letter-preview.md`). The whole row does not take clicks, so the keyboard order stays one link per row.
@@ -148,7 +141,7 @@ The product owner approved these on 11 December 2026:
 Removed for simplicity on 11 December 2026, after the product owner's review:
 
 - The checklist item "price list confirmed" (`SPEC.md` section 7) and its button. Letters use the amounts saved when each payment was categorized, so a later price change cannot change a letter.
-- Settings that left organizations out of letters. One rule takes their place: an organization gets no letter for now (D69).
+- Settings that left organizations out of letters. Organizations are treated like any donor.
 
 ## Differences from the canvas
 

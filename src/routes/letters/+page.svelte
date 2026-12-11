@@ -157,23 +157,6 @@
 						</div>
 					</li>
 				{/if}
-
-				{#if checklist.organizations.length > 0}
-					{@const n = checklist.organizations.length}
-					<li>
-						<ChecklistMark kind="info" />
-						<div>
-							<strong>{count(n, 'organization', 'organizations')}</strong>
-							{n === 1 ? 'has' : 'have'} contributions in {view.year} but no letter. Letters for organizations
-							are not decided yet.
-							<ul class="names">
-								{#each checklist.organizations as entry (entry.donorId)}
-									<li>{entry.name}</li>
-								{/each}
-							</ul>
-						</div>
-					</li>
-				{/if}
 			</ul>
 			<p class={['notice', !blocked && 'ok']}>
 				{blocked
@@ -215,6 +198,9 @@
 									>
 										{letter.name}
 									</a>
+									{#if letter.organization}
+										<span class="muted small">Organization</span>
+									{/if}
 								</td>
 								<td class="amount">{formatCents(letter.totalCents)}</td>
 								<td>{letter.version === 2 ? 'Includes a subscription' : 'Contributions only'}</td>
@@ -276,5 +262,10 @@
 	.names {
 		margin: 6px 0;
 		padding-left: 18px;
+	}
+
+	.small {
+		display: block;
+		font-size: 13px;
 	}
 </style>
