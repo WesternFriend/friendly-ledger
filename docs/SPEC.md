@@ -176,7 +176,7 @@ Parsing rules:
 
 ### 4.2 The editor's coded PayPal sheet (her current spreadsheet format)
 
-This is what she sends the bookkeeper monthly today. The app must **export** this format (v1) and **import** it once for the first-time setup (v1).
+This is what she sends the bookkeeper monthly today. The app must **export** this format (v1). It does not import it: the earlier months are categorized in the app (decision D71).
 
 | date       | from / (TO)          | category               | class    | amount | PayPal fee |
 | ---------- | -------------------- | ---------------------- | -------- | ------ | ---------- |
@@ -296,6 +296,8 @@ The rules are in `src/lib/domain/suggestions.ts`. Each result has a code (for ex
 
 ### 5.4 First-time setup import
 
+**Not in v1 (decision D71).** The editor imports each earlier PayPal statement and categorizes it in the app. The rules below are kept in case the decision is looked at again.
+
 - Inputs: PayPal CSV for the year so far, and her coded PayPal sheet for the same period.
 - Match rows by same gross and same fee, dates within 5 days. Copy codes and splits onto matched PayPal payments.
 - Unmatched PayPal rows go to "Needs your decision". Unmatched sheet rows are listed for checking (often typos).
@@ -351,7 +353,7 @@ See the design canvas for layouts. Each screen below exists there.
 7. **Letter preview:** both versions, highlight of filled-in fields.
 8. **Settings:** organization (legal name, publication name, EIN, return address, time zone), letters (signer, signature image, templates, who gets a letter), chart of accounts with letter roles, plans and prices (link to price list), PayPal subscription links, PayPal report format, backups, export/import settings file.
 9. **Price list:** per year, editable value per product, computed contribution, group rate table.
-10. **First-time setup import** (5.4).
+10. **First-time setup import** (5.4). Not in v1 (decision D71).
 11. Not designed yet: Donors list, donor detail, donor merge. Keep them simple: list with flags (missing address, possible duplicate), detail with payments and letters, side-by-side merge with undo.
 
 ## 8. Out of scope for v1
@@ -429,7 +431,7 @@ The refund code that exists is tested and stays, but it is frozen: no further wo
 4. Categorize screen: suggestions (5.1), split editor, subscription linking.
 5. Checks entry.
 6. Close month and export to the coded-sheet format. Test against the sample sheet layout.
-7. First-time setup import and matching.
+7. ~~First-time setup import and matching.~~ Dropped (decision D71): the earlier months are imported and categorized one statement at a time.
 8. Donors list, detail (with the optional address), merge.
 9. Letters: rules, both template versions, PDF export, mark as sent, frozen snapshots.
 10. Packaging, signing, updater.

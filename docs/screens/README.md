@@ -29,7 +29,7 @@ Checked on 3 December 2026.
 | Year-end letters | `/letters`         | None yet        | `Letters`       | Not built. The route is a placeholder.                                                                      |
 | Letter preview   | None yet           | None yet        | `LetterPreview` | Not built.                                                                                                  |
 | Close month      | `/close`           | None yet        | `CloseMonth`    | Not built. The route is a placeholder.                                                                      |
-| First-time setup | `/setup`           | None yet        | `SetupImport`   | Not built. The route is a placeholder.                                                                      |
+| First-time setup | `/setup`           | None yet        | `SetupImport`   | Not in v1 (D71): the earlier months are categorized in the app. The route is a placeholder.                 |
 
 ## Open differences
 
