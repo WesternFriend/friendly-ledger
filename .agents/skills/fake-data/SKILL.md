@@ -31,7 +31,17 @@ Public facts are fine: the organization's name and EIN, the signer's name and ti
 
 - `tests/fixtures/`: fake files only. Describe each file and what its rows cover in `tests/fixtures/README.md`.
 - `docs/`: short sample rows inside the docs.
+- `fake-data/`: statements written by `npm run fake:paypal` for manual testing. Git ignores this folder. Never copy a generated file into `tests/fixtures/`: fixtures are written by hand, row by row, and described in their README.
 - Nowhere else. The commit hook (`hk.pkl`, step `no-data-files`) refuses `.csv`, `.xlsx`, `.xls`, `.pdf`, `.db` and `.sqlite` files outside those two folders.
+
+## Fake PayPal statements for manual testing
+
+`npm run fake:paypal` (`scripts/fake-paypal-csv.ts`) writes a statement with Faker. Names look like real people's, so they read naturally on screen. Everything else follows the table above: `example.com`, `example.org` or `example.net` emails, `FAKE` Transaction IDs that include the month (so files for different months never collide), `I-FAKESUB` subscription IDs, prices from the price list, and "Fake Community Bank".
+
+- `--seed` keeps the same payers in every month, so renewals and monthly donors repeat.
+- `--months 3` writes a custom statement over three months.
+- `--excel` writes the form Excel saves. `--edge-cases` adds an EUR payment, an unknown Description value, a row with no Transaction ID and a chargeback.
+- Run with `-- --help` for all options. The test in `scripts/fake-paypal/generate.test.ts` reads the output through the real importer.
 
 ## Before you commit
 
