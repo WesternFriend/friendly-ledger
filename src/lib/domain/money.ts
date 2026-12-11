@@ -24,3 +24,14 @@ export function formatCents(cents: number): string {
 	const fraction = String(abs % 100).padStart(2, '0');
 	return `${cents < 0 ? '-' : ''}$${dollars}.${fraction}`;
 }
+
+/**
+ * Integer cents as a plain decimal, for a spreadsheet cell or the export preview: 4500 becomes
+ * "45.00", -228 becomes "-2.28". No dollar sign and no thousands separators.
+ */
+export function decimalCents(cents: number): string {
+	if (!Number.isSafeInteger(cents)) throw new Error(`Not a whole number of cents: ${cents}`);
+	const abs = Math.abs(cents);
+	const fraction = String(abs % 100).padStart(2, '0');
+	return `${cents < 0 ? '-' : ''}${Math.floor(abs / 100)}.${fraction}`;
+}

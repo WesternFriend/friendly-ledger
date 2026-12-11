@@ -1,3 +1,5 @@
+mod export;
+
 use serde_json::Value;
 use tauri::Manager;
 use tauri_plugin_sql::{DbInstances, DbPool, Migration, MigrationKind};
@@ -129,12 +131,14 @@ pub fn run() {
     // `Database.load`, before the database could be copied. `migrate_database` applies them.
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_sql::Builder::default().build())
         .manage(Migrations(migrate::migrator(migrations)))
         .invoke_handler(tauri::generate_handler![
             database_url,
             migrate_database,
-            run_transaction
+            run_transaction,
+            export::save_export
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

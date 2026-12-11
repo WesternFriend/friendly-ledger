@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
+	import { reopenMonth } from '#lib/db/close.ts';
 	import { loadHome, type HomeView } from '#lib/db/home.ts';
 	import { appSql } from '#lib/db/sql.ts';
 	import {
@@ -22,13 +23,16 @@
 	/** The month the editor chose in the row of months. null: the month she is working on. */
 	let chosen = $state<number | null>(null);
 
-	// Closing a month is not built yet, so that step has no link.
 	const routes = {
 		import: '/import',
 		categorize: '/categorize',
 		checks: '/checks',
-		close: null
-	} as const satisfies Record<StepKey, string | null>;
+		close: '/close'
+	} as const satisfies Record<StepKey, string>;
+
+	/** The message after reopening a month. */
+	let message = $state<{ text: string; kind: 'ok' | 'error' } | null>(null);
+	let busy = $state(false);
 
 	// A shape for each state, so the state never depends on color alone.
 	const marks: Record<MonthState, string> = {
@@ -51,6 +55,27 @@
 			failed = true;
 		}
 	});
+
+	/** "2026-11": a month of the tax year shown, for the Close month screen's address. */
+	function monthKey(month: number): string {
+		const year = home?.year ?? Number(today().slice(0, 4));
+		return `${year}-${String(month).padStart(2, '0')}`;
+	}
+
+	async function reopen(month: number): Promise<void> {
+		if (!home) return;
+		busy = true;
+		message = null;
+		try {
+			await reopenMonth(appSql, home.year, month);
+			home = await loadHome(appSql, today());
+			chosen = month;
+			message = { text: `${nameOfMonth(month)} is open again.`, kind: 'ok' };
+		} catch {
+			message = { text: 'The month could not be reopened. Nothing was changed.', kind: 'error' };
+		}
+		busy = false;
+	}
 
 	const working = $derived(home ? currentMonth(home.months) : null);
 	const current = $derived(home?.months.find((month) => month.month === chosen) ?? working);
@@ -172,8 +197,32 @@
 				{/each}
 			</ol>
 			{#if next}
-				<a class="button next" href={resolve(routes[next.key])}>{next.label}</a>
+				<a
+					class="button next"
+					href={next.key === 'close'
+						? resolve(`/close?month=${monthKey(current.month)}`)
+						: resolve(routes[next.key])}
+				>
+					{next.label}
+				</a>
+			{:else if current.closed}
+				<p class="closed-line">
+					This month is closed and sent to the bookkeeper. Reopen it to change a payment.
+				</p>
+				<button
+					type="button"
+					class="button secondary"
+					disabled={busy}
+					onclick={() => reopen(current.month)}
+				>
+					Reopen {nameOfMonth(current.month)}
+				</button>
 			{/if}
+			<div role="status">
+				{#if message}
+					<p class={['notice', message.kind]}>{message.text}</p>
+				{/if}
+			</div>
 		</section>
 	{:else}
 		<section class="card month" aria-labelledby="start-heading">
@@ -219,6 +268,14 @@
 		margin-top: 16px;
 		padding: 12px 18px;
 		font-weight: 600;
+	}
+
+	.closed-line {
+		margin: 16px 0 12px;
+	}
+
+	.notice {
+		margin-top: 16px;
 	}
 
 	.months {

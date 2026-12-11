@@ -31,3 +31,5 @@ sqlx = { version = "0.9.1", default-features = false, features = [
 # The local date and time in the name of a backup copy.
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 tauri-plugin-opener = "2"
+# The save dialog for exports (src/export.rs). Used from Rust only: the web side gets no dialog or file permissions.
+tauri-plugin-dialog = "2"

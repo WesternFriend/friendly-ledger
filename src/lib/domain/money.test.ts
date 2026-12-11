@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatCents, toCents } from './money';
+import { decimalCents, formatCents, toCents } from './money';
 
 describe('toCents', () => {
 	it.each([
@@ -43,5 +43,21 @@ describe('formatCents', () => {
 
 	it('rejects fractional cents', () => {
 		expect(() => formatCents(1.5)).toThrow();
+	});
+});
+
+describe('decimalCents', () => {
+	it.each([
+		[4500, '45.00'],
+		[-228, '-2.28'],
+		[0, '0.00'],
+		[-5, '-0.05'],
+		[125000, '1250.00']
+	])('writes %i cents as %j', (cents, text) => {
+		expect(decimalCents(cents)).toBe(text);
+	});
+
+	it('refuses a fraction of a cent', () => {
+		expect(() => decimalCents(1.5)).toThrow();
 	});
 });

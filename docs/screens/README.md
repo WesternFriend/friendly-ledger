@@ -19,7 +19,7 @@ Checked on 3 December 2026.
 
 | Screen                   | Route                      | Spec page             | Artboard        | State                                                                                                          |
 | ------------------------ | -------------------------- | --------------------- | --------------- | -------------------------------------------------------------------------------------------------------------- |
-| Home                     | `/`                        | `home.md`             | `Main`          | In step. Designed, not built: a closed month with "Reopen it".                                                 |
+| Home                     | `/`                        | `home.md`             | `Main`          | Built. Artboard behind: "close and export" and "Reopen".                                                       |
 | Import                   | `/import`                  | `import.md`           | `Import`        | Artboard and spec page in step. App behind: four changes wait for the work on the Import screen. See below.    |
 | Categorize               | `/categorize`              | `categorize.md`       | `CategorizeV2`  | Spec page and app in step. Artboard behind: "‹ Back" and "Forward ›" (11 December). `Review` is archived.      |
 | Record checks            | `/checks`                  | `checks.md`           | `Checks`        | Spec page and app in step. Artboard behind: column order, the date field (D61), "?", "(optional)", example D7. |
@@ -28,7 +28,7 @@ Checked on 3 December 2026.
 | Donors                   | `/donors`                  | None yet              | None yet        | Not built. The route is a placeholder.                                                                         |
 | Year-end letters         | `/letters`                 | `letters.md`          | `Letters`       | Built (#25). Artboard behind: see the spec page. PDFs and sending come with #26.                               |
 | Letter preview           | `/letters/2026/12`         | `letter-preview.md`   | `LetterPreview` | Built (#25). Artboard behind: see the spec page. PDFs and sending come with #26.                               |
-| Close month              | `/close`                   | None yet              | `CloseMonth`    | Not built. The route is a placeholder.                                                                         |
+| Close month              | `/close`                   | `close-month.md`      | `CloseMonth`    | Built. Artboard behind: five differences in the spec page.                                                     |
 | First-time setup         | `/setup`                   | None yet              | `SetupImport`   | Not in v1 (D71): the earlier months are categorized in the app. The route is a placeholder.                    |
 | Records cannot be opened | None (replaces any screen) | `database-problem.md` | None yet        | Built (D64). No artboard yet.                                                                                  |
 
