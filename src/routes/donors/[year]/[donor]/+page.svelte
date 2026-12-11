@@ -132,7 +132,7 @@
 		<form onsubmit={save}>
 			<label>
 				Name
-				<input type="text" bind:value={fields.name} aria-invalid={nameMissing} required />
+				<input type="text" bind:value={fields.name} aria-invalid={nameMissing} />
 			</label>
 			<label>
 				Greeting
@@ -250,6 +250,16 @@
 {/if}
 
 <style>
+	.crumb {
+		margin: 0 0 6px;
+		font-size: 13px;
+	}
+	.small {
+		font-size: 13px;
+	}
+	input[aria-invalid='true'] {
+		border-color: var(--error-text);
+	}
 	.card {
 		margin-top: 16px;
 	}

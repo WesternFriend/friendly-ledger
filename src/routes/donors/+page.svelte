@@ -71,7 +71,7 @@
 	{:else}
 		<label class="search">
 			Search by name or email
-			<input type="search" bind:value={search} />
+			<input type="text" bind:value={search} />
 		</label>
 
 		{#if shown.length === 0}
@@ -115,6 +115,9 @@
 {/if}
 
 <style>
+	.small {
+		font-size: 13px;
+	}
 	.title {
 		display: flex;
 		flex-wrap: wrap;
