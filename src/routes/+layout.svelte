@@ -10,6 +10,8 @@
 	import favicon from '#lib/assets/favicon.svg';
 	import { loadAppearance } from '#lib/appearance.svelte.ts';
 	import { refreshTodo, todo } from '#lib/todo.svelte.ts';
+	import { getDb } from '#lib/db/client.ts';
+	import { openProblem, type OpenProblem } from '#lib/db/open-problem.ts';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -17,7 +19,14 @@
 
 	let { children }: LayoutProps = $props();
 
+	// Shown in place of every screen when the database cannot be opened or updated
+	// (docs/screens/database-problem.md).
+	let problem = $state<OpenProblem | null>(null);
+
 	onMount(() => {
+		getDb().catch((error: unknown) => {
+			problem = openProblem(error);
+		});
 		void loadAppearance();
 		void refreshTodo();
 	});
@@ -65,7 +74,22 @@
 		</nav>
 	</aside>
 	<main>
-		{@render children()}
+		{#if problem}
+			<section class="problem" aria-labelledby="problem-heading">
+				<h1 id="problem-heading">{problem.heading}</h1>
+				<div class="notice error" role="alert">
+					{#each problem.lines as line (line)}
+						<p>{line}</p>
+					{/each}
+				</div>
+				<details>
+					<summary>Details for the developer</summary>
+					<pre>{problem.detail}</pre>
+				</details>
+			</section>
+		{:else}
+			{@render children()}
+		{/if}
 	</main>
 </div>
 
@@ -129,5 +153,22 @@
 
 	main {
 		padding: 32px 40px;
+	}
+
+	.problem {
+		max-width: 640px;
+	}
+
+	.problem .notice p {
+		margin: 0 0 8px;
+	}
+
+	.problem .notice p:last-child {
+		margin-bottom: 0;
+	}
+
+	.problem pre {
+		white-space: pre-wrap;
+		color: var(--text-muted);
 	}
 </style>
