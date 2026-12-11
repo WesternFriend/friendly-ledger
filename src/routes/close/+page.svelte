@@ -205,7 +205,7 @@
 	{#if !view.closed && view.deposits === 0}
 		<p class="notice">
 			No deposits are recorded for {name}. If checks came in, record them before closing.
-			<a href={resolve('/checks')}>Record checks</a>
+			<a class="after-text" href={resolve('/checks')}>Record checks</a>
 		</p>
 	{/if}
 
@@ -295,6 +295,10 @@
 		text-decoration: none;
 	}
 
+	.after-text {
+		margin-left: 0.3em;
+	}
+
 	.reasons {
 		margin: 0;
 		padding: 0;
@@ -315,7 +319,7 @@
 
 	.totals {
 		flex: none;
-		width: 320px;
+		width: 280px;
 	}
 
 	.totals dl {
@@ -358,6 +362,22 @@
 	.scroll {
 		max-height: 60vh;
 		overflow: auto;
+	}
+
+	/* Compact, so all six columns fit beside the totals in a window 1280 wide. */
+	.scroll table {
+		font-size: 13px;
+	}
+
+	.scroll :is(th, td) {
+		padding: 6px 8px;
+		white-space: nowrap;
+	}
+
+	/* The names and categories wrap; dates, classes and amounts stay on one line. */
+	.scroll td:nth-child(2),
+	.scroll td:nth-child(3) {
+		white-space: normal;
 	}
 
 	.number {
