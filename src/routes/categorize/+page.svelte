@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import PaymentEditor from '#lib/components/PaymentEditor.svelte';
 	import {
@@ -29,6 +29,15 @@
 	import { formatAmount } from '#lib/domain/import-plan.ts';
 	import { nextStep } from '#lib/domain/home.ts';
 	import { queueOrder, similarKey, sourceLabel, statusLabel } from '#lib/domain/suggestions.ts';
+	import {
+		canGoBack,
+		canGoForward,
+		currentOf,
+		emptyHistory,
+		step,
+		visit,
+		type History
+	} from '#lib/domain/history.ts';
 
 	// docs/screens/categorize.md: one payment at a time, as a question with answers, and bulk
 	// confirm for similar payments.
@@ -52,6 +61,10 @@
 	let ticked = $state<number[]>([]);
 	let payments = $state<PaymentView[]>([]);
 	let currentId = $state<number | null>(null);
+	/** The payments seen in this month and filter, for "‹ Back" and "Forward ›". */
+	let history = $state.raw<History>(emptyHistory);
+	/** True while the payment shown was opened with Back or Forward: it stays, even outside the filter. */
+	let pinned = $state(false);
 	let busy = $state(false);
 	let error = $state('');
 	let saved = $state<{ text: string; undo: ConfirmUndo[] } | null>(null);
@@ -92,7 +105,20 @@
 
 	const queue = $derived(queueOrder(payments.filter((payment) => matches(payment, filter))));
 	const position = $derived(queue.findIndex((payment) => payment.id === currentId));
-	const current = $derived(queue[position] ?? null);
+	const current = $derived(
+		queue[position] ??
+			(pinned ? (payments.find((payment) => payment.id === currentId) ?? null) : null)
+	);
+
+	// Every payment shown in the one-at-a-time view is remembered for Back and Forward.
+	$effect(() => {
+		const shown = current?.id;
+		if (shown === undefined || view !== 'one') return;
+		history = visit(
+			untrack(() => history),
+			shown
+		);
+	});
 	const readOnly = $derived(
 		month?.closed
 			? `${monthName(monthKey)} is closed. Reopen it from Home to change a payment.`
@@ -127,7 +153,9 @@
 			payments.some((payment) => payment.id === id && payment.status === 'suggested')
 		);
 		const next = queueOrder(payments.filter((payment) => matches(payment, filter)));
-		const keep = next.find((payment) => payment.id === currentId);
+		const keep =
+			next.find((payment) => payment.id === currentId) ??
+			(pinned ? payments.find((payment) => payment.id === currentId) : undefined);
 		currentId = (keep ?? next[Math.min(stayAt, next.length - 1)])?.id ?? null;
 	}
 
@@ -217,6 +245,7 @@
 
 	function openRow(payment: PaymentView) {
 		currentId = payment.id;
+		pinned = false;
 		view = 'one';
 		saved = null;
 		similar = [];
@@ -232,19 +261,36 @@
 		similar = [];
 		ticked = [];
 		currentId = null;
+		history = emptyHistory;
+		pinned = false;
 		await run(() => Promise.resolve(), 0);
 	}
 
-	function move(step: number) {
-		const next = queue[position + step];
+	function move(by: number) {
+		const next = queue[position + by];
 		if (next) currentId = next.id;
+		pinned = false;
 		saved = null;
 		similar = [];
+	}
+
+	/** "‹ Back" or "Forward ›": the payment seen before or after, whatever its status now. */
+	async function goHistory(by: -1 | 1) {
+		history = step(history, by);
+		currentId = currentOf(history);
+		pinned = true;
+		saved = null;
+		similar = [];
+		error = '';
+		await tick();
+		document.querySelector<HTMLElement>('#payment-heading')?.focus();
 	}
 
 	function confirm(payment: PaymentView, lines: PaymentLine[], linkPlanId: number | null) {
 		const wasSuggested = payment.status === 'suggested';
 		const group = similarKey(payment);
+		// After a confirm the screen goes on to the next payment to do.
+		pinned = false;
 		void run(async () => {
 			const undo = await confirmPayments(appSql, [{ paymentId: payment.id, lines, linkPlanId }]);
 			saved = { text: 'Saved.', undo };
@@ -427,6 +473,27 @@
 			{/if}
 		</div>
 
+		{#if view === 'one'}
+			<nav class="history" aria-label="Payments seen">
+				<button
+					type="button"
+					class="button quiet"
+					disabled={busy || !canGoBack(history)}
+					onclick={() => goHistory(-1)}
+				>
+					‹ Back
+				</button>
+				<button
+					type="button"
+					class="button quiet"
+					disabled={busy || !canGoForward(history)}
+					onclick={() => goHistory(1)}
+				>
+					Forward ›
+				</button>
+			</nav>
+		{/if}
+
 		{#if view === 'table' && queue.length > 0}
 			<section class="card" aria-labelledby="table-heading">
 				<h2 id="table-heading" tabindex="-1">{monthLabel}</h2>
@@ -500,15 +567,11 @@
 					{choices}
 					{readOnly}
 					{busy}
-					hasPrevious={position > 0}
 					onconfirm={(lines: PaymentLine[], linkPlanId: number | null) => {
 						confirm(current, lines, linkPlanId);
 					}}
 					onskip={() => {
 						move(1);
-					}}
-					onprevious={() => {
-						move(-1);
 					}}
 					onnotincome={() => {
 						change((id) => markNotIncome(appSql, id), current.id);
@@ -668,6 +731,12 @@
 </dialog>
 
 <style>
+	.history {
+		display: flex;
+		gap: 8px;
+		margin-bottom: 8px;
+	}
+
 	.column {
 		max-width: 760px;
 		margin-inline: auto;
