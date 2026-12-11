@@ -132,7 +132,7 @@
 						<div>
 							<strong>{count(n, 'donor', 'donors')}</strong>
 							may be the same person as another donor with the same name. One person with two donors gets
-							two letters, each with part of the total. Open Categorize payments and answer "Same donor"
+							two letters, each with part of the total. Open Categorize payments and answer "Same person"
 							or "New donor" for each.
 							<ul class="names">
 								{#each checklist.possibleMatches as entry (entry.donorId)}
