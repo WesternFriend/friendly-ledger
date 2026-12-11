@@ -8,6 +8,8 @@ Route: `/import`. Sidebar label: "Import".
 
 Design: artboard `Import` ("Import PayPal: preview before saving"). Compared on 3 December 2026: in step with this page. The screen is behind: see the end.
 
+Where it stands: Artboard and spec page in step. App behind: four changes wait for the work on the Import screen. See "Where the app is behind" at the end.
+
 ## Purpose
 
 The editor brings one PayPal report into the app, sees what will happen before anything is saved, and can take a whole import back later.
@@ -108,3 +110,14 @@ Not on the artboard: choosing columns by hand, the file that is not a PayPal sta
 2. ~~The mapping from step 2 is remembered as a setting, for the next import.~~ Dropped: no column mapping in v1 (decision D70).
 3. One file per import. A custom statement that covers several months is still one file.
 4. When backups are added, the line "A backup is made before every import." comes back (`release.md`).
+
+## Where the app is behind
+
+Compared on 3 December 2026. The artboard and the spec page agree. The app is behind in four places, which wait for the work on the Import screen:
+
+| The spec page and the artboard say                                                                                                    | The app still does                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| New donors and new PayPal subscriptions are one line under the groups: "Also in this file: …". The groups add up to the new payments. | Lists "New subscriptions" and "New donors" as two rows of the groups. |
+| The heading has the count: "What the app suggests for the 84 new payments".                                                           | "What the app suggests for the new payments".                         |
+| After the import: "75 have a suggestion. 9 need your decision."                                                                       | Only "84 payments imported."                                          |
+| The history has the heading "Earlier imports".                                                                                        | "Import history".                                                     |

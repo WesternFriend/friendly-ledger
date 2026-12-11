@@ -14,7 +14,7 @@ const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 
 const NO_NETWORK = 'No network calls from app code. See docs/privacy.md, "Network use".';
 
-// Only the db layer talks to SQLite (docs/decisions.md, D3).
+// Only the db layer talks to SQLite (docs/decisions/D3.md).
 const SQL_PLUGIN = {
 	name: '@tauri-apps/plugin-sql',
 	message: 'Only src/lib/db/ talks to SQLite. Import from #lib/db/ instead.'

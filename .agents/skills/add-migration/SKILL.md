@@ -5,7 +5,7 @@ description: Use when adding or changing a database migration, table, column or 
 
 # Add or change a migration
 
-The full rules are in `src-tauri/migrations/README.md` and `docs/decisions.md` (D19, D20, D56). This is the short version, in the order to follow.
+The full rules are in `src-tauri/migrations/README.md` and `docs/decisions/` (D19, D20, D56). This is the short version, in the order to follow.
 
 ## 1. Check whether migrations are frozen
 
