@@ -100,7 +100,7 @@ Typing months of checks by hand makes it easy to enter one check twice (example 
 
 Shown as "⚠ Check 4:" and the text, in a row of its own under the check, like a row message but in the style of a note.
 
-- The same donor is the donor the row goes to: the one donor with the name, or the one the editor chose between namesakes. A row for a new donor never matches a saved check. Two rows of this deposit for the same new name are one new donor, so they match each other.
+- The same donor is the donor the row goes to: the one donor with the name, or the one the editor chose between namesakes. A row for a new donor never matches a saved check. Two rows of this deposit for the same new name are one new donor, so they match each other. A row still waiting for the choice between namesakes matches nothing until she chooses.
 - Check numbers are compared as typed, without the spaces before and after. "1042" and "01042" are different numbers. A row with no check number never matches.
 - A saved deposit that is opened again is compared with the other deposits only. Its own rows are compared with each other, as they are now on the screen, so a check is never compared with itself.
 - It is a note, not a block. Two checks with one number from one donor are almost always a mistake, but the editor decides. Save stays enabled. There is no question to confirm: the screen asks nothing before "Save anyway" either, and the note stays under the row until the row changes.

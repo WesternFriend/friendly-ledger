@@ -9,7 +9,7 @@ import {
 	readCheckRow,
 	repeatLine,
 	repeatNotes,
-	rowDonorId,
+	rowIdentity,
 	saveBlocker,
 	SPLIT,
 	whoFirst,
@@ -363,11 +363,32 @@ describe('a check that is already saved (examples D7)', () => {
 		expect(repeatNotes([alex('1042')], [later, MARCH], null)[0]).toContain('Mar 3, 2026');
 	});
 
-	it('rowDonorId: the chosen donor, the one donor with the name, or null', () => {
-		expect(rowDonorId('', [ALEX])).toBe(ALEX);
-		expect(rowDonorId('', [])).toBeNull();
-		expect(rowDonorId('', [ALEX, SAM])).toBeNull();
-		expect(rowDonorId(String(SAM), [ALEX, SAM])).toBe(SAM);
-		expect(rowDonorId('new', [ALEX])).toBeNull();
+	it('D7: the row goes to the stored donor, by name in any capitals, with the stored name', () => {
+		const typed = { donor: 'alex sample ', donorChoice: '', number: '1042' };
+		const row = rowIdentity(typed, [{ id: ALEX, name: 'Alex Sample' }]);
+		expect(row).toEqual({ number: '1042', donor: 'Alex Sample', donorId: ALEX });
+		expect(repeatNotes([row], [MARCH], null)).toEqual([
+			`Check no. 1042 from Alex Sample is already saved, in the deposit of Mar 3, 2026. ${SAME}`
+		]);
+	});
+
+	it('rowIdentity: the chosen donor, a new donor, or nothing while the choice is open', () => {
+		const pats = [
+			{ id: ALEX, name: 'Pat Example' },
+			{ id: SAM, name: 'Pat Example' }
+		];
+		const pat = (donorChoice: string) => ({ donor: 'Pat Example', donorChoice, number: '3' });
+		expect(rowIdentity(pat(String(SAM)), pats)?.donorId).toBe(SAM);
+		expect(rowIdentity(pat('new'), pats)).toEqual({
+			number: '3',
+			donor: 'Pat Example',
+			donorId: null
+		});
+		expect(rowIdentity(pat(''), [])?.donorId).toBeNull();
+		// Undecided: not known yet, so it matches nothing, not even a new Pat Example.
+		expect(rowIdentity(pat(''), pats)).toBeNull();
+		expect(
+			repeatNotes([rowIdentity(pat('new'), pats), rowIdentity(pat(''), pats)], [], null)
+		).toEqual([null, null]);
 	});
 });

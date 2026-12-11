@@ -21,7 +21,7 @@
 		readCheckRow,
 		repeatLine,
 		repeatNotes,
-		rowDonorId,
+		rowIdentity,
 		saveBlocker,
 		SPLIT,
 		whoQuestion,
@@ -231,15 +231,7 @@
 	const repeats = $derived(
 		draft
 			? repeatNotes(
-					draft.rows.map((row) => {
-						const namesakes = sameName(row.donor);
-						const donorId = rowDonorId(
-							row.donorChoice,
-							namesakes.map((donor) => donor.id)
-						);
-						const stored = namesakes.find((donor) => donor.id === donorId);
-						return { number: row.number, donor: stored?.name ?? row.donor, donorId };
-					}),
+					draft.rows.map((row) => rowIdentity(row, sameName(row.donor))),
 					savedChecks,
 					draft.id
 				)

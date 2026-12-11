@@ -284,14 +284,32 @@ export interface RowIdentity {
 	donorId: number | null;
 }
 
+/** The donor the editor chose, or the one donor with the name. undefined for a new donor. */
+function chosenDonor<T extends { id: number }>(
+	donorChoice: string,
+	namesakes: readonly T[]
+): T | undefined {
+	if (donorChoice === 'new') return undefined;
+	if (donorChoice === '') return namesakes[0];
+	return namesakes.find((entry) => String(entry.id) === donorChoice);
+}
+
 /**
- * The donor a row goes to: the donor the editor chose, or the one donor with the name.
- * null for a new donor, or while she still has to choose between namesakes.
+ * Who a row goes to, for the note about a check entered twice: the donor the editor chose,
+ * or the one donor with the name, with the donor's stored name. A new donor keeps the name as
+ * typed. null while she still has to choose between namesakes: the donor is not known yet.
  */
-export function rowDonorId(donorChoice: string, namesakes: readonly number[]): number | null {
-	if (donorChoice === 'new') return null;
-	if (donorChoice !== '') return Number(donorChoice);
-	return namesakes.length === 1 ? (namesakes[0] ?? null) : null;
+export function rowIdentity(
+	row: Pick<CheckDraft, 'donor' | 'donorChoice' | 'number'>,
+	namesakes: readonly { id: number; name: string }[]
+): RowIdentity | null {
+	if (needsWho(row.donor.trim(), namesakes.length, row.donorChoice)) return null;
+	const donor = chosenDonor(row.donorChoice, namesakes);
+	return {
+		number: row.number,
+		donor: donor?.name ?? row.donor,
+		donorId: donor?.id ?? null
+	};
 }
 
 /**
@@ -316,14 +334,14 @@ const SAME_CHECK = 'If it is the same check, remove this row.';
  * openBatchId is null for a new deposit.
  */
 export function repeatNotes(
-	rows: readonly RowIdentity[],
+	rows: readonly (RowIdentity | null)[],
 	saved: readonly SavedCheck[],
 	openBatchId: number | null
 ): (string | null)[] {
 	const earlier = new Map<string, number>();
 	return rows.map((row, index) => {
-		const key = rowKey(row);
-		if (key === null) return null;
+		const key = row === null ? null : rowKey(row);
+		if (row === null || key === null) return null;
 		const first = `Check no. ${row.number.trim()} from ${row.donor.trim()}`;
 		const before = earlier.get(key);
 		if (before !== undefined) {
