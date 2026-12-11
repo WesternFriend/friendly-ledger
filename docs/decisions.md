@@ -175,7 +175,7 @@ Status: Active for the prototype. To confirm with the editor and the accountant 
 
 **D42. 2026-12-03. A check date typed with no year takes the year of the deposit, or the year before when that date would be after the deposit.**
 Why: typing "11/02" is faster than a full date, and a check cannot be deposited before it was written. "12/28" in a deposit of January 5, 2027 is therefore December 28, 2026. This sets the letter year, so the rule is tested.
-Status: Active for the prototype. To confirm with the editor.
+Status: **Replaced** by D61.
 
 **D43. 2026-12-03. A check gets one account on the Record checks screen and is confirmed when its batch is saved. The Categorize screen lists PayPal payments only.**
 Why: the account starts empty and the editor chooses it on every row, so nothing is applied silently. The Categorize screen is built around PayPal details. Showing checks there needs design work that the prototype does not need.
@@ -254,4 +254,8 @@ Status: Active.
 
 **D60. 2026-12-10. For now, the developer builds, signs and notarizes releases on their own Mac.**
 Why: on 10 December, GitHub's macOS runners could not be found for over 15 minutes, again and again, so the release workflow could not build the first test release. The editor needs a build to test. `scripts/release-local.sh` builds a pushed release tag in a clean worktree, runs every check, signs with the certificate in the developer's keychain, notarizes, checks the result, and uploads the `.dmg` and its SHA-256 checksum to a draft release. A local build has no build provenance from GitHub, so the checksum stands in for it. The developer runs the script; an agent never does, because it uses the certificate and the notarization key. The release workflow stays, but runs only when started by hand. This pauses D58. Go back to D58 when the macOS runners are reliable again: start the workflow by hand for a test tag, and if it works, let tags start it again.
+Status: Active.
+
+**D61. 2026-12-11. The date on a check is a full date with a year, entered in a date field with a calendar. The app does not work out the year.**
+Why: at the check-in on 11 December the editor asked for a year on the check date and for a calendar. The date on the check sets the tax year (D41), so she should see the year she enters. The field is the same kind as "Deposit date". Replaces D42.
 Status: Active.

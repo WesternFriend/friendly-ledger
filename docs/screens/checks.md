@@ -1,6 +1,6 @@
 # Screen: Record checks
 
-Status: built for the demo on 11 December 2026. On 3 December 2026 the product owner compared it with the artboard and settled the wording: plain words for what a check was for, a question for two donors with one name, and no "batch" on screen (decision D55). Not clicked through by the product owner yet.
+Status: built for the demo on 11 December 2026. Changed after the editor's check-in on 11 December 2026: the date on a check has a year and a calendar (decision D61), "Check no." comes before the name, and the line beside Save says what is missing. On 3 December 2026 the product owner compared it with the artboard and settled the wording: plain words for what a check was for, a question for two donors with one name, and no "batch" on screen (decision D55). Not clicked through by the product owner yet.
 
 Sources: the design canvas (layout), `SPEC.md` sections 4.3 and 5.3, `examples.md` section D, decisions D41 to D45 and D55, and `glossary.md`.
 
@@ -40,9 +40,9 @@ The band is a row of its own under the two fields. It shows "Checks entered" and
 
 ### The rows
 
-One row for each check. The columns: "Date on the check", "Name on the check", "Check no.", "Amount" and "What it was for".
+One row for each check. The columns: "Date on the check", "Check no.", "Name on the check", "Amount" and "What it was for".
 
-- **Date on the check:** typed as month/day ("11/02"). A year can be added ("11/02/26"). With no year, the check takes the year of the deposit. If that date would be after the deposit, it is the year before: "12/28" in a deposit of Jan 5, 2027 is Dec 28, 2026 (decision D42).
+- **Date on the check:** a date field with month, day and year, like "Deposit date". It can be typed or chosen from the calendar. The app does not work out the year (decision D61).
 - **Name on the check:** the field offers the names of the donors the app knows. Capitals do not count. A label beside the name says who the check goes to:
   - "Existing donor": one donor has the name.
   - "Organization": that donor is stored as an organization.
@@ -83,8 +83,7 @@ The app never picks one (example D5, decision D45). Under the row it asks: "Two 
 
 Shown under the row:
 
-- "Enter the date on the check as month/day, for example 11/02."
-- "Enter the deposit date first."
+- "Enter the date on the check, with the year."
 - "Enter the name on the check."
 - "Enter the amount, for example 75 or 75.00."
 - "Choose what the check was for." Also shown while "Other account…" has no account yet.
@@ -93,7 +92,17 @@ Shown under the row:
 
 - "Save checks" when the checks match the bank statement. "Save anyway" when they do not: the deposit is saved and Home lists it under "Needs your attention" ("1 deposit does not match the bank statement").
 - Save stays disabled until the deposit date, the bank statement amount and at least one check are entered, and no row has a message or an open question.
-- Beside the buttons: "Checks with one choice are confirmed when saved. "Split…" checks go to Categorize."
+- While Save is disabled, the line beside the buttons says the first thing missing:
+
+  | What is missing               | Line                                               |
+  | ----------------------------- | -------------------------------------------------- |
+  | The deposit date              | "Enter the deposit date to save."                  |
+  | The bank statement amount     | "Enter the deposit on the bank statement to save." |
+  | The choice between two donors | "Choose who wrote the Pat Example check first."    |
+  | A row has a message           | "Fix the checks marked ⚠ to save."                 |
+  | A check                       | "Enter at least one check to save."                |
+
+- When nothing is missing, the line is: "Checks with one choice are confirmed when saved. "Split…" checks go to Categorize."
 - A check with one account is stored as a confirmed payment with one split line.
 - A check marked "Split…" is stored as Needs your decision with the reason "This check needs a split. Enter the accounts and amounts." The editor gives it its split lines on the Categorize screen (decision D44).
 - The tax year comes from the date on the check. The month comes from the deposit date (decision D41).
@@ -110,5 +119,7 @@ Compared with the artboard `Checks` on 3 December 2026.
 - When the checks do not match, the band on the artboard ends with "Usually a missing check or a typing mistake." The screen says "A missing check or a typing mistake is the usual cause."
 - On the artboard the line beside Save is shown only while the question about a donor is open. The screen shows the shorter line the rest of the time.
 - The artboard names the accounts in short ("420 Contributions"). The screen uses the names from Settings.
+- The artboard has the columns in the order date, name, check no. The screen has date, check no., name (the editor's check-in, 11 December 2026).
+- The artboard shows the check date as "11/02". The screen has a date field with a year and a calendar (decision D61).
 - Built, not on the artboard: every field of every row can be changed, "Add a check" and "Remove", the list of deposits, "Cancel", "Delete this deposit", the messages under a row, and the closed month.
 - Not built: "Attach scans", choosing the tax year by hand, and marking an amount that is unusual for a donor (outside the MVP, and no longer on the artboard).

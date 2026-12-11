@@ -22,7 +22,7 @@ Checked on 3 December 2026.
 | Home             | `/`                | `home.md`       | `Main`          | In step. Designed, not built: a closed month with "Reopen it".                                              |
 | Import           | `/import`          | `import.md`     | `Import`        | Artboard and spec page in step. App behind: four changes wait for the work on the Import screen. See below. |
 | Categorize       | `/categorize`      | `categorize.md` | `CategorizeV2`  | In step. The old design, `Review`, is on the Archive page of the canvas.                                    |
-| Record checks    | `/checks`          | `checks.md`     | `Checks`        | In step (D55). Two small wording differences are in the spec page.                                          |
+| Record checks    | `/checks`          | `checks.md`     | `Checks`        | Spec page and app in step. Artboard behind: column order and the date field (D61). See the spec page.       |
 | Settings         | `/settings`        | `settings.md`   | `Settings`      | In step. The wording the product owner chose to keep is in the spec page.                                   |
 | Price list       | `/settings/prices` | `price-list.md` | `PriceList`     | In step.                                                                                                    |
 | Donors           | `/donors`          | None yet        | None yet        | Not built. The route is a placeholder.                                                                      |

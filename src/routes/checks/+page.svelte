@@ -18,8 +18,8 @@
 		opensAsOther,
 		parseCheckAmount,
 		readCheckRow,
+		saveBlocker,
 		SPLIT,
-		whoFirst,
 		whoQuestion,
 		type CheckDraft,
 		type CheckEntry
@@ -87,14 +87,12 @@
 	}
 
 	function toRow(entry: CheckEntry): Row {
-		const [, month = '', day = ''] = entry.dateLocal.split('-');
 		nextKey += 1;
 		return {
 			key: nextKey,
 			id: entry.id,
 			donorChoice: entry.donorChoice === null ? '' : String(entry.donorChoice),
-			// The full year is kept, so a date from the year before stays as it is.
-			date: `${Number(month)}/${Number(day)}/${entry.dateLocal.slice(0, 4)}`,
+			date: entry.dateLocal,
 			donor: entry.donorName,
 			number: entry.checkNumber ?? '',
 			amount: formatCents(entry.amountCents).replace('$', ''),
@@ -195,11 +193,7 @@
 	}
 
 	const read = $derived(
-		draft
-			? draft.rows.map((row) =>
-					readCheckRow(row, draft?.depositDate ?? '', sameName(row.donor).length)
-				)
-			: []
+		draft ? draft.rows.map((row) => readCheckRow(row, sameName(row.donor).length)) : []
 	);
 	const entries = $derived(read.flatMap((row) => (row.kind === 'ok' ? [row.entry] : [])));
 	const expectedCents = $derived(draft ? parseCheckAmount(draft.expected) : null);
@@ -209,19 +203,11 @@
 			entries.map((entry) => entry.amountCents)
 		)
 	);
-	const hasError = $derived(read.some((row) => row.kind === 'error'));
-	/** The first check that waits for the choice between donors with one name. */
-	const openQuestion = $derived(
-		read.flatMap((row) => (row.kind === 'error' && row.who !== undefined ? [row.who] : []))[0]
+	/** Why Save is disabled, or null when the deposit can be saved. */
+	const blocker = $derived(
+		draft ? saveBlocker({ depositDate: draft.depositDate, expectedCents, rows: read }) : null
 	);
-	const canSave = $derived(
-		!busy &&
-			draft !== null &&
-			draft.depositDate !== '' &&
-			expectedCents !== null &&
-			entries.length > 0 &&
-			!hasError
-	);
+	const canSave = $derived(!busy && draft !== null && blocker === null);
 
 	async function save() {
 		if (!draft || expectedCents === null || !canSave) return;
@@ -319,8 +305,8 @@
 			<thead>
 				<tr>
 					<th scope="col">Date on the check</th>
-					<th scope="col">Name on the check</th>
 					<th scope="col">Check no.</th>
+					<th scope="col">Name on the check</th>
 					<th scope="col" class="amount">Amount</th>
 					<th scope="col">What it was for</th>
 					<th scope="col"><span class="visually-hidden">Remove</span></th>
@@ -338,11 +324,18 @@
 						<td>
 							<input
 								id={`check-date-${row.key}`}
-								type="text"
+								type="date"
 								class="date"
-								placeholder="mm/dd"
 								aria-label={`Check ${position}: date on the check`}
 								bind:value={row.date}
+							/>
+						</td>
+						<td>
+							<input
+								type="text"
+								class="number"
+								aria-label={`Check ${position}: check number`}
+								bind:value={row.number}
 							/>
 						</td>
 						<td>
@@ -364,14 +357,6 @@
 									</span>
 								{/if}
 							</span>
-						</td>
-						<td>
-							<input
-								type="text"
-								class="number"
-								aria-label={`Check ${position}: check number`}
-								bind:value={row.number}
-							/>
 						</td>
 						<td class="amount">
 							<input
@@ -496,8 +481,8 @@
 			</button>
 		{/if}
 		<span class="muted">
-			{#if openQuestion !== undefined}
-				{whoFirst(openQuestion)}
+			{#if blocker !== null}
+				{blocker}
 			{:else}
 				Checks with one choice are confirmed when saved. "Split…" checks go to Categorize.
 			{/if}
@@ -694,7 +679,7 @@
 	}
 
 	.checks input.date {
-		width: 110px;
+		width: 150px;
 	}
 
 	.checks input.number {
