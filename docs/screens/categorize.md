@@ -21,7 +21,8 @@ The one-at-a-time view asks one question and offers answers. It is one column, a
 1. **Top line:** "‹ October 2026 · 12 to do ›", with a small "Filter" on the right.
 2. **Progress bar:** a thin bar under the top line.
 3. **"Saved." message,** only after a confirm.
-4. **The payment,** as one card:
+4. **"‹ Back" and "Forward ›",** two small buttons on one line, for the payments she has seen.
+5. **The payment,** as one card:
    1. Header: when, who and how much.
    2. The question, or a statement when the app has a suggestion, with the reason as one sentence under it.
    3. The answers, as radio cards. Each one says what it does to the letter.
@@ -38,6 +39,15 @@ There is no "1 of 12" counter, and no row of menus for month, view and filter.
 - The progress bar shows the share of the month's payments that are done (confirmed or not income), in the accent color on a gray track. It is decoration: the count in the heading says the same in words.
 
 Order of the queue: payments that need a decision first, then suggested ones grouped by reason, each group by date.
+
+### Back and forward
+
+Added after the editor's check-in on 11 December 2026: she wants to go back to a payment she categorized or skipped, to compare it with another or to correct it.
+
+- "‹ Back" shows the payment she saw before this one, whatever she did with it: confirmed, skipped or marked as not income. "Forward ›" goes the other way again. They work like the buttons of a web browser: going on to a payment she has not seen from an earlier one clears what was ahead.
+- A payment opened with "Back" or "Forward" is shown even when "Show" in the filter does not list it, so a confirmed payment opens with "You categorized this $90.00" and can be changed. After she confirms it, the screen goes on to the next payment to do.
+- The payments seen are remembered while the screen is open, for one month and one filter. Changing the month or the filter starts again.
+- A button with nowhere to go is disabled. In the Table view the line is not shown: the table already lists every payment.
 
 ### Filter
 
@@ -203,8 +213,7 @@ Shown for a subscription ID that is not linked: a "Plan" menu, filled in when th
 
 - **Confirm** is the only main button. The label says what will happen: "Confirm", or "Confirm and link subscription". ⌘↩ (Cmd+Enter) confirms from anywhere. Plain Enter confirms only when the focus is not in a field or a menu, so typing an amount and pressing Enter never confirms by accident.
 - **Skip** (secondary): moves on and leaves the payment as it is.
-- **More** (a small menu):
-  - "Previous".
+- **More** (a small menu), shown only when it has an action:
   - "Not income", not for a check: marks the payment as excluded. It leaves the queue and can be restored from the filter.
 - Hint beside the buttons: "⌘↩ confirms".
 

@@ -2,6 +2,7 @@
 // Pure code: what the editor typed in, checks and messages out.
 
 import { BOOKS_ACCOUNT, SUBSCRIPTION_ACCOUNT } from './answers.ts';
+import { formatDate } from './import-plan.ts';
 import { formatCents, toCents } from './money.ts';
 
 function isRealDate(year: number, month: number, day: number): boolean {
@@ -11,36 +12,17 @@ function isRealDate(year: number, month: number, day: number): boolean {
 	);
 }
 
-function iso(year: number, month: number, day: number): string {
-	const pad = (value: number) => String(value).padStart(2, '0');
-	return `${year}-${pad(month)}-${pad(day)}`;
-}
-
-const CHECK_DATE = /^(\d{1,2})\/(\d{1,2})(?:\/(\d{2}|\d{4}))?$/;
+const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /**
- * Reads the date written on a check: "11/2", "11/02/26" or "11/02/2026". Returns
- * YYYY-MM-DD, or null when it is not a date.
- *
- * A date with no year takes the year of the deposit. A check cannot be deposited before it
- * was written, so when that date would be after the deposit, it is the year before: "12/28"
- * in a deposit of Jan 5, 2027 is Dec 28, 2026. This matters because the tax year comes from
- * the date on the check (decision D42).
+ * Reads the date on a check from its date field, which gives YYYY-MM-DD with the year
+ * (decision D61). Returns the date, or null when it is empty or not a real date.
  */
-export function parseCheckDate(input: string, depositDate: string): string | null {
-	const match = CHECK_DATE.exec(input.trim());
+export function parseCheckDate(input: string): string | null {
+	const match = ISO_DATE.exec(input.trim());
 	if (!match) return null;
-	const [month, day] = [Number(match[1]), Number(match[2])];
-	const typedYear = match[3];
-	if (typedYear !== undefined) {
-		const year = typedYear.length === 2 ? 2000 + Number(typedYear) : Number(typedYear);
-		return isRealDate(year, month, day) ? iso(year, month, day) : null;
-	}
-	const depositYear = Number(depositDate.slice(0, 4));
-	if (!Number.isInteger(depositYear) || depositYear < 2000) return null;
-	const sameYear = iso(depositYear, month, day);
-	const year = sameYear > depositDate ? depositYear - 1 : depositYear;
-	return isRealDate(year, month, day) ? iso(year, month, day) : null;
+	const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+	return year >= 2000 && isRealDate(year, month, day) ? match[0] : null;
 }
 
 /** How a typed name is compared with a donor's name: capitals and outer spaces do not count. */
@@ -153,12 +135,6 @@ export function whoFirst(name: string): string {
 	return `Choose who wrote the ${name.trim()} check first.`;
 }
 
-function dateMessage(date: string, depositDate: string): string {
-	return depositDate === '' && date !== ''
-		? 'Enter the deposit date first.'
-		: 'Enter the date on the check as month/day, for example 11/02.';
-}
-
 /** The message for a name that more than one donor has. The app never picks one itself. */
 export function sameNameMessage(name: string): string {
 	return `More than one donor is named ${name.trim()}. Choose which one this is.`;
@@ -189,12 +165,13 @@ function rowProblem(typed: {
  * Checks one row. A row with nothing typed in it is blank, and is not saved. sameName is how
  * many donors have the name on the check.
  */
-export function readCheckRow(draft: CheckDraft, depositDate: string, sameName: number): CheckRow {
+export function readCheckRow(draft: CheckDraft, sameName: number): CheckRow {
 	const typed = [draft.date, draft.donor, draft.number, draft.amount].map((text) => text.trim());
 	if (typed.every((text) => text === '')) return { kind: 'blank' };
 	const [date = '', donor = '', number = '', amount = ''] = typed;
-	const dateLocal = parseCheckDate(date, depositDate);
-	if (dateLocal === null) return { kind: 'error', message: dateMessage(date, depositDate) };
+	const dateLocal = parseCheckDate(date);
+	if (dateLocal === null)
+		return { kind: 'error', message: 'Enter the date on the check, with the year.' };
 	const amountCents = parseCheckAmount(amount);
 	const { accountCode, donorChoice } = draft;
 	if (needsWho(donor, sameName, donorChoice)) {
@@ -236,8 +213,8 @@ export function batchBalance(
 		return {
 			totalCents,
 			matches: null,
-			title: 'Enter the deposit amount from the bank statement.',
-			text: 'The app then compares it with the checks.'
+			title: 'Not compared with the bank statement.',
+			text: 'Type the deposit on the bank statement to compare it with the checks.'
 		};
 	}
 	const difference = expectedCents - totalCents;
@@ -260,11 +237,145 @@ export function batchBalance(
 	};
 }
 
-/** "Matches", "$50.00 short" or "$50.00 more", for the list of deposits. */
-export function balanceLabel(expectedCents: number, totalCents: number): string {
+/**
+ * Why Save is disabled, in the line beside it: the first thing missing. null when the deposit
+ * can be saved. The bank statement amount is optional (decision D63), but one typed must be
+ * an amount: `expected` is the field as typed.
+ */
+export function saveBlocker(state: {
+	depositDate: string;
+	expected: string;
+	rows: readonly CheckRow[];
+}): string | null {
+	if (parseCheckDate(state.depositDate) === null) return 'Enter the deposit date to save.';
+	if (state.expected.trim() !== '' && parseCheckAmount(state.expected) === null) {
+		return 'Enter the deposit on the bank statement as an amount, for example 1250.00, or leave it empty.';
+	}
+	const who = state.rows.find((row) => row.kind === 'error' && row.who !== undefined);
+	if (who?.kind === 'error' && who.who !== undefined) return whoFirst(who.who);
+	if (state.rows.some((row) => row.kind === 'error')) return 'Fix the checks marked ⚠ to save.';
+	if (!state.rows.some((row) => row.kind === 'ok')) return 'Enter at least one check to save.';
+	return null;
+}
+
+/**
+ * "Matches", "$50.00 short" or "$50.00 more", for the list of deposits. "Not compared" for a
+ * deposit saved without a bank statement amount (decision D63).
+ */
+export function balanceLabel(expectedCents: number | null, totalCents: number): string {
+	if (expectedCents === null) return 'Not compared';
 	const difference = expectedCents - totalCents;
 	if (difference === 0) return 'Matches the bank statement';
 	return difference > 0
 		? `${formatCents(difference)} short`
 		: `${formatCents(-difference)} more than the bank statement`;
+}
+
+/**
+ * A saved check with a number and a donor, for the note about a check entered twice. The
+ * database gives them earliest deposit first, with the number trimmed.
+ */
+export interface SavedCheck {
+	batchId: number;
+	/** The deposit date of its batch, YYYY-MM-DD. */
+	depositDate: string;
+	donorId: number;
+	checkNumber: string;
+}
+
+/** One row of the open deposit, with the donor it goes to. */
+export interface RowIdentity {
+	/** The number as typed. */
+	number: string;
+	/** The stored name of the donor, or the name as typed for a new donor. */
+	donor: string;
+	/** The donor the row goes to, or null for a new donor. */
+	donorId: number | null;
+}
+
+/** The donor the editor chose, or the one donor with the name. undefined for a new donor. */
+function chosenDonor<T extends { id: number }>(
+	donorChoice: string,
+	namesakes: readonly T[]
+): T | undefined {
+	if (donorChoice === 'new') return undefined;
+	if (donorChoice === '') return namesakes[0];
+	return namesakes.find((entry) => String(entry.id) === donorChoice);
+}
+
+/**
+ * Who a row goes to, for the note about a check entered twice: the donor the editor chose,
+ * or the one donor with the name, with the donor's stored name. A new donor keeps the name as
+ * typed. null while she still has to choose between namesakes: the donor is not known yet.
+ */
+export function rowIdentity(
+	row: Pick<CheckDraft, 'donor' | 'donorChoice' | 'number'>,
+	namesakes: readonly { id: number; name: string }[]
+): RowIdentity | null {
+	if (needsWho(row.donor.trim(), namesakes.length, row.donorChoice)) return null;
+	const donor = chosenDonor(row.donorChoice, namesakes);
+	return {
+		number: row.number,
+		donor: donor?.name ?? row.donor,
+		donorId: donor?.id ?? null
+	};
+}
+
+/**
+ * Who a row is, for comparing rows of one deposit: the donor, or for a new donor the name,
+ * because saving makes one new donor of each name. null when the row has no number or no name.
+ */
+function rowKey(row: RowIdentity): string | null {
+	const number = row.number.trim();
+	if (number === '' || row.donor.trim() === '') return null;
+	const who = row.donorId === null ? `new:${donorKey(row.donor)}` : `donor:${row.donorId}`;
+	return `${who}|${number}`;
+}
+
+/** The end of each note: what to do if it is the same check. */
+const SAME_CHECK = 'If it is the same check, remove this row.';
+
+/**
+ * The note under each row about a check that may be entered twice (examples D7), or null.
+ * A row matches a saved check with the same number and donor, in any deposit but the open
+ * one, or an earlier row of the open deposit. The open deposit's saved checks are left out:
+ * its rows on the screen stand for them, so a check is never compared with itself.
+ * openBatchId is null for a new deposit.
+ */
+export function repeatNotes(
+	rows: readonly (RowIdentity | null)[],
+	saved: readonly SavedCheck[],
+	openBatchId: number | null
+): (string | null)[] {
+	const earlier = new Map<string, number>();
+	return rows.map((row, index) => {
+		const key = row === null ? null : rowKey(row);
+		if (row === null || key === null) return null;
+		const first = `Check no. ${row.number.trim()} from ${row.donor.trim()}`;
+		const before = earlier.get(key);
+		if (before !== undefined) {
+			return `${first} is already in this deposit, as check ${before + 1}. ${SAME_CHECK}`;
+		}
+		earlier.set(key, index);
+		if (row.donorId === null) return null;
+		// The first match is the earliest deposit: the database gives them in that order.
+		const match = saved.find(
+			(check) =>
+				check.batchId !== openBatchId &&
+				check.donorId === row.donorId &&
+				check.checkNumber === row.number.trim()
+		);
+		return match
+			? `${first} is already saved, in the deposit of ${formatDate(match.depositDate)}. ${SAME_CHECK}`
+			: null;
+	});
+}
+
+/** The line beside Save while one or more checks may be entered twice. */
+export function repeatLine(positions: readonly number[]): string | null {
+	if (positions.length === 0) return null;
+	if (positions.length === 1) {
+		return `Check ${positions[0]} may be entered twice. Look at the note under it before you save.`;
+	}
+	return `${positions.length} checks may be entered twice. Look at the notes under them before you save.`;
 }

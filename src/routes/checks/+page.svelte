@@ -5,6 +5,7 @@
 		listBatches,
 		loadBatch,
 		loadCheckChoices,
+		loadSavedChecks,
 		saveBatch,
 		type BatchSummary,
 		type CheckChoices,
@@ -18,11 +19,15 @@
 		opensAsOther,
 		parseCheckAmount,
 		readCheckRow,
+		repeatLine,
+		repeatNotes,
+		rowIdentity,
+		saveBlocker,
 		SPLIT,
-		whoFirst,
 		whoQuestion,
 		type CheckDraft,
-		type CheckEntry
+		type CheckEntry,
+		type SavedCheck
 	} from '#lib/domain/checks.ts';
 	import { formatDate } from '#lib/domain/import-plan.ts';
 	import { formatCents } from '#lib/domain/money.ts';
@@ -44,6 +49,8 @@
 
 	let batches = $state.raw<BatchSummary[]>([]);
 	let choices = $state.raw<CheckChoices | null>(null);
+	/** The saved checks with a number, for the note about a check entered twice. */
+	let savedChecks = $state.raw<SavedCheck[]>([]);
 	let draft = $state<Draft | null>(null);
 	let loaded = $state(false);
 	let busy = $state(false);
@@ -51,13 +58,38 @@
 	let saved = $state('');
 	let deleteDialog = $state<HTMLDialogElement>();
 	let nextKey = 0;
+	/** Escape hides the tip of the "?" until the pointer or the focus comes back. */
+	let tipHidden = $state(false);
+
+	// Escape hides the tip of the "?", wherever the focus is (WCAG 1.4.13).
+	function hideTipOnEscape(event: KeyboardEvent) {
+		if (event.key === 'Escape') tipHidden = true;
+	}
+
+	const EXPECTED_HELP =
+		'Type the deposit total from the bank statement, if you have it. The app adds up the checks you enter and compares the two, so a missing check or a typing mistake shows before you save. Without it, the deposit is saved but not compared.';
+	/** Date fields left half typed (the value stays empty until the date is whole). */
+	let halfTyped = $state<Record<string, boolean>>({});
+
+	/** True for a date field with nothing typed: it then hides the gray date WebKit draws. */
+	function looksEmpty(field: string, value: string): boolean {
+		return value === '' && halfTyped[field] !== true;
+	}
+
+	function noteHalfTyped(field: string, input: HTMLInputElement) {
+		halfTyped[field] = input.validity.badInput;
+	}
 
 	function describe(problem: unknown): string {
 		return problem instanceof Error ? problem.message : 'Close the app and open it again.';
 	}
 
 	async function refresh() {
-		[batches, choices] = await Promise.all([listBatches(appSql), loadCheckChoices(appSql)]);
+		[batches, choices, savedChecks] = await Promise.all([
+			listBatches(appSql),
+			loadCheckChoices(appSql),
+			loadSavedChecks(appSql)
+		]);
 	}
 
 	onMount(async () => {
@@ -87,14 +119,12 @@
 	}
 
 	function toRow(entry: CheckEntry): Row {
-		const [, month = '', day = ''] = entry.dateLocal.split('-');
 		nextKey += 1;
 		return {
 			key: nextKey,
 			id: entry.id,
 			donorChoice: entry.donorChoice === null ? '' : String(entry.donorChoice),
-			// The full year is kept, so a date from the year before stays as it is.
-			date: `${Number(month)}/${Number(day)}/${entry.dateLocal.slice(0, 4)}`,
+			date: entry.dateLocal,
 			donor: entry.donorName,
 			number: entry.checkNumber ?? '',
 			amount: formatCents(entry.amountCents).replace('$', ''),
@@ -129,11 +159,13 @@
 	function startBatch() {
 		error = '';
 		saved = '';
+		halfTyped = {};
 		draft = { id: null, depositDate: '', expected: '', rows: [blankRow()] };
 		void tick().then(() => document.getElementById('deposit-date')?.focus());
 	}
 
 	async function openBatch(id: number) {
+		halfTyped = {};
 		error = '';
 		saved = '';
 		try {
@@ -142,7 +174,8 @@
 			draft = {
 				id,
 				depositDate: batch.depositDate,
-				expected: formatCents(batch.expectedCents).replace('$', ''),
+				expected:
+					batch.expectedCents === null ? '' : formatCents(batch.expectedCents).replace('$', ''),
 				rows: batch.entries.map((entry) => toRow(entry))
 			};
 		} catch (problem) {
@@ -195,36 +228,44 @@
 	}
 
 	const read = $derived(
+		draft ? draft.rows.map((row) => readCheckRow(row, sameName(row.donor).length)) : []
+	);
+	/** The note under each row about a check that may be entered twice (examples D7). */
+	const repeats = $derived(
 		draft
-			? draft.rows.map((row) =>
-					readCheckRow(row, draft?.depositDate ?? '', sameName(row.donor).length)
+			? repeatNotes(
+					draft.rows.map((row) => rowIdentity(row, sameName(row.donor))),
+					savedChecks,
+					draft.id
 				)
 			: []
 	);
+	/** The line beside Save while a check may be entered twice. */
+	const repeatWarning = $derived(
+		repeatLine(repeats.flatMap((note, index) => (note === null ? [] : [index + 1])))
+	);
 	const entries = $derived(read.flatMap((row) => (row.kind === 'ok' ? [row.entry] : [])));
 	const expectedCents = $derived(draft ? parseCheckAmount(draft.expected) : null);
+	/** True while "Deposit on bank statement" holds text that is not an amount. */
+	const expectedInvalid = $derived(
+		draft !== null && draft.expected.trim() !== '' && expectedCents === null
+	);
 	const balance = $derived(
 		batchBalance(
 			expectedCents,
 			entries.map((entry) => entry.amountCents)
 		)
 	);
-	const hasError = $derived(read.some((row) => row.kind === 'error'));
-	/** The first check that waits for the choice between donors with one name. */
-	const openQuestion = $derived(
-		read.flatMap((row) => (row.kind === 'error' && row.who !== undefined ? [row.who] : []))[0]
+	/** Why Save is disabled, or null when the deposit can be saved. */
+	const blocker = $derived(
+		draft
+			? saveBlocker({ depositDate: draft.depositDate, expected: draft.expected, rows: read })
+			: null
 	);
-	const canSave = $derived(
-		!busy &&
-			draft !== null &&
-			draft.depositDate !== '' &&
-			expectedCents !== null &&
-			entries.length > 0 &&
-			!hasError
-	);
+	const canSave = $derived(!busy && draft !== null && blocker === null);
 
 	async function save() {
-		if (!draft || expectedCents === null || !canSave) return;
+		if (!draft || !canSave) return;
 		busy = true;
 		error = '';
 		try {
@@ -264,6 +305,8 @@
 	}
 </script>
 
+<svelte:window onkeydown={hideTipOnEscape} />
+
 {#if draft}
 	<header class="top">
 		<div>
@@ -280,19 +323,46 @@
 		<div class="deposit">
 			<label>
 				Deposit date
-				<input id="deposit-date" type="date" bind:value={draft.depositDate} />
-			</label>
-			<label>
-				Deposit on bank statement
 				<input
+					id="deposit-date"
+					type="date"
+					class={{ empty: looksEmpty('deposit', draft.depositDate) }}
+					onblur={(event) => {
+						noteHalfTyped('deposit', event.currentTarget);
+					}}
+					bind:value={draft.depositDate}
+				/>
+			</label>
+			<div class="field">
+				<span class="field-label">
+					<label for="deposit-expected">Deposit on bank statement (optional)</label>
+					<span
+						class={['help', { hidden: tipHidden }]}
+						role="presentation"
+						onpointerenter={() => (tipHidden = false)}
+					>
+						<button
+							type="button"
+							aria-label="About Deposit on bank statement"
+							aria-describedby="expected-help"
+							onfocus={() => (tipHidden = false)}
+						>
+							?
+						</button>
+						<span id="expected-help" role="tooltip">{EXPECTED_HELP}</span>
+					</span>
+				</span>
+				<input
+					id="deposit-expected"
 					type="text"
 					class="money"
 					inputmode="decimal"
 					placeholder="0.00"
+					aria-describedby="expected-help"
 					bind:value={draft.expected}
-					aria-invalid={draft.expected.trim() !== '' && expectedCents === null}
+					aria-invalid={expectedInvalid}
 				/>
-			</label>
+			</div>
 		</div>
 	</header>
 
@@ -304,10 +374,13 @@
 			<span class="label">Checks entered</span>
 			<span class="figure">{formatCents(balance.totalCents)}</span>
 		</div>
-		<p>
-			<strong>{balance.matches === true ? '✓' : ''} {balance.title}</strong>
-			{balance.text}
-		</p>
+		<!-- Text that is not an amount: the line beside Save asks for one instead. -->
+		{#if !expectedInvalid}
+			<p>
+				<strong>{balance.matches === true ? '✓' : ''} {balance.title}</strong>
+				{balance.text}
+			</p>
+		{/if}
 	</div>
 
 	{#if error}
@@ -319,8 +392,8 @@
 			<thead>
 				<tr>
 					<th scope="col">Date on the check</th>
-					<th scope="col">Name on the check</th>
 					<th scope="col">Check no.</th>
+					<th scope="col">Name on the check</th>
 					<th scope="col" class="amount">Amount</th>
 					<th scope="col">What it was for</th>
 					<th scope="col"><span class="visually-hidden">Remove</span></th>
@@ -338,11 +411,21 @@
 						<td>
 							<input
 								id={`check-date-${row.key}`}
-								type="text"
-								class="date"
-								placeholder="mm/dd"
+								type="date"
+								class={['date', { empty: looksEmpty(`row-${row.key}`, row.date) }]}
+								onblur={(event) => {
+									noteHalfTyped(`row-${row.key}`, event.currentTarget);
+								}}
 								aria-label={`Check ${position}: date on the check`}
 								bind:value={row.date}
+							/>
+						</td>
+						<td>
+							<input
+								type="text"
+								class="number"
+								aria-label={`Check ${position}: check number`}
+								bind:value={row.number}
 							/>
 						</td>
 						<td>
@@ -364,14 +447,6 @@
 									</span>
 								{/if}
 							</span>
-						</td>
-						<td>
-							<input
-								type="text"
-								class="number"
-								aria-label={`Check ${position}: check number`}
-								bind:value={row.number}
-							/>
 						</td>
 						<td class="amount">
 							<input
@@ -457,6 +532,11 @@
 							</td>
 						</tr>
 					{/if}
+					{#if repeats[index]}
+						<tr class="row-note">
+							<td colspan="6">⚠ Check {position}: {repeats[index]}</td>
+						</tr>
+					{/if}
 					{#if state?.kind === 'error' && state.who === undefined}
 						<tr class="row-error">
 							<td colspan="6">⚠ Check {position}: {state.message}</td>
@@ -476,11 +556,11 @@
 	<div class="actions">
 		<button
 			type="button"
-			class={['button', { secondary: balance.matches !== true }]}
+			class={['button', { secondary: balance.matches === false || repeatWarning !== null }]}
 			disabled={!canSave}
 			onclick={save}
 		>
-			{balance.matches === false ? 'Save anyway' : 'Save checks'}
+			{balance.matches === false || repeatWarning !== null ? 'Save anyway' : 'Save checks'}
 		</button>
 		<button type="button" class="button secondary" disabled={busy} onclick={() => (draft = null)}>
 			Cancel
@@ -496,8 +576,10 @@
 			</button>
 		{/if}
 		<span class="muted">
-			{#if openQuestion !== undefined}
-				{whoFirst(openQuestion)}
+			{#if blocker !== null}
+				{blocker}
+			{:else if repeatWarning !== null}
+				{repeatWarning}
 			{:else}
 				Checks with one choice are confirmed when saved. "Split…" checks go to Categorize.
 			{/if}
@@ -543,7 +625,7 @@
 	{#if !loaded}
 		<p class="muted">Loading…</p>
 	{:else if batches.length === 0}
-		<p class="card">No deposits yet. Start one when the bank statement arrives.</p>
+		<p class="card">No deposits yet. Start one with New deposit.</p>
 	{:else}
 		<section class="card" aria-labelledby="batches-heading">
 			<h2 id="batches-heading">Deposits</h2>
@@ -560,14 +642,17 @@
 				</thead>
 				<tbody>
 					{#each batches as batch (batch.id)}
+						{@const compared = batch.expectedCents !== null}
 						{@const matches = batch.totalCents === batch.expectedCents}
 						<tr>
 							<td>{formatDate(batch.depositDate)}</td>
 							<td class="amount">{batch.checks}</td>
 							<td class="amount">{formatCents(batch.totalCents)}</td>
-							<td class="amount">{formatCents(batch.expectedCents)}</td>
-							<td class={matches ? 'matches' : 'off'}>
-								{matches ? '✓' : '⚠'}
+							<td class="amount">
+								{batch.expectedCents === null ? 'Not entered' : formatCents(batch.expectedCents)}
+							</td>
+							<td class={{ matches: compared && matches, off: compared && !matches }}>
+								{#if compared}{matches ? '✓' : '⚠'}{/if}
 								{balanceLabel(batch.expectedCents, batch.totalCents)}
 							</td>
 							<td>
@@ -606,7 +691,8 @@
 		gap: 12px;
 	}
 
-	.deposit label {
+	.deposit label,
+	.deposit .field {
 		display: grid;
 		gap: 4px;
 		font-size: 12px;
@@ -624,12 +710,71 @@
 		border-radius: var(--radius);
 	}
 
+	.field-label {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+	}
+
+	.help {
+		position: relative;
+	}
+
+	.help button {
+		width: 18px;
+		height: 18px;
+		padding: 0;
+		font: inherit;
+		font-size: 11px;
+		font-weight: 700;
+		line-height: 1;
+		color: var(--text-muted);
+		background: transparent;
+		border: 1px solid var(--border-strong);
+		border-radius: 50%;
+		cursor: help;
+	}
+
+	.help [role='tooltip'] {
+		position: absolute;
+		top: calc(100% + 6px);
+		right: 0;
+		z-index: 2;
+		display: none;
+		width: 280px;
+		padding: 10px 12px;
+		font-size: 13px;
+		font-weight: 400;
+		line-height: 1.4;
+		color: var(--text);
+		background: var(--surface);
+		border: 1px solid var(--border-strong);
+		border-radius: var(--radius);
+	}
+
+	.help:not(.hidden):hover [role='tooltip'],
+	.help:not(.hidden):focus-within [role='tooltip'] {
+		display: block;
+	}
+
 	.deposit input.money {
 		width: 140px;
 	}
 
 	input.money {
 		text-align: right;
+	}
+
+	/* An empty date field in the app's WebKit shows today's date in gray, which reads as a
+	   date already entered. Hide it until the field has focus, so an empty field looks empty. */
+	input.empty:not(:focus),
+	input.empty:not(:focus)::-webkit-datetime-edit,
+	input.empty:not(:focus)::-webkit-datetime-edit-month-field,
+	input.empty:not(:focus)::-webkit-datetime-edit-day-field,
+	input.empty:not(:focus)::-webkit-datetime-edit-year-field,
+	input.empty:not(:focus)::-webkit-datetime-edit-text {
+		color: transparent;
+		-webkit-text-fill-color: transparent;
 	}
 
 	input[aria-invalid='true'] {
@@ -694,7 +839,7 @@
 	}
 
 	.checks input.date {
-		width: 110px;
+		width: 150px;
 	}
 
 	.checks input.number {
@@ -783,6 +928,12 @@
 		padding-top: 0;
 		color: var(--warn-text);
 		background: var(--warn-bg);
+	}
+
+	/* A note, not a block: no background, so it does not read like a row message to fix. */
+	.row-note td {
+		padding-top: 0;
+		color: var(--warn-text);
 	}
 
 	.add {

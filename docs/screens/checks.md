@@ -1,8 +1,8 @@
 # Screen: Record checks
 
-Status: built for the demo on 11 December 2026. On 3 December 2026 the product owner compared it with the artboard and settled the wording: plain words for what a check was for, a question for two donors with one name, and no "batch" on screen (decision D55). Not clicked through by the product owner yet.
+Status: built for the demo on 11 December 2026. Changed after the editor's check-in on 11 December 2026: the date on a check has a year and a calendar (decision D61), "Check no." comes before the name, and the line beside Save says what is missing. Also on 11 December 2026: a deposit can have any date, so the earlier checks of the year can be typed in (decision D62), a check already saved is pointed out under its row (example D7), and "Deposit on bank statement" is optional (decision D63). On 3 December 2026 the product owner compared it with the artboard and settled the wording: plain words for what a check was for, a question for two donors with one name, and no "batch" on screen (decision D55). Not clicked through by the product owner yet.
 
-Sources: the design canvas (layout), `SPEC.md` sections 4.3 and 5.3, `examples.md` section D, decisions D41 to D45 and D55, and `glossary.md`.
+Sources: the design canvas (layout), `SPEC.md` sections 4.3 and 5.3, `examples.md` section D, decisions D41 to D45, D55 and D61 to D63, and `glossary.md`.
 
 Route: `/checks`. Sidebar label: "Record checks".
 
@@ -17,32 +17,37 @@ The docs and the code call the group of checks a "deposit batch" (`glossary.md`)
 ## List of deposits
 
 - Title "Record checks" and the button "New deposit".
-- A table, "Deposits", newest deposit first: deposit date, number of checks, checks entered, bank statement amount, and how they compare ("Matches the bank statement", "$50.00 short" or "$50.00 more than the bank statement"). "Open" opens a deposit to change it.
-- Empty state: "No deposits yet. Start one when the bank statement arrives."
+- A table, "Deposits", newest deposit first: deposit date, number of checks, checks entered, bank statement amount, and how they compare ("Matches the bank statement", "$50.00 short" or "$50.00 more than the bank statement"). A deposit saved without a bank statement amount shows "Not entered" and "Not compared", with no ✓ or ⚠. "Open" opens a deposit to change it.
+- Empty state: "No deposits yet. Start one with New deposit." (It no longer waits for the bank statement: the amount is optional, decision D63.)
 - After saving: "Saved the deposit of Nov 21, 2026: 8 checks, $1,250.00."
 
 ## One deposit
 
 - Title "Record checks". Under it the heading "New deposit", or "Deposit of Nov 21, 2026" for a saved one.
 - Help: "Enter each check from the stack. Tab moves to the next field. Enter adds a new row."
-- Two fields at the top: "Deposit date" and "Deposit on bank statement".
+- Two fields at the top: "Deposit date" and "Deposit on bank statement (optional)".
+- "Deposit on bank statement" is optional (decision D63). With it, the app compares the checks with the bank statement. Without it, the deposit is saved and not compared. She can add the amount later by opening the deposit again.
+- The deposit date can be any date, also in an earlier month of the year. The checks of January to November 2026 are typed in this way, one deposit at a time, with each deposit's real date (decision D62). Only a closed month refuses a deposit.
+- Beside "Deposit on bank statement", a small "?" button. Pointing at it or moving to it with Tab shows: "Type the deposit total from the bank statement, if you have it. The app adds up the checks you enter and compares the two, so a missing check or a typing mistake shows before you save. Without it, the deposit is saved but not compared." Escape hides it. (Added because the editor and the developer took the field for a total the app works out, at the check-in on 11 December 2026.)
 
 ### The band
 
 The band is a row of its own under the two fields. It shows "Checks entered" and one message, and changes as she types. It does not repeat the bank statement amount: the field above shows it.
 
-| State                        | Message                                                                                        |
-| ---------------------------- | ---------------------------------------------------------------------------------------------- |
-| No bank statement amount yet | "Enter the deposit amount from the bank statement. The app then compares it with the checks."  |
-| The amounts are equal        | "✓ The checks match the bank statement. You can save them."                                    |
-| The checks add up to less    | "$50.00 short of the bank statement. A missing check or a typing mistake is the usual cause."  |
-| The checks add up to more    | "$50.00 more than the bank statement. A missing check or a typing mistake is the usual cause." |
+| State                                         | Message                                                                                                                               |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| No bank statement amount                      | "Not compared with the bank statement. Type the deposit on the bank statement to compare it with the checks." Neutral, not a warning. |
+| A bank statement amount that is not an amount | No message. The line beside Save asks for an amount.                                                                                  |
+| The amounts are equal                         | "✓ The checks match the bank statement. You can save them."                                                                           |
+| The checks add up to less                     | "$50.00 short of the bank statement. A missing check or a typing mistake is the usual cause."                                         |
+| The checks add up to more                     | "$50.00 more than the bank statement. A missing check or a typing mistake is the usual cause."                                        |
 
 ### The rows
 
-One row for each check. The columns: "Date on the check", "Name on the check", "Check no.", "Amount" and "What it was for".
+One row for each check. The columns: "Date on the check", "Check no.", "Name on the check", "Amount" and "What it was for".
 
-- **Date on the check:** typed as month/day ("11/02"). A year can be added ("11/02/26"). With no year, the check takes the year of the deposit. If that date would be after the deposit, it is the year before: "12/28" in a deposit of Jan 5, 2027 is Dec 28, 2026 (decision D42).
+- **Date on the check:** a date field with month, day and year, like "Deposit date". It can be typed or chosen from the calendar. The app does not work out the year (decision D61).
+- An empty date field looks empty. A date that is only partly typed stays visible. (The Mac shows today's date in gray in an empty date field, which looked like a date already entered and kept Save disabled with no reason given.)
 - **Name on the check:** the field offers the names of the donors the app knows. Capitals do not count. A label beside the name says who the check goes to:
   - "Existing donor": one donor has the name.
   - "Organization": that donor is stored as an organization.
@@ -83,17 +88,41 @@ The app never picks one (example D5, decision D45). Under the row it asks: "Two 
 
 Shown under the row:
 
-- "Enter the date on the check as month/day, for example 11/02."
-- "Enter the deposit date first."
+- "Enter the date on the check, with the year."
 - "Enter the name on the check."
 - "Enter the amount, for example 75 or 75.00."
 - "Choose what the check was for." Also shown while "Other account…" has no account yet.
 
+### A check that may be entered twice
+
+Typing months of checks by hand makes it easy to enter one check twice (example D7, decision D62). Under a row, the app points out a check with the same check number and the same donor as another check:
+
+- A check already saved, in any deposit: "Check no. 1042 from Alex Sample is already saved, in the deposit of Mar 3, 2026. If it is the same check, remove this row." With more than one, the earliest deposit is named.
+- An earlier row of this deposit: "Check no. 1042 from Alex Sample is already in this deposit, as check 2. If it is the same check, remove this row." Only the later row says it.
+
+Shown as "⚠ Check 4:" and the text, in a row of its own under the check, like a row message but in the style of a note.
+
+- The same donor is the donor the row goes to: the one donor with the name, or the one the editor chose between namesakes. A row for a new donor never matches a saved check. Two rows of this deposit for the same new name are one new donor, so they match each other. A row still waiting for the choice between namesakes matches nothing until she chooses.
+- Check numbers are compared as typed, without the spaces before and after. "1042" and "01042" are different numbers. A row with no check number never matches.
+- A saved deposit that is opened again is compared with the other deposits only. Its own rows are compared with each other, as they are now on the screen, so a check is never compared with itself.
+- It is a note, not a block. Two checks with one number from one donor are almost always a mistake, but the editor decides. Save stays enabled. There is no question to confirm: the screen asks nothing before "Save anyway" either, and the note stays under the row until the row changes.
+- While a note shows, Save says "Save anyway". When nothing else is missing, the line beside it says: "Check 4 may be entered twice. Look at the note under it before you save." With more: "3 checks may be entered twice. Look at the notes under them before you save." A row far down the list can be out of sight when she clicks Save, so the line names it.
+
 ### Saving
 
-- "Save checks" when the checks match the bank statement. "Save anyway" when they do not: the deposit is saved and Home lists it under "Needs your attention" ("1 deposit does not match the bank statement").
-- Save stays disabled until the deposit date, the bank statement amount and at least one check are entered, and no row has a message or an open question.
-- Beside the buttons: "Checks with one choice are confirmed when saved. "Split…" checks go to Categorize."
+- "Save checks" when the checks match the bank statement and no check may be entered twice. "Save anyway" when a check may be entered twice (see above), or when they do not match: the deposit is saved and Home lists it under "Needs your attention" ("1 deposit does not match the bank statement").
+- Save stays disabled until the deposit date and at least one check are entered, and no row has a message or an open question. The bank statement amount is not needed (decision D63). A deposit without it says "Save checks", like one that matches.
+- While Save is disabled, the line beside the buttons says the first thing missing:
+
+  | What is missing                               | Line                                                                                            |
+  | --------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+  | The deposit date                              | "Enter the deposit date to save."                                                               |
+  | A bank statement amount that is not an amount | "Enter the deposit on the bank statement as an amount, for example 1250.00, or leave it empty." |
+  | The choice between two donors                 | "Choose who wrote the Pat Example check first."                                                 |
+  | A row has a message                           | "Fix the checks marked ⚠ to save."                                                              |
+  | A check                                       | "Enter at least one check to save."                                                             |
+
+- When nothing is missing and no check may be entered twice, the line is: "Checks with one choice are confirmed when saved. "Split…" checks go to Categorize."
 - A check with one account is stored as a confirmed payment with one split line.
 - A check marked "Split…" is stored as Needs your decision with the reason "This check needs a split. Enter the accounts and amounts." The editor gives it its split lines on the Categorize screen (decision D44).
 - The tax year comes from the date on the check. The month comes from the deposit date (decision D41).
@@ -110,5 +139,10 @@ Compared with the artboard `Checks` on 3 December 2026.
 - When the checks do not match, the band on the artboard ends with "Usually a missing check or a typing mistake." The screen says "A missing check or a typing mistake is the usual cause."
 - On the artboard the line beside Save is shown only while the question about a donor is open. The screen shows the shorter line the rest of the time.
 - The artboard names the accounts in short ("420 Contributions"). The screen uses the names from Settings.
+- The artboard has the columns in the order date, name, check no. The screen has date, check no., name (the editor's check-in, 11 December 2026).
+- The artboard shows the check date as "11/02". The screen has a date field with a year and a calendar (decision D61).
+- The "?" beside "Deposit on bank statement" is not on the artboard.
+- On the artboard "Deposit on bank statement" is needed. On the screen it is optional (decision D63).
+- The note under a check that may be entered twice is not on the artboard (example D7).
 - Built, not on the artboard: every field of every row can be changed, "Add a check" and "Remove", the list of deposits, "Cancel", "Delete this deposit", the messages under a row, and the closed month.
 - Not built: "Attach scans", choosing the tax year by hand, and marking an amount that is unusual for a donor (outside the MVP, and no longer on the artboard).

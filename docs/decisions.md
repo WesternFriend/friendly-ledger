@@ -175,7 +175,7 @@ Status: Active for the prototype. To confirm with the editor and the accountant 
 
 **D42. 2026-12-03. A check date typed with no year takes the year of the deposit, or the year before when that date would be after the deposit.**
 Why: typing "11/02" is faster than a full date, and a check cannot be deposited before it was written. "12/28" in a deposit of January 5, 2027 is therefore December 28, 2026. This sets the letter year, so the rule is tested.
-Status: Active for the prototype. To confirm with the editor.
+Status: **Replaced** by D61.
 
 **D43. 2026-12-03. A check gets one account on the Record checks screen and is confirmed when its batch is saved. The Categorize screen lists PayPal payments only.**
 Why: the account starts empty and the editor chooses it on every row, so nothing is applied silently. The Categorize screen is built around PayPal details. Showing checks there needs design work that the prototype does not need.
@@ -262,4 +262,19 @@ Status: Active.
 
 **D69. 2026-12-11. Every donor with a contribution gets a letter.**
 Organizations are included: Quaker meetings and matching organizations get a letter like anyone else. The app has no special handling for them. The editor decides whether to print or send each letter. Why: simplicity. Answers open question 5. Examples E16 and E17.
+
+**D61. 2026-12-11. The date on a check is a full date with a year, entered in a date field with a calendar. The app does not work out the year.**
+Why: at the check-in on 11 December the editor asked for a year on the check date and for a calendar. The date on the check sets the tax year (D41), so she should see the year she enters. The field is the same kind as "Deposit date". Replaces D42.
+Status: Active.
+
+**D62. 2026-12-11. The checks from January to November 2026 are typed into Record checks, one deposit at a time, with each deposit's real date. No importer and no new screen for now.**
+Why: keep it simple until real use shows what more is needed. Record checks already takes a deposit of any date, so nothing new has to be built before the January letters. An importer would first need a fake-data sample of her bank workbook (open question 9). Typing months of checks makes double entry likely, so the screen points out a check with the same number and donor as one already saved (example D7). She starts the catch-up in the first real release (v1.0.0), not in a test build: until that release a later build can change a migration, and the database of a test build then has to be deleted (D56). This answers open question 11 with option (b). Look at it again after she has entered a few deposits by hand: if typing takes too long, the importer is the next step.
+Status: Active.
+
+**D63. 2026-12-11. "Deposit on bank statement" is optional. A deposit can be saved with no bank statement amount, and is then not compared.**
+Why: at the check-in on 11 December the editor and the developer did not see that the field was required. For the January to November catch-up (D62) she often will not have the statement at hand. The deposit itself stays, because its date sets the month (D41). When she types the amount, the app compares it with the checks as before. A deposit with no amount is never counted as "does not match" on Home. This changes the answer to open question 21. Note: another branch (`claude/backup-before-migrations-9bb4a3`) also uses D61, so the numbers from D61 on may be renumbered when the branches are merged.
+Status: Active.
+
+**D71. 2026-12-11. No first-time setup import. The editor categorizes the earlier 2026 months in the app, one PayPal statement at a time.**
+Why: her coded sheets are typed by hand and their shape varies, so an importer would have to guess at many layouts. The suggestions and "Apply to similar" make each month quick, and it keeps the app small. Look at it again only if the catch-up turns out too slow. Replaces the first-time setup import in `SPEC.md` 5.4 and build step 7. Closes issue #22 as not planned. (Other unmerged branches use D61 to D70, so this number may change at merge.)
 Status: Active.
