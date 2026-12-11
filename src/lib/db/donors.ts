@@ -217,6 +217,19 @@ async function loadPayments(sql: Sql, donorId: number): Promise<Map<number, Dono
 	return byYear;
 }
 
+function toFields(donor: DonorRow): DonorFields {
+	return {
+		name: donor.display_name,
+		greeting: donor.greeting ?? '',
+		addressLine1: donor.address_line1 ?? '',
+		addressLine2: donor.address_line2 ?? '',
+		city: donor.city ?? '',
+		state: donor.state ?? '',
+		postalCode: donor.postal_code ?? '',
+		country: donor.country ?? ''
+	};
+}
+
 /**
  * One donor with all of their payments. `lettersYear` is the year Year-end letters starts on.
  * null when the donor is unknown or was merged into another.
@@ -263,16 +276,7 @@ export async function loadDonor(
 	return {
 		id: donor.id,
 		lettersYear,
-		fields: {
-			name: donor.display_name,
-			greeting: donor.greeting ?? '',
-			addressLine1: donor.address_line1 ?? '',
-			addressLine2: donor.address_line2 ?? '',
-			city: donor.city ?? '',
-			state: donor.state ?? '',
-			postalCode: donor.postal_code ?? '',
-			country: donor.country ?? ''
-		},
+		fields: toFields(donor),
 		emails: emails.map((row) => row.email),
 		possibleMatch: matches[0] ?? null,
 		years: [...byYear].map(([year, payments]) => ({
