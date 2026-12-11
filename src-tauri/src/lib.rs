@@ -1,5 +1,8 @@
 use serde_json::Value;
+use tauri::Manager;
 use tauri_plugin_sql::{DbInstances, DbPool, Migration, MigrationKind};
+
+mod migrate;
 
 // Debug builds use their own database file, so `npm run db:reset` can never touch a real
 // database (docs/decisions.md, D20). This is the only place the file name is decided:
@@ -13,6 +16,37 @@ const DATABASE_URL: &str = if cfg!(debug_assertions) {
 #[tauri::command]
 fn database_url() -> &'static str {
     DATABASE_URL
+}
+
+/// The migrations, held until the web side asks for them to be applied.
+struct Migrations(sqlx::migrate::Migrator);
+
+/// Applies the pending migrations, after copying the database to `backups/` when it already
+/// holds records (decision D64). The web side calls this right after `Database.load`, which
+/// opens the file but no longer migrates it. Calling it again does nothing once nothing is
+/// pending.
+#[tauri::command]
+async fn migrate_database(
+    app: tauri::AppHandle,
+    instances: tauri::State<'_, DbInstances>,
+    migrations: tauri::State<'_, Migrations>,
+) -> Result<(), migrate::MigrateError> {
+    let instances = instances.0.read().await;
+    let Some(DbPool::Sqlite(pool)) = instances.get(DATABASE_URL) else {
+        return Err(migrate::MigrateError::Open(
+            "The database is not open.".into(),
+        ));
+    };
+    // The SQL plugin keeps the file in the app's config folder (its `path_mapper`).
+    let folder = app
+        .path()
+        .app_config_dir()
+        .map_err(|error| migrate::MigrateError::Open(error.to_string()))?;
+    let file = DATABASE_URL.trim_start_matches("sqlite:");
+    let stamp = chrono::Local::now().format("%Y-%m-%d-%H%M%S").to_string();
+    migrate::migrate_with_backup(pool, &folder.join(file), &migrations.0, &stamp)
+        .await
+        .map(|_| ())
 }
 
 #[derive(serde::Deserialize)]
@@ -91,14 +125,17 @@ pub fn run() {
         },
     ];
 
+    // The migrations are not given to the SQL plugin: it would apply them inside
+    // `Database.load`, before the database could be copied. `migrate_database` applies them.
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .plugin(
-            tauri_plugin_sql::Builder::default()
-                .add_migrations(DATABASE_URL, migrations)
-                .build(),
-        )
-        .invoke_handler(tauri::generate_handler![database_url, run_transaction])
+        .plugin(tauri_plugin_sql::Builder::default().build())
+        .manage(Migrations(migrate::migrator(migrations)))
+        .invoke_handler(tauri::generate_handler![
+            database_url,
+            migrate_database,
+            run_transaction
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
