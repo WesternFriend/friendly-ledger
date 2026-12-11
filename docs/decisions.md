@@ -259,3 +259,7 @@ Status: Active.
 **D61. 2026-12-11. The date on a check is a full date with a year, entered in a date field with a calendar. The app does not work out the year.**
 Why: at the check-in on 11 December the editor asked for a year on the check date and for a calendar. The date on the check sets the tax year (D41), so she should see the year she enters. The field is the same kind as "Deposit date". Replaces D42.
 Status: Active.
+
+**D71. 2026-12-11. No first-time setup import. The editor categorizes the earlier 2026 months in the app, one PayPal statement at a time.**
+Why: her coded sheets are typed by hand and their shape varies, so an importer would have to guess at many layouts. The suggestions and "Apply to similar" make each month quick, and it keeps the app small. Look at it again only if the catch-up turns out too slow. Replaces the first-time setup import in `SPEC.md` 5.4 and build step 7. Closes issue #22 as not planned. (Other unmerged branches use D61 to D70, so this number may change at merge.)
+Status: Active.
