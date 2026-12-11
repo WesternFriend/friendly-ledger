@@ -1,3 +1,5 @@
+mod export;
+
 use serde_json::Value;
 use tauri_plugin_sql::{DbInstances, DbPool, Migration, MigrationKind};
 
@@ -93,12 +95,17 @@ pub fn run() {
 
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(
             tauri_plugin_sql::Builder::default()
                 .add_migrations(DATABASE_URL, migrations)
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![database_url, run_transaction])
+        .invoke_handler(tauri::generate_handler![
+            database_url,
+            run_transaction,
+            export::save_export
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
