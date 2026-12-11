@@ -8,7 +8,7 @@
 
 Do all of these before the editor installs the app for the first time.
 
-- [ ] Backup before migration: the app copies the database file before it applies migrations (`SPEC.md` section 9, decision D10). Postponed until after the December 7 prototype, because the prototype holds fake data only.
+- [x] Backup before migration: the app copies the database file before it applies migrations (`SPEC.md` section 9, decisions D10 and D64). Done 11 December 2026 (#17): the copies go to `backups/` next to the database.
 - [x] Move the repository to the Western Friend GitHub organization (done 9 December 2026). Update `repository` in `src-tauri/Cargo.toml` (done) and the updater URL (when the updater is added).
 - [x] Decide which Macs to build for: Apple silicon only, macOS 27 or later (D59). The editor's Mac runs macOS 27.0.1.
 - [ ] Sign with the Apple Developer ID and notarize.
