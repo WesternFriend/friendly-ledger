@@ -105,7 +105,7 @@ Shown as "⚠ Check 4:" and the text, in a row of its own under the check, like 
 - Check numbers are compared as typed, without the spaces before and after. "1042" and "01042" are different numbers. A row with no check number never matches.
 - A saved deposit that is opened again is compared with the other deposits only. Its own rows are compared with each other, as they are now on the screen, so a check is never compared with itself.
 - It is a note, not a block. Two checks with one number from one donor are almost always a mistake, but the editor decides. Save stays enabled. There is no question to confirm: the screen asks nothing before "Save anyway" either, and the note stays under the row until the row changes.
-- While a note shows and nothing else is missing, Save says "Save anyway" and the line beside it says: "Check 4 may be entered twice. Look at the note under it before you save." With more: "3 checks may be entered twice. Look at the notes under them before you save." A row far down the list can be out of sight when she clicks Save, so the line names it.
+- While a note shows, Save says "Save anyway". When nothing else is missing, the line beside it says: "Check 4 may be entered twice. Look at the note under it before you save." With more: "3 checks may be entered twice. Look at the notes under them before you save." A row far down the list can be out of sight when she clicks Save, so the line names it.
 
 ### Saving
 
