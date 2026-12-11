@@ -1,6 +1,6 @@
 # Screen: Home
 
-Status: built for the demo on 11 December 2026. On 3 December 2026 the product owner clicked through it and asked for less on the screen: the content was right, but it repeated itself and gave empty months most of the space. The layout below is the result.
+Status: built for the demo on 11 December 2026. Closing and reopening a month were added for issue #20 the same day. On 3 December 2026 the product owner clicked through it and asked for less on the screen: the content was right, but it repeated itself and gave empty months most of the space. The layout below is the result.
 
 Sources: the design canvas (layout), `SPEC.md` section 7 and `glossary.md`. Where the canvas and the spec disagree, the spec wins. The differences are listed at the end.
 

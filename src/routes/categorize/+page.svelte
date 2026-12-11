@@ -66,9 +66,9 @@
 	let donorTarget = $state<PaymentView | null>(null);
 	let filterOpen = $state(false);
 	/** The step after categorizing, for a month with nothing left to do. */
-	let afterMonth = $state<{ key: 'import' | 'categorize' | 'checks'; label: string } | null>(null);
+	let afterMonth = $state<{ key: 'import' | 'categorize' | 'close'; label: string } | null>(null);
 
-	const stepRoutes = { import: '/import', categorize: '/categorize', checks: '/checks' } as const;
+	const stepRoutes = { import: '/import', categorize: '/categorize', close: '/close' } as const;
 
 	const key = (month: MonthSummary) => `${month.year}-${String(month.month).padStart(2, '0')}`;
 	const month = $derived(months.find((entry) => key(entry) === monthKey) ?? null);

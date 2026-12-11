@@ -438,6 +438,7 @@ Expected: closing is refused with "12 payments still need to be categorized." No
 
 All of November's payments are confirmed. The deposit of Nov 21, 2026 has $1,200.00 of checks and $1,250.00 on the bank statement (D2).
 Expected: closing is refused with "The deposit of Nov 21, 2026 is $50.00 short of the bank statement." The sheet can still be exported (decision D66).
+A deposit with no bank statement amount is not compared, so it does not block closing.
 
 ### G8. Close and reopen
 

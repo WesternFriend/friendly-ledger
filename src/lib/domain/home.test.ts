@@ -35,7 +35,7 @@ describe('monthState', () => {
 });
 
 describe('currentMonth', () => {
-	it('is the earliest month in progress that still has payments to categorize', () => {
+	it('is the earliest open month that holds something', () => {
 		const months = [
 			facts(9, { closed: true }),
 			facts(10, { paypalPayments: 20, toCategorize: 3 }),
@@ -45,32 +45,35 @@ describe('currentMonth', () => {
 		expect(currentMonth(months)?.month).toBe(10);
 	});
 
-	it('moves on when a month is categorized, with or without checks', () => {
+	it('stays on a categorized month until it is closed, because closing is its next step', () => {
 		const months = [
 			facts(10, { paypalPayments: 20 }),
 			facts(11, { paypalPayments: 14, toCategorize: 14 }),
 			facts(12)
 		];
-		expect(currentMonth(months)?.month).toBe(11);
-	});
-
-	it('is a month that holds only checks, because its import is still to do', () => {
+		expect(currentMonth(months)?.month).toBe(10);
 		expect(
-			currentMonth([facts(10, { paypalPayments: 20 }), facts(11, { checkBatches: 1 })])?.month
+			currentMonth([facts(10, { closed: true, paypalPayments: 20 }), ...months.slice(1)])?.month
 		).toBe(11);
 	});
 
-	it('is the month after the last one with anything in it, when all are categorized', () => {
+	it('is a month that holds only checks, because its import is still to do', () => {
+		expect(currentMonth([facts(10, { closed: true }), facts(11, { checkBatches: 1 })])?.month).toBe(
+			11
+		);
+	});
+
+	it('is the month after the last one with anything in it, when all are closed', () => {
 		const months = [
 			facts(1),
 			facts(2, { closed: true }),
-			facts(3, { paypalPayments: 5 }),
+			facts(3, { closed: true, paypalPayments: 5 }),
 			facts(4)
 		];
 		expect(currentMonth(months)?.month).toBe(4);
 	});
 
-	it('is the last month in progress when December is categorized', () => {
+	it('is December when December is categorized but not closed', () => {
 		expect(
 			currentMonth([facts(11, { closed: true }), facts(12, { paypalPayments: 5 })])?.month
 		).toBe(12);
@@ -104,16 +107,17 @@ describe('checklist and nextStep', () => {
 		);
 	});
 
-	it('offers the payments before the checks, because a month may have no checks', () => {
+	it('offers closing once the import and the categorizing are done, with or without checks', () => {
 		expect(nextStep(facts(11, { paypalPayments: 14, toCategorize: 12 }))?.key).toBe('categorize');
 		expect(nextStep(facts(11, { paypalPayments: 14 }))).toEqual({
-			key: 'checks',
-			label: 'Next step: record the November checks'
+			key: 'close',
+			label: 'Next step: close and export November'
 		});
+		expect(nextStep(facts(11, { paypalPayments: 14, checkBatches: 1 }))?.key).toBe('close');
 	});
 
-	it('offers nothing when only closing is left', () => {
-		expect(nextStep(facts(11, { paypalPayments: 14, checkBatches: 1 }))).toBeNull();
+	it('offers nothing for a closed month', () => {
+		expect(nextStep(facts(11, { closed: true, paypalPayments: 14, checkBatches: 1 }))).toBeNull();
 	});
 });
 

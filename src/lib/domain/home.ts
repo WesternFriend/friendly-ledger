@@ -45,26 +45,18 @@ export function nameOfMonth(month: number): string {
 	return monthName(`0000-${String(month).padStart(2, '0')}`);
 }
 
-/** The import or the categorizing is still to do. Recording checks does not hold a month back. */
-function hasWorkLeft(facts: MonthFacts): boolean {
-	return isOpenWithWork(facts) && (facts.paypalPayments === 0 || facts.toCategorize > 0);
-}
-
 /**
- * The month the editor is working on: the earliest month in progress that still needs its
- * import or its categorizing. Closing a month is not built yet, so a finished month stays
- * "in progress" and must not hold Home back. After that: the month that follows the last
- * month with anything in it, when it is not started. Then the last month in progress.
+ * The month the editor is working on: the earliest open month that holds something. A month
+ * that is categorized but not closed stays there, because closing is its next step. After
+ * that: the month that follows the last month with anything in it, when it is not started.
  * null when no month holds anything, or when all twelve are closed.
  */
 export function currentMonth(months: readonly MonthFacts[]): MonthFacts | null {
-	const waiting = months.find((facts) => hasWorkLeft(facts));
+	const waiting = months.find((facts) => isOpenWithWork(facts));
 	if (waiting) return waiting;
 	const last = months.findLastIndex((facts) => monthState(facts) !== 'not_started');
 	if (last === -1) return null;
-	const following = months[last + 1];
-	if (following) return following;
-	return months.findLast((facts) => isOpenWithWork(facts)) ?? null;
+	return months[last + 1] ?? null;
 }
 
 export type StepKey = 'import' | 'categorize' | 'checks' | 'close';
@@ -98,21 +90,23 @@ export function checklist(facts: MonthFacts): Step[] {
 }
 
 /**
- * The one next step for the month: the first step of the checklist that is not done. Closing
- * a month is not built yet, so it is never offered.
+ * The one next step for the month: the import, then the categorizing, then the closing.
+ * Recording checks is never offered, because a month can have no checks: the Close month
+ * screen reminds the editor when a month has no deposit. A closed month has no next step.
  */
 export function nextStep(
 	facts: MonthFacts
-): { key: Exclude<StepKey, 'close'>; label: string } | null {
+): { key: Exclude<StepKey, 'checks'>; label: string } | null {
+	if (facts.closed) return null;
 	const steps = checklist(facts);
-	const order = ['import', 'categorize', 'checks'] as const;
+	const order = ['import', 'categorize', 'close'] as const;
 	const key = order.find((entry) => steps.some((step) => step.key === entry && !step.done));
 	if (key === undefined) return null;
 	const month = nameOfMonth(facts.month);
 	const labels = {
 		import: `import the ${month} PayPal file`,
-		checks: `record the ${month} checks`,
-		categorize: `categorize ${facts.toCategorize} ${month} ${facts.toCategorize === 1 ? 'payment' : 'payments'}`
+		categorize: `categorize ${facts.toCategorize} ${month} ${facts.toCategorize === 1 ? 'payment' : 'payments'}`,
+		close: `close and export ${month}`
 	};
 	return { key, label: `Next step: ${labels[key]}` };
 }

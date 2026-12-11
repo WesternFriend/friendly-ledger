@@ -1,6 +1,6 @@
 # Screen: Close month
 
-Status: written on 11 December 2026 for issue #20. Waiting for the product owner's approval. Not built yet.
+Status: approved by the product owner on 11 December 2026 and built for issue #20. Not clicked through by the product owner yet.
 
 Sources: the design canvas (layout), `SPEC.md` sections 4.2 and 7 (screen 5), `examples.md` section G, decisions D27, D30 and D65 to D67, and `glossary.md`.
 
@@ -38,7 +38,7 @@ From top to bottom:
 When "Close November" is off, the reasons are listed under the title, one line each, with a link:
 
 - "12 payments still need to be categorized." Link: "Categorize payments" (`/categorize`). The count includes checks marked "Split…".
-- "The deposit of Nov 21, 2026 is $50.00 short of the bank statement." Or "… is $50.00 more than the bank statement." Link: "Open checks" (`/checks`). One line for each deposit with a deposit date in the month whose checks do not add up to the bank statement amount (decision D66).
+- "The deposit of Nov 21, 2026 is $50.00 short of the bank statement." Or "… is $50.00 more than the bank statement." Link: "Open checks" (`/checks`). One line for each deposit with a deposit date in the month whose checks do not add up to the bank statement amount (decision D66). A deposit with no bank statement amount is not compared, so it does not block closing.
 
 When the month holds no saved deposit, an information line, which does not block closing: "No deposits are recorded for November. If checks came in, record them before closing." Link: "Record checks".
 

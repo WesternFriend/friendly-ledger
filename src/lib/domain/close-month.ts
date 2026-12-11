@@ -14,6 +14,25 @@ export interface DepositOff {
 	checksCents: number;
 }
 
+/** A saved deposit of the month. expectedCents is null when no bank total was typed (D63). */
+export interface SavedDeposit {
+	depositDate: string;
+	expectedCents: number | null;
+	checksCents: number;
+}
+
+/**
+ * The deposits whose checks do not add up to the bank statement. A deposit with no bank
+ * total is "Not compared", never "does not match", so it does not block closing.
+ */
+export function depositsOff(deposits: readonly SavedDeposit[]): DepositOff[] {
+	return deposits.flatMap(({ depositDate, expectedCents, checksCents }) =>
+		expectedCents === null || expectedCents === checksCents
+			? []
+			: [{ depositDate, expectedCents, checksCents }]
+	);
+}
+
 export interface CloseFacts {
 	/** "November 2026". */
 	label: string;

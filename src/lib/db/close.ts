@@ -1,7 +1,12 @@
 // Closing and reopening a month, and what the Close month screen reads
 // (docs/screens/close-month.md, decisions D27, D65 and D66).
 
-import { closeReasons, type DepositOff } from '#lib/domain/close-month.ts';
+import {
+	closeReasons,
+	depositsOff,
+	type DepositOff,
+	type SavedDeposit
+} from '#lib/domain/close-month.ts';
 import {
 	categoryNamer,
 	sheetRows,
@@ -80,7 +85,7 @@ interface Deposits {
 }
 
 async function loadDeposits(sql: Sql, year: number, month: number): Promise<Deposits> {
-	const rows = await sql.select<DepositOff>(
+	const rows = await sql.select<SavedDeposit>(
 		`SELECT deposit_date AS depositDate, expected_total_cents AS expectedCents,
 		        (SELECT COALESCE(SUM(gross_cents), 0) FROM payments
 		         WHERE check_batch_id = check_batches.id) AS checksCents
@@ -91,7 +96,7 @@ async function loadDeposits(sql: Sql, year: number, month: number): Promise<Depo
 	);
 	return {
 		count: rows.length,
-		off: rows.filter((row) => row.expectedCents !== row.checksCents)
+		off: depositsOff(rows)
 	};
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { closeReasons, notIncomeLine } from './close-month.ts';
+import { closeReasons, depositsOff, notIncomeLine } from './close-month.ts';
 
 const ready = { label: 'November 2026', payments: 84, toCategorize: 0, depositsOff: [] };
 
@@ -45,5 +45,18 @@ describe('notIncomeLine', () => {
 		expect(notIncomeLine(0)).toBe('');
 		expect(notIncomeLine(1)).toBe('1 payment marked as not income is not in the sheet.');
 		expect(notIncomeLine(2)).toBe('2 payments marked as not income are not in the sheet.');
+	});
+});
+
+describe('depositsOff', () => {
+	it('G7: keeps the deposits that do not match, and never one with no bank total', () => {
+		const short = { depositDate: '2026-11-21', expectedCents: 125_000, checksCents: 120_000 };
+		expect(
+			depositsOff([
+				short,
+				{ depositDate: '2026-11-07', expectedCents: 5000, checksCents: 5000 },
+				{ depositDate: '2026-11-28', expectedCents: null, checksCents: 7500 }
+			])
+		).toEqual([short]);
 	});
 });
