@@ -66,7 +66,7 @@ Status: Active, pending accountant review.
 **D14. 2026-12-02. Open source, on the Western Friend GitHub. No personal data in the repository.**
 The repository moves to the Western Friend GitHub organization before the first release. The EIN and the editor's name and title are public information and may stay in the docs and seed data.
 Why: transparency for the community, and other small organizations may use it. All organization-specific details live in configuration and seed data.
-Status: Active. License to be confirmed by Western Friend (Apache-2.0 suggested).
+Status: Active. The reason "other small organizations may use it" is replaced by D70: the app is for Western Friend only. License to be confirmed by Western Friend (Apache-2.0 suggested).
 
 **D15. 2026-12-02. macOS first, signed and notarized.**
 Why: the editor uses a Mac. Signing with an Apple Developer ID lets her install updates without security warnings. The developer holds the Apple Developer ID and signs and notarizes each release. D57 and D58 say which account signs and how.
@@ -127,7 +127,7 @@ Status: Active, earlier-year case open.
 
 **D29. 2026-12-02. A check's tax year comes from the date on the check, with an override.**
 Why: a contribution by check generally counts when it is mailed, so a check dated December 30 and deposited January 4 usually belongs to the earlier year. This is general information, not tax advice.
-Status: Default until confirmed with the editor and the accountant.
+Status: Default until confirmed with the editor and the accountant. The override is dropped by D70.
 
 **D30. 2026-12-02. The monthly export writes real date cells, shown as m/d/yyyy.**
 Why: the editor's workbook stores real Excel dates.
@@ -175,7 +175,7 @@ Status: Active for the prototype. To confirm with the editor and the accountant 
 
 **D42. 2026-12-03. A check date typed with no year takes the year of the deposit, or the year before when that date would be after the deposit.**
 Why: typing "11/02" is faster than a full date, and a check cannot be deposited before it was written. "12/28" in a deposit of January 5, 2027 is therefore December 28, 2026. This sets the letter year, so the rule is tested.
-Status: Active for the prototype. To confirm with the editor.
+Status: **Replaced** by D61.
 
 **D43. 2026-12-03. A check gets one account on the Record checks screen and is confirmed when its batch is saved. The Categorize screen lists PayPal payments only.**
 Why: the account starts empty and the editor chooses it on every row, so nothing is applied silently. The Categorize screen is built around PayPal details. Showing checks there needs design work that the prototype does not need.
@@ -254,6 +254,19 @@ Status: Active.
 
 **D60. 2026-12-10. For now, the developer builds, signs and notarizes releases on their own Mac.**
 Why: on 10 December, GitHub's macOS runners could not be found for over 15 minutes, again and again, so the release workflow could not build the first test release. The editor needs a build to test. `scripts/release-local.sh` builds a pushed release tag in a clean worktree, runs every check, signs with the certificate in the developer's keychain, notarizes, checks the result, and uploads the `.dmg` and its SHA-256 checksum to a draft release. A local build has no build provenance from GitHub, so the checksum stands in for it. The developer runs the script; an agent never does, because it uses the certificate and the notarization key. The release workflow stays, but runs only when started by hand. This pauses D58. Go back to D58 when the macOS runners are reliable again: start the workflow by hand for a test tag, and if it works, let tags start it again.
+Status: Active.
+
+**D61. 2026-12-11. The date on a check is a full date with a year, entered in a date field with a calendar. The app does not work out the year.**
+Why: at the check-in on 11 December the editor asked for a year on the check date and for a calendar. The date on the check sets the tax year (D41), so she should see the year she enters. The field is the same kind as "Deposit date". Replaces D42.
+Status: Active.
+
+**D71. 2026-12-11. No first-time setup import. The editor categorizes the earlier 2026 months in the app, one PayPal statement at a time.**
+Why: her coded sheets are typed by hand and their shape varies, so an importer would have to guess at many layouts. The suggestions and "Apply to similar" make each month quick, and it keeps the app small. Look at it again only if the catch-up turns out too slow. Replaces the first-time setup import in `SPEC.md` 5.4 and build step 7. Closes issue #22 as not planned. (Other unmerged branches use D61 to D70, so this number may change at merge.)
+Status: Active.
+
+**D70. 2026-12-11. The app is for Western Friend only, and features nobody asked for are not built.**
+The spec was checked against the 2 December and 11 December meetings. These were never asked for, so they are out of v1: correction letters for a letter already sent, a letter wording editor, a signature image, a list of payments under the letter total, a settings file export and import, a column mapping step on import, a tax-year override on checks, and group-rate matching. A file with a missing column is refused and the columns are named, as built.
+Why: in the 2 December meeting the app was described as "purpose fit", for Western Friend, not general purpose. Open source is for transparency, not reuse. Each extra feature is code a small team must keep working (see the simplicity rule in `AGENTS.md`).
 Status: Active.
 
 **D64. 2026-12-11. The app applies the migrations itself, after copying the database to `backups/`.**
