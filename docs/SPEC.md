@@ -194,7 +194,7 @@ This is what she sends the bookkeeper monthly today. The app must **export** thi
 - She has one large Excel workbook with several sheets, including bank debits and credits for all platforms. Her bank cannot export CSV.
 - The coded PayPal transactions are on a separate sheet.
 - **Ownership rule to avoid double counting:** PayPal payments come only from the PayPal CSV. Checks and other non-PayPal income come from the bank side. The app never reads PayPal lines from the bank side as income, and ignores PayPal-to-bank transfers.
-- v1: checks are typed in the Record checks screen, matched against the deposit total on the bank statement. Importing checks from the workbook is a possible later step (waiting on a sample of that sheet).
+- v1: checks are typed in the Record checks screen, and matched against the deposit total on the bank statement when she types it (decision D63). Importing checks from the workbook is a possible later step (waiting on a sample of that sheet).
 
 ### 4.4 Donor mailing addresses
 
@@ -288,7 +288,7 @@ The rules are in `src/lib/domain/suggestions.ts`. Each result has a code (for ex
 
 ### 5.3 Checks
 
-- Entered in a deposit batch with the deposit total from the bank statement. The app shows matched or how much it is off.
+- Entered in a deposit batch, with the deposit total from the bank statement when she has it. The app shows matched or how much it is off. Without the total, the deposit is saved and not compared (decision D63).
 - The screen is specified in `docs/screens/checks.md`. A check belongs to the month of its deposit (decision D41). A check that needs a split is finished on the Categorize screen (decision D44).
 - Each check stores the date written on it, and the batch stores the deposit date. The tax year comes from the **date on the check**. (Default until confirmed with the editor and the accountant: open question 12.)
 
@@ -332,7 +332,7 @@ The schema is in `src-tauri/migrations/0002_schema.sql`, and the seed data (sect
 - `plan_prices`: plan_id, valid_from, valid_to (empty = still in use), price_cents, value_cents, value_account, contribution_account. The contribution is price minus value.
 - `group_rates`: tier_min, tier_max (empty = "or more"), format (`print` | `pdf` | `both`), price_cents, valid_from, valid_to.
 - `subscriptions`: subscription_id (`I-...`), plan_id, donor_id, linked_by_payment_id (the payment whose confirmation created the link, so undo can remove it), linked_at. An ID with no row is "not linked to a plan yet".
-- `check_batches`: id, deposit_date, expected_total_cents, status (`open` | `saved`).
+- `check_batches`: id, deposit_date, expected_total_cents (empty when no bank statement amount was typed, D63), status (`open` | `saved`).
 - `import_batches`: id, kind (`paypal_csv` | `coded_sheet`), file_name, imported_at, row_counts (JSON). Undo = delete the batch's payments if none are in a closed month or sent letter. Donors keep the ID of the batch that created them (`import_batch_id`), and a new donor with the same name as another keeps that donor's ID (`possible_match_donor_id`) until the editor answers. `type_confirmed` on a donor records that she has said whether it is a person or an organization.
 - `months`: id, year, month, status (`open` | `closed`), closed_at.
 - `letters`: id, donor_id, tax_year, version, status (`draft` | `ready` | `sent` | `corrected`), sent_at, method, snapshot (frozen rendered content), corrects_letter_id.
@@ -399,7 +399,7 @@ An "Until answered" line is a placeholder, not a decision. Do not build more on 
 8. Does she download a **monthly statement** or a **custom statement** from PayPal? Monthly statements fit her routine and are the simplest instruction to give.
 9. Structure of the bank workbook's check rows (one row per check, or deposit totals only).
 10. Accountant review of the version 2 letter, with the wording as it is now (decision D21). Descriptions to confirm: "a one-year Patron print subscription", "a one-year Patron PDF subscription", "a one-year Patron print and PDF subscription".
-11. **How do 2026's checks get into the app before the January letters?** This is the biggest schedule risk. Options: (a) import the check rows from her workbook (needs a fake-data sample of that sheet); (b) type January to November checks by hand, if there are few; (c) this year the app writes letters for PayPal donors only, and check donors are handled the old way. Until answered: build the PayPal steps as planned, and do not start (a) without a sample.
+11. Answered 11 December 2026 (decision D62): the editor types the January to November 2026 checks into Record checks, one deposit at a time, with each deposit's real date. No importer for now. The question was: how do 2026's checks get into the app before the January letters? The other options were importing the check rows from her workbook, or writing letters for PayPal donors only this year. Look at it again after she has entered a few deposits by hand.
 12. Which date sets a check's tax year? Built as: the date on the check (5.3). Confirm with the editor and the accountant.
 13. Which Description values appear in a year of her statements? (A list of the values only, no other data.) Until answered: the seeded list in 4.1, marked unconfirmed.
 14. Does she open the PayPal file in Excel before saving it? If so, ask her to keep the original download for the app.
@@ -409,7 +409,7 @@ An "Until answered" line is a placeholder, not a decision. Do not build more on 
 18. The editor's macOS version and chip.
 19. Do payments or refunds in another currency happen at all? The editor says everything is in US dollars. Until a real example is seen: they go to "Needs your decision" (4.1), and nothing more is built.
 20. Examples C1 (the refund's donor) and C5 were worded by the coding agent, not by the editor. They are unconfirmed.
-21. Answered 11 December 2026: "Deposit on bank statement" stays a field she types from the bank statement, so the app can compare it with the checks. The note came from taking it for a total the app works out. A "?" beside the field now explains it (`docs/screens/checks.md`).
+21. Answered 11 December 2026: "Deposit on bank statement" is a field she types from the bank statement, so the app can compare it with the checks. The note came from taking it for a total the app works out. A "?" beside the field now explains it (`docs/screens/checks.md`). Later the same day the field became optional (decision D63): a deposit without it is saved and not compared.
 22. From the same check-in: payments out (negative amounts) are to be categorized too, with account codes the editor will send. They never appear on letters. Until the codes arrive and the design is agreed: unchanged (4.1, MVP boundary). Tracked in issue #14.
 23. From the same check-in: every categorized payment, money in and out, should be exportable as Excel or CSV. The planned export is the coded PayPal sheet (4.2, build step 6). Which columns, and is it one file for PayPal and checks? Tracked in issue #15.
 24. From the same check-in: on Categorize she wants to go back to payments she categorized or skipped, to compare or correct them. Built as "‹ Back" and "Forward ›" over the payments seen (`docs/screens/categorize.md`). To confirm with the editor.

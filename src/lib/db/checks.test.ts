@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { SPLIT, type CheckEntry } from '#lib/domain/checks.ts';
+import { repeatNotes, SPLIT, type CheckEntry } from '#lib/domain/checks.ts';
 import {
 	answerDonorType,
 	confirmPayments,
@@ -11,7 +11,14 @@ import {
 	listMonths,
 	listPayments
 } from './categorize.ts';
-import { deleteBatch, listBatches, loadBatch, loadCheckChoices, saveBatch } from './checks.ts';
+import {
+	deleteBatch,
+	listBatches,
+	loadBatch,
+	loadCheckChoices,
+	loadSavedChecks,
+	saveBatch
+} from './checks.ts';
 import { loadHome } from './home.ts';
 import { prepareImport, saveImport } from './import.ts';
 import { createTestSql, type TestSql } from './test-sql.ts';
@@ -262,6 +269,18 @@ describe('checks beside PayPal payments', () => {
 		expect(home.attention.batchesOff).toBe(1);
 	});
 
+	it('D2a: a deposit without a bank statement amount is saved, listed and not counted as off', async () => {
+		const id = await saveBatch(sql, { ...november, expectedCents: null, entries: [entry()] });
+		expect(await listBatches(sql)).toEqual([
+			{ id, depositDate: '2026-11-21', expectedCents: null, totalCents: 7500, checks: 1 }
+		]);
+		expect((await loadBatch(sql, id))?.expectedCents).toBeNull();
+		expect((await loadHome(sql, '2026-12-03')).attention.batchesOff).toBe(0);
+		// Typed later, the amount is compared as usual.
+		await saveBatch(sql, { ...november, id, expectedCents: 9900, entries: [entry({ id: null })] });
+		expect((await loadHome(sql, '2026-12-03')).attention.batchesOff).toBe(1);
+	});
+
 	it('count in the contribution total of the donor, next to a PayPal payment', async () => {
 		await importFixture();
 		const before = await listPayments(sql, 2026, 10);
@@ -432,5 +451,41 @@ describe('deleteBatch and loadCheckChoices', () => {
 			['A book purchase', '465']
 		]);
 		expect(choices.donors).toEqual([]);
+	});
+});
+
+describe('a check that is already saved (examples D7)', () => {
+	const march = { id: null, depositDate: '2026-03-03', expectedCents: 5000 };
+
+	it('reads the saved checks with a number, by donor, with the deposit date', async () => {
+		sql.run("INSERT INTO donors (id, display_name) VALUES (7, 'Alex Sample')");
+		const batchId = await saveBatch(sql, {
+			...march,
+			entries: [
+				entry({ donorName: 'Alex Sample', checkNumber: ' 1042 ', amountCents: 5000 }),
+				entry({ donorName: 'Alex Sample', checkNumber: null, amountCents: 1000 })
+			]
+		});
+		const saved = await loadSavedChecks(sql);
+		expect(saved).toEqual([
+			{
+				batchId,
+				depositDate: '2026-03-03',
+				donorId: 7,
+				checkNumber: '1042'
+			}
+		]);
+		const row = { number: '1042', donor: 'Alex Sample', donorId: 7 };
+		expect(repeatNotes([row], saved, null)).toEqual([
+			'Check no. 1042 from Alex Sample is already saved, in the deposit of Mar 3, 2026. If it is the same check, remove this row.'
+		]);
+		expect(repeatNotes([row], saved, batchId)).toEqual([null]);
+	});
+
+	it('D7: saving anyway stores both checks', async () => {
+		const check = entry({ donorName: 'Alex Sample', checkNumber: '1042', amountCents: 5000 });
+		await saveBatch(sql, { ...march, entries: [check] });
+		await saveBatch(sql, { ...march, depositDate: '2026-04-07', entries: [check] });
+		expect(count('payments', "check_number = '1042'")).toBe(2);
 	});
 });
