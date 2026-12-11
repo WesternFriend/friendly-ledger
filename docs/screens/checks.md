@@ -2,7 +2,7 @@
 
 Status: built for the demo on 11 December 2026. Changed after the editor's check-in on 11 December 2026: the date on a check has a year and a calendar (decision D61), "Check no." comes before the name, and the line beside Save says what is missing. On 3 December 2026 the product owner compared it with the artboard and settled the wording: plain words for what a check was for, a question for two donors with one name, and no "batch" on screen (decision D55). Not clicked through by the product owner yet.
 
-Sources: the design canvas (layout), `SPEC.md` sections 4.3 and 5.3, `examples.md` section D, decisions D41 to D45 and D55, and `glossary.md`.
+Sources: the design canvas (layout), `SPEC.md` sections 4.3 and 5.3, `examples.md` section D, decisions D41 to D45, D55 and D61, and `glossary.md`.
 
 Route: `/checks`. Sidebar label: "Record checks".
 
@@ -43,6 +43,7 @@ The band is a row of its own under the two fields. It shows "Checks entered" and
 One row for each check. The columns: "Date on the check", "Check no.", "Name on the check", "Amount" and "What it was for".
 
 - **Date on the check:** a date field with month, day and year, like "Deposit date". It can be typed or chosen from the calendar. The app does not work out the year (decision D61).
+- An empty date field looks empty. (The Mac shows today's date in gray in an empty date field, which looked like a date already entered and kept Save disabled with no reason given.)
 - **Name on the check:** the field offers the names of the donors the app knows. Capitals do not count. A label beside the name says who the check goes to:
   - "Existing donor": one donor has the name.
   - "Organization": that donor is stored as an organization.

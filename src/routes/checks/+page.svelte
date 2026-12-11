@@ -266,7 +266,12 @@
 		<div class="deposit">
 			<label>
 				Deposit date
-				<input id="deposit-date" type="date" bind:value={draft.depositDate} />
+				<input
+					id="deposit-date"
+					type="date"
+					class={{ empty: draft.depositDate === '' }}
+					bind:value={draft.depositDate}
+				/>
 			</label>
 			<label>
 				Deposit on bank statement
@@ -325,7 +330,7 @@
 							<input
 								id={`check-date-${row.key}`}
 								type="date"
-								class="date"
+								class={['date', { empty: row.date === '' }]}
 								aria-label={`Check ${position}: date on the check`}
 								bind:value={row.date}
 							/>
@@ -615,6 +620,12 @@
 
 	input.money {
 		text-align: right;
+	}
+
+	/* An empty date field in the app's WebKit shows today's date in gray, which reads as a
+	   date already entered. Hide it until the field has focus, so an empty field looks empty. */
+	input.empty:not(:focus)::-webkit-datetime-edit {
+		color: transparent;
 	}
 
 	input[aria-invalid='true'] {
