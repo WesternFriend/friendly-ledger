@@ -121,12 +121,12 @@ pub async fn migrate_with_backup(
         backup = Some(target);
     }
 
-    if pending {
-        migrator
-            .run(pool)
-            .await
-            .map_err(|error| MigrateError::Migration(error.to_string()))?;
-    }
+    // Run even when nothing is pending: the migrator also checks that no applied migration was
+    // edited since (its checksum), as the SQL plugin did.
+    migrator
+        .run(pool)
+        .await
+        .map_err(|error| MigrateError::Migration(error.to_string()))?;
     Ok(Outcome { backup })
 }
 
@@ -298,6 +298,27 @@ mod tests {
             "an earlier copy"
         );
         assert_eq!(versions(&pool).await, vec![1]);
+    }
+
+    #[tokio::test]
+    async fn an_edited_migration_is_refused_without_a_copy() {
+        let database = folder("edited").join("friendly-ledger-dev.db");
+        let pool = open(&database).await;
+        migrate_with_backup(&pool, &database, &migrator(first()), STAMP)
+            .await
+            .unwrap();
+        let edited = vec![migration(
+            1,
+            "CREATE TABLE donors (id INTEGER PRIMARY KEY, name TEXT);",
+        )];
+
+        let result = migrate_with_backup(&pool, &database, &migrator(edited), STAMP).await;
+
+        assert!(
+            matches!(result, Err(MigrateError::Migration(_))),
+            "{result:?}"
+        );
+        assert_eq!(backups(&database), Vec::<String>::new());
     }
 
     #[test]
