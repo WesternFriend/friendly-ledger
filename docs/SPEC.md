@@ -407,8 +407,8 @@ Seed on first run (and keep editable): the chart of accounts in 3.5, the price l
 19. Do payments or refunds in another currency happen at all? The editor says everything is in US dollars. Until a real example is seen: they go to "Needs your decision" (4.1), and nothing more is built.
 20. Examples C1 (the refund's donor) and C5 were worded by the coding agent, not by the editor. They are unconfirmed.
 21. Answered 11 December 2026: "Deposit on bank statement" stays a field she types from the bank statement, so the app can compare it with the checks. The note came from taking it for a total the app works out. A "?" beside the field now explains it (`docs/screens/checks.md`).
-22. From the same check-in: payments out (negative amounts) are to be categorized too, with account codes the editor will send. They never appear on letters. Until the codes arrive and the design is agreed: unchanged (4.1, MVP boundary).
-23. From the same check-in: every categorized payment, money in and out, should be exportable as Excel or CSV. The planned export is the coded PayPal sheet (4.2, build step 6). Which columns, and is it one file for PayPal and checks?
+22. From the same check-in: payments out (negative amounts) are to be categorized too, with account codes the editor will send. They never appear on letters. Until the codes arrive and the design is agreed: unchanged (4.1, MVP boundary). Tracked in issue #14.
+23. From the same check-in: every categorized payment, money in and out, should be exportable as Excel or CSV. The planned export is the coded PayPal sheet (4.2, build step 6). Which columns, and is it one file for PayPal and checks? Tracked in issue #15.
 24. From the same check-in: on Categorize she wants to go back to payments she categorized or skipped, to compare or correct them. Built as "‹ Back" and "Forward ›" over the payments seen (`docs/screens/categorize.md`). To confirm with the editor.
 
 ### MVP boundary
