@@ -58,7 +58,7 @@ Checks are slightly more frequent than PayPal payments (the readership skews old
 - All letters are sent once, at year end (target: by January 31).
 - The letter goes to the **payer**, even for gift subscriptions delivered to someone else.
 - There is no minimum: every donor with any contribution gets a letter (decision D54). The meeting notes say "donations of $45 or less do not receive letters". That line is about the $45 and $20 subscription payments, which have no contribution part.
-- The setting **"Letters go to donors whose yearly contribution total is more than"** stays at $0.00, in case the organization ever wants a minimum. The comparison is "more than": with $0.00, any contribution gets a letter, and with $45.00, a total of exactly $45.00 would get none.
+- A donor gets a letter when the yearly contribution total is more than $0.00. There is no setting for it (decision D72).
 - The current letters state the contribution amount only, not the subscription amount.
 
 ### 3.3 Subscriptions and prices (2026)
@@ -85,7 +85,6 @@ Subscriptions are PayPal plans that renew yearly. Value = the part that is not a
 - International prices are higher because of postage, not a contribution.
 - Some prices collide (39, 20). That is harmless: the colliding products have the same value and no contribution.
 - **Recurring donations are also PayPal plans** (for example a $15 monthly plan). They start as 100% contribution (account 420). The plan catalog must therefore have a `kind`: `subscription` or `recurring_donation`.
-- There is also a one-time product, "One year of magazine" (prices to be confirmed).
 - Prices are versioned by year. A price list row has `valid_from` / `valid_to`.
 
 ### 3.4 Group rates (paid by check, per subscriber)
@@ -97,24 +96,24 @@ Subscriptions are PayPal plans that renew yearly. Value = the part that is not a
 | 16 or more | 32    | 26  | 46   |
 
 - 100% to account 400. No letter.
-- The group subscription feature was shelved until next year. For v1, store this table as reference data only. The editor codes group orders by hand (account 400).
+- The group subscription feature was shelved until next year. For v1, the app does not store this table (decision D72); it is here for coding by hand. The editor codes group orders by hand (account 400).
 - **Out of scope for v1:** one order with mixed formats; a meeting contribution added on top of a group order. The editor enters these by hand with split lines. Do not auto-suggest them.
 - Group orders are sometimes paid through the PayPal donate button with a note. The statement has no note column, so the editor reads the note through "Open in PayPal".
 
 ### 3.5 Chart of accounts (income accounts relevant to v1)
 
-| Code   | Name                           | Letter role                                                                       |
-| ------ | ------------------------------ | --------------------------------------------------------------------------------- |
-| 400    | Subscriptions                  | value (stated on Patron letters, not a contribution)                              |
-| 410    | Ad Revenue                     | none                                                                              |
-| 420    | Contributions- Individuals     | contribution                                                                      |
-| 420.2  | Contributions- Quaker Meetings | contribution (organization donor)                                                 |
-| 420.31 | Special Giving- Major Gifts    | contribution                                                                      |
-| 420.32 | Special- Gifts that Earn Match | contribution (donor's own part)                                                   |
-| 420.33 | Special- Major Gifts, Matching | contribution from the **matching organization**, never on the individual's letter |
-| 430    | YM Subsidies                   | none (to confirm)                                                                 |
-| 450    | Interest Inc.                  | none                                                                              |
-| 465    | Sales - Backlist               | none (bookstore)                                                                  |
+| Code   | Name                           | Letter role                                                                                 |
+| ------ | ------------------------------ | ------------------------------------------------------------------------------------------- |
+| 400    | Subscriptions                  | value (stated on Patron letters, not a contribution)                                        |
+| 410    | Ad Revenue                     | none                                                                                        |
+| 420    | Contributions- Individuals     | contribution                                                                                |
+| 420.2  | Contributions- Quaker Meetings | contribution (picked with the quick choice "A contribution from a meeting or organization") |
+| 420.31 | Special Giving- Major Gifts    | contribution                                                                                |
+| 420.32 | Special- Gifts that Earn Match | contribution (donor's own part)                                                             |
+| 420.33 | Special- Major Gifts, Matching | contribution (on the letter of the organization that paid it, never the employee's)         |
+| 430    | YM Subsidies                   | none (to confirm)                                                                           |
+| 450    | Interest Inc.                  | none                                                                                        |
+| 465    | Sales - Backlist               | none (bookstore)                                                                            |
 
 - Each split line also has a **class**: `magazine`, `web`, `books` (list is configurable).
 - PayPal fees post to an expense account, probably 620.9 Online Sales Fees (to confirm). Expense accounts are otherwise out of scope.
@@ -253,24 +252,24 @@ The letter wording is fixed in the app. There is no wording editor and no signat
 2. **Price match on an unlinked subscription payment:** amount equals a plan price. Suggest that plan's split. On confirm, also link the `I-...` ID to the plan, so renewals match automatically.
    - If two plans share the price and split it the same way, suggest that split and link no plan. If they split it differently: "Needs your decision".
    - If the amount matches no plan price: "Needs your decision", with a recurring contribution (420) offered as the first choice. Why: a subscriber still paying an old price must not be suggested as a contribution.
-3. **No subscription ID:** suggest a contribution (420, or 420.2 for a donor marked as an organization) only if nothing contradicts it. Send to "Needs your decision" if the amount equals a single subscription price on the payment date (plans of kind subscription only; not group rates, not multiples), or if the payer looks like an organization and the editor has not answered yet (see 5.5).
+3. **No subscription ID:** suggest a contribution (420) only if nothing contradicts it. Send to "Needs your decision" if the amount equals a single subscription price on the payment date (plans of kind subscription only; not group rates, not multiples).
 4. Otherwise: "Needs your decision".
 
 **Similar payments.** The Categorize screen can confirm several payments in one step. Similar means: not yet confirmed, in the same month, with the same suggestion reason. "Same reason" compares stored values, never the reason text: the suggestion code, the plan ID, and the amount when no single plan applies (a price two plans share). The editor sees the list first. It is a bulk confirm, not a stored rule, and it is never based on the payer alone.
 
 **Payment status changes:**
 
-| From                      | To                          | When                                                                                                                                                              |
-| ------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| (import)                  | suggested                   | A safe suggestion exists                                                                                                                                          |
-| (import)                  | needs_decision              | No safe suggestion                                                                                                                                                |
-| suggested                 | confirmed                   | Editor confirms (or bulk confirm)                                                                                                                                 |
-| suggested                 | needs_decision              | Editor clicks "Not right"                                                                                                                                         |
-| needs_decision            | confirmed                   | Editor enters split lines that add up                                                                                                                             |
-| suggested, needs_decision | excluded                    | Editor marks it "Not income"                                                                                                                                      |
-| excluded                  | needs_decision              | Editor restores it                                                                                                                                                |
-| suggested, needs_decision | suggested or needs_decision | Editor answers the organization question or changes the donor, or a price, an account or a keyword changes in Settings (decision D50), and the app suggests again |
-| confirmed                 | confirmed                   | Editor edits the split (month open)                                                                                                                               |
+| From                      | To                          | When                                                                                                              |
+| ------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| (import)                  | suggested                   | A safe suggestion exists                                                                                          |
+| (import)                  | needs_decision              | No safe suggestion                                                                                                |
+| suggested                 | confirmed                   | Editor confirms (or bulk confirm)                                                                                 |
+| suggested                 | needs_decision              | Editor clicks "Not right"                                                                                         |
+| needs_decision            | confirmed                   | Editor enters split lines that add up                                                                             |
+| suggested, needs_decision | excluded                    | Editor marks it "Not income"                                                                                      |
+| excluded                  | needs_decision              | Editor restores it                                                                                                |
+| suggested, needs_decision | suggested or needs_decision | Editor changes the donor, or a price or an account changes in Settings (decision D50), and the app suggests again |
+| confirmed                 | confirmed                   | Editor edits the split (month open)                                                                               |
 
 All changes are blocked while the payment's month is closed or the payment is in a sent letter.
 
@@ -306,8 +305,7 @@ The rules are in `src/lib/domain/suggestions.ts`. Each result has a code (for ex
 - A donor is created at import, so the Categorize screen can show it.
 - Match order: (1) email, exact and case-insensitive, against all of a donor's emails: automatic. (2) Same name with a different or missing email: shown as "Possible match" with Confirm / New donor. Never automatic.
 - One person with two emails: the editor merges the donors, and the donor keeps both emails. Later payments from either email then match automatically.
-- **Organizations:** a keyword list in Settings (seeded: Meeting, Friends, Church, Quaker, Foundation, Fund, Trust, Society, Association) suggests "Looks like an organization". Keywords match whole words, in any capitals, so "Fund" does not match "Fundy". The editor confirms once, and the donor then stays marked. The keyword match alone sends the payment to "Needs your decision", for one-time and recurring payments, until she answers.
-- **Organizations are decided per line.** A contribution line from a donor marked as an organization uses 420.2 in place of 420: on one-time payments, on recurring donation plans and on the contribution half of a Patron subscription. A subscription value line stays 400 for any payer. The reason then ends with "The donor is an organization, so the contribution goes to 420.2." Both account codes are settings.
+- **Organizations:** the app does not guess from the payer's name, and a donor has no person or organization type (decision D72). For a Quaker meeting the editor picks the quick choice "A contribution from a meeting or organization", which uses 420.2. The account is a setting.
 
 ### 5.6 Import undo
 
@@ -321,22 +319,21 @@ All money as integer cents. All tables have `created_at`, `updated_at`.
 
 The schema is in `src-tauri/migrations/0002_schema.sql`, and the seed data (section 10) is in `0003_seed_western_friend.sql`. If this list and the migrations disagree, the migrations are right. Account codes are text (`420.31`), dates are text (`YYYY-MM-DD`).
 
-- `donors`: id, display_name, greeting, type (`person` | `organization`), emails (separate table `donor_emails` for many), optional address fields (all nullable), letter_method (`paper` | `email`), notes, merged_into_id.
-- `payments`: id, source (`paypal` | `check`), external_id (PayPal Transaction ID, unique per source), date_local, time_local, time_zone, tax_year, gross_cents, fee_cents, currency, payer_name_raw, payer_email_raw, description_raw, reference_txn_id, invoice_id, note, check_number, check_batch_id, refund_of_payment_id (a refund points at the original payment), donor_id, status (`needs_decision` | `suggested` | `confirmed` | `excluded`), tax_year_overridden, suggestion_code, suggestion_params, suggested_plan_id (why the app suggested a split or asked for a decision; the params are the values of the reason as JSON, and the sentence is built from them when shown), import_batch_id, month_id. For a check, date_local is the date written on the check.
+- `donors`: id, display_name, greeting, emails (separate table `donor_emails` for many), optional address fields (all nullable), notes, merged_into_id.
+- `payments`: id, source (`paypal` | `check`), external_id (PayPal Transaction ID, unique per source), date_local, time_local, time_zone, tax_year, gross_cents, fee_cents, currency, payer_name_raw, payer_email_raw, description_raw, reference_txn_id, invoice_id, note, check_number, check_batch_id, refund_of_payment_id (a refund points at the original payment), donor_id, status (`needs_decision` | `suggested` | `confirmed` | `excluded`), suggestion_code, suggestion_params, suggested_plan_id (why the app suggested a split or asked for a decision; the params are the values of the reason as JSON, and the sentence is built from them when shown), import_batch_id, month_id. For a check, date_local is the date written on the check.
 - `allocations`: id, payment_id, account_code, class, amount_cents, value_description (for letters), source (`suggested` | `user` | `plan` | `imported`), sort_order. Sum of allocations must equal gross; this is checked in code, not by the database.
-- `accounts`: code, name, kind (`income` | `expense`), letter_role (`contribution` | `contribution_org` | `contribution_matching_org` | `value` | `none`), default_class, active.
+- `accounts`: code, name, kind (`income` | `expense`), letter_role (`contribution` | `contribution_org` | `value` | `none`), default_class, active.
 - `classes`: code, name, sort_order, active. The configurable list of classes (`magazine`, `web`, `books`).
 - `paypal_descriptions`: description, role (`income` | `refund` | `not_money_in`), confirmed. What each value of the PayPal Description column means (section 4.1).
 - `sheet_categories`: category, account_code. Maps the category text in the editor's coded sheet to an account (section 4.2).
-- `plans`: id, paypal_plan_id (optional), name (as PayPal names the plan), short_name (the name on screen, in plain words), kind (`subscription` | `recurring_donation` | `one_time`), letter_description, active.
+- `plans`: id, paypal_plan_id (optional), name (as PayPal names the plan), short_name (the name on screen, in plain words), kind (`subscription` | `recurring_donation`), letter_description, active.
 - `plan_prices`: plan_id, valid_from, valid_to (empty = still in use), price_cents, value_cents, value_account, contribution_account. The contribution is price minus value.
-- `group_rates`: tier_min, tier_max (empty = "or more"), format (`print` | `pdf` | `both`), price_cents, valid_from, valid_to.
 - `subscriptions`: subscription_id (`I-...`), plan_id, donor_id, linked_by_payment_id (the payment whose confirmation created the link, so undo can remove it), linked_at. An ID with no row is "not linked to a plan yet".
 - `check_batches`: id, deposit_date, expected_total_cents (empty when no bank statement amount was typed, D63), status (`open` | `saved`).
-- `import_batches`: id, kind (`paypal_csv` | `coded_sheet`), file_name, imported_at, row_counts (JSON). Undo = delete the batch's payments if none are in a closed month or sent letter. Donors keep the ID of the batch that created them (`import_batch_id`), and a new donor with the same name as another keeps that donor's ID (`possible_match_donor_id`) until the editor answers. `type_confirmed` on a donor records that she has said whether it is a person or an organization.
+- `import_batches`: id, kind (`paypal_csv` | `coded_sheet`), file_name, imported_at, row_counts (JSON). Undo = delete the batch's payments if none are in a closed month or sent letter. Donors keep the ID of the batch that created them (`import_batch_id`), and a new donor with the same name as another keeps that donor's ID (`possible_match_donor_id`) until the editor answers.
 - `months`: id, year, month, status (`open` | `closed`), closed_at.
-- `letters`: id, donor_id, tax_year, version, status (`draft` | `ready` | `sent` | `corrected`), sent_at, method, snapshot (frozen rendered content), corrects_letter_id.
-- `settings`: key/value for organization details, signer, letter template parts, time zone, PayPal fee account, the yearly contribution total a letter needs more than, organization keywords, appearance, backup folder.
+- `letters`: id, donor_id, tax_year, version, status (`draft` | `ready` | `sent`), sent_at, method, snapshot (frozen rendered content).
+- `settings`: key/value for organization details, signer, letter template parts, time zone, PayPal fee account, appearance, backup folder.
 
 ## 7. Screens (v1)
 
@@ -350,7 +347,7 @@ See the design canvas for layouts. Each screen below exists there.
 6. **Year-end letters:** who gets a letter, pre-flight checklist (uncoded payments, possible duplicate donors; missing addresses are information only, not a blocker), letter list with status, export PDFs for print, export recipient list (CSV), mark as sent (locks the letter).
 7. **Letter preview:** both versions, highlight of filled-in fields.
 8. **Settings:** organization (legal name, publication name, EIN, return address, time zone), letters (signer, who gets a letter), chart of accounts with letter roles, plans and prices (link to price list), PayPal subscription links, PayPal report format, backups.
-9. **Price list:** per year, editable value per product, computed contribution, group rate table.
+9. **Price list:** per year, editable value per product, computed contribution.
 10. **First-time setup import** (5.4). Not in v1 (decision D71).
 11. Not designed yet: Donors list, donor detail, donor merge. Keep them simple: list with flags (missing address, possible duplicate), detail with payments and letters, side-by-side merge with undo.
 
@@ -383,7 +380,7 @@ See the design canvas for layouts. Each screen below exists there.
 
 ## 10. Seed data
 
-Seed on first run (and keep editable): the chart of accounts in 3.5, the price list in 3.3, group rates in 3.4, the letter template in 4.5, organization details (Friends Bulletin Corporation, Western Friend, EIN 93-1156843, signer Caitlin Churchill, Editor / Executive Director), time zone America/Los_Angeles, category-string mapping for the coded sheet ("400 - subscription" to 400, "420 - donation" to 420, "465 - books, back list" to 465, "420.2 · Contributions- Quaker Meetings" to 420.2).
+Seed on first run (and keep editable): the chart of accounts in 3.5, the price list in 3.3, the letter template in 4.5, organization details (Friends Bulletin Corporation, Western Friend, EIN 93-1156843, signer Caitlin Churchill, Editor / Executive Director), time zone America/Los_Angeles, category-string mapping for the coded sheet ("400 - subscription" to 400, "420 - donation" to 420, "465 - books, back list" to 465, "420.2 · Contributions- Quaker Meetings" to 420.2).
 
 ## 11. Open questions (do not guess; leave configurable)
 
@@ -395,7 +392,7 @@ An "Until answered" line is a placeholder, not a decision. Do not build more on 
 4. Which account receives PayPal fees (620.9 or 620.1).
 5. Answered 11 December 2026: every donor with a contribution gets a letter, organizations included (Quaker meetings and matching organizations too). The editor decides whether to print or send each one. The app has no special handling (decision D69). Still open: does 430 ever go on a letter? It is not a contribution account now.
 6. Low-income subscription value on records: price paid or Basic price (no letter either way).
-7. "One year of magazine" prices and how it appears in PayPal.
+7. Removed 11 December 2026: there is no "One year of magazine" product (decision D72).
 8. Does she download a **monthly statement** or a **custom statement** from PayPal? Monthly statements fit her routine and are the simplest instruction to give.
 9. Structure of the bank workbook's check rows (one row per check, or deposit totals only).
 10. Accountant review of the version 2 letter, with the wording as it is now (decision D21). Descriptions to confirm: "a one-year Patron print subscription", "a one-year Patron PDF subscription", "a one-year Patron print and PDF subscription".
@@ -418,7 +415,7 @@ An "Until answered" line is a placeholder, not a decision. Do not build more on 
 
 Any case that the main flow does not need goes to "Needs your decision" with a plain reason, and the editor handles it by hand. No automation, no special logic and no new examples for it.
 
-This covers: other currencies, refunds of payments in other files or earlier years, refund conversions, group orders, organizations beyond the 420.2 swap, and unusual PayPal types.
+This covers: other currencies, refunds of payments in other files or earlier years, refund conversions, group orders, organizations beyond the 420.2 quick choice, and unusual PayPal types.
 
 The refund code that exists is tested and stays, but it is frozen: no further work on it. Ask the human before starting anything that is not in the build order.
 

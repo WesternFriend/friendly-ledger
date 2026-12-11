@@ -20,18 +20,18 @@ From top to bottom:
 
 1. Title "Year-end letters for 2026", with the year menu beside it when more than one tax year holds payments.
 2. The line "One letter for each donor, with their contribution total for 2026. The letters are built from the payments you have categorized."
-3. The rule, as one line: "Who gets a letter: every donor whose 2026 contribution total is more than $0.00." Then the link "Change in Settings". The amount is the setting "Letters go to donors whose yearly contribution total is more than" (D54).
+3. The rule, as one line: "Who gets a letter: every donor whose 2026 contribution total is more than $0.00." There is no setting for it (D54, D72).
 4. Two columns: "Before you send" on the left, the letter list on the right. In a narrow window the checklist comes first.
 
 ## Tax year
 
 The year shown at the start is last year, because letters for a year go out in January of the next. When last year holds no payments, it is the latest year that does. The menu lists every tax year that holds payments, newest first.
 
-A payment's tax year is the one stored with it (`payments.tax_year`). For PayPal it comes from the date in the payment's own time zone (D16). For a check it is the date on the check, or the year the editor set (D29). The screen never works out a year from a date again.
+A payment's tax year is the one stored with it (`payments.tax_year`). For PayPal it comes from the date in the payment's own time zone (D16). For a check it is the date on the check (D29). The screen never works out a year from a date again.
 
 ## Who gets a letter
 
-A donor gets a letter when their contribution total for the year is more than the setting (D54). With the setting at $0.00, any contribution gets a letter.
+A donor gets a letter when their contribution total for the year is more than $0.00 (D54, D72).
 
 The contribution total is the sum of the donor's split lines whose account counts as a contribution on letters:
 
@@ -105,13 +105,13 @@ A donor created at import with the same name as another donor and a different em
 
 Heading: "148 letters", or "1 letter". Under it: "Total of all letters: $12,345.00".
 
-| Column             | Shows                                                       |
-| ------------------ | ----------------------------------------------------------- |
-| Donor              | The donor's name. An organization has "Organization" under. |
-| Contribution total | `$1,250.00`, right aligned                                  |
-| Version            | "Contributions only" or "Includes a subscription"           |
-| Address            | "Yes" or "None"                                             |
-| Status             | "Draft". #26 adds "Sent".                                   |
+| Column             | Shows                                             |
+| ------------------ | ------------------------------------------------- |
+| Donor              | The donor's name.                                 |
+| Contribution total | `$1,250.00`, right aligned                        |
+| Version            | "Contributions only" or "Includes a subscription" |
+| Address            | "Yes" or "None"                                   |
+| Status             | "Draft". #26 adds "Sent".                         |
 
 - Sorted by donor name, A to Z.
 - The donor name is a link to the letter's preview (`letter-preview.md`). The whole row does not take clicks, so the keyboard order stays one link per row.

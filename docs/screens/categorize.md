@@ -100,14 +100,13 @@ A check shows its check number in the header and has no PayPal lines here.
 
 Shown on line 3 of the header, under the payer's name:
 
-| State                            | Text                                                                | Actions                                |
-| -------------------------------- | ------------------------------------------------------------------- | -------------------------------------- |
-| Email matches a donor            | "Existing donor"                                                    | "Change"                               |
-| Created by this import           | "New donor"                                                         | "Change"                               |
-| Same name, other email           | "Possible match: Robin Placeholder (robin.placeholder@example.com)" | "Same person", "New donor"             |
-| Name has an organization keyword | "Looks like an organization"                                        | "Yes, an organization", "No, a person" |
+| State                  | Text                                                                | Actions                    |
+| ---------------------- | ------------------------------------------------------------------- | -------------------------- |
+| Email matches a donor  | "Existing donor"                                                    | "Change"                   |
+| Created by this import | "New donor"                                                         | "Change"                   |
+| Same name, other email | "Possible match: Robin Placeholder (robin.placeholder@example.com)" | "Same person", "New donor" |
 
-"Same person" adds the email to the existing donor. The organization answer is asked once and kept on the donor.
+"Same person" adds the email to the existing donor.
 
 "Change" opens a dialog, "Change the donor": a "Donor" menu of all donors by name, each with an email, and a last choice "A new donor named Margaret Example" (the payer's name). Buttons: "Change donor" and "Cancel". Under the menu: "Only this payment moves, with any refund of it. The payer's email stays with the donor it has now, so later payments from that email still go to that donor. If the payment is not confirmed yet, the app suggests its accounts again." A confirmed payment keeps its lines. "Change" is off in a closed month, and it is refused when a refund of the payment is in a closed month. A refund has no "Change": it shows "A refund keeps the donor of the payment it takes back." A donor made with "A new donor named ..." shows as "New donor". (Decision D38: moving the email too, or merging two donors, waits for the Donors screen.)
 
@@ -126,7 +125,7 @@ A heading, then the reason as one plain sentence under it. The heading is a ques
 | Confirmed                               | "You categorized this $90.00"                                    |
 | Not income                              | "This $90.00 is marked as not income"                            |
 
-The heading has no full stop. Two more statements: "This looks like a contribution from a meeting or organization" for a donor marked as an organization, and "The app has a suggestion for this $90.00" for any other suggestion.
+The heading has no full stop. One more statement: "The app has a suggestion for this $90.00" for any other suggestion.
 
 **Plan names.** A plan has two names. The short name ("Patron print subscription") is in plain words and fits in a sentence after "the". Headings, cards, the "Plan" menu and the reasons use it, so the screen has one name for a plan. The editor can change it on the Price list. PayPal's name of the plan ("Patron Subscription - Print") is only in "Details", where she matches it against PayPal (decision D46).
 
@@ -134,26 +133,24 @@ The heading has no full stop. Two more statements: "This looks like a contributi
 
 The reason gives the clue and never repeats the question. The exact texts:
 
-| Case                                                               | Status                  | Reason                                                                                                                                                                                |
-| ------------------------------------------------------------------ | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Linked subscription, amount equals the plan price on that date     | Suggested               | "The PayPal subscription is linked to this plan, and $90.00 is its price."                                                                                                            |
-| Linked subscription, other amount                                  | Needs your decision     | "The Patron print subscription costs $90.00 on this date, but this payment is $85.00."                                                                                                |
-| Unlinked subscription, amount equals one split                     | Suggested               | "$90.00 is the Patron print subscription price, which splits 50% subscription and 50% contribution." For a plan with no contribution: "$45.00 is the Basic print subscription price." |
-| Unlinked subscription, amount equals two plans with the same split | Suggested               | "$39.00 is the price of the Basic PDF subscription and the International PDF subscription."                                                                                           |
-| Unlinked subscription, two plans at the price split differently    | Needs your decision     | "$39.00 is the price of the A and the B, which split differently."                                                                                                                    |
-| Linked subscription, plan has no price on that date                | Needs your decision     | "The Patron print subscription has no price on this date."                                                                                                                            |
-| Unlinked subscription, no price match                              | Needs your decision     | "Recurring payment of $50.00 matches no plan price."                                                                                                                                  |
-| One-time payment from a person                                     | Suggested               | "One-time payment, no subscription."                                                                                                                                                  |
-| One-time payment at a subscription price                           | Needs your decision     | "$90.00 is the Patron print subscription price, but it came as a one-time payment, not a renewal."                                                                                    |
-| The donor is marked as an organization                             | As the rule above gives | The rule's reason, then "The donor is an organization, so the contribution goes to 420.2." Contribution lines use 420.2.                                                              |
-| The payer looks like an organization, not answered yet             | Needs your decision     | "The payer's name looks like an organization."                                                                                                                                        |
-| Unknown PayPal type                                                | Needs your decision     | "PayPal type not recognized."                                                                                                                                                         |
-| No Transaction ID                                                  | Needs your decision     | "No PayPal transaction ID."                                                                                                                                                           |
-| Not in US dollars                                                  | Needs your decision     | "Payments in other currencies are not supported yet." Confirm stays disabled.                                                                                                         |
-| Refund, original found                                             | Suggested               | "Refund of the $100.00 payment on Mar 3, 2026. It takes back the same accounts."                                                                                                      |
-| Refund, original not found                                         | Needs your decision     | "Refund of a payment that is not in the app."                                                                                                                                         |
-| Refund of an earlier year, letter sent                             | Needs your decision     | "Refund of a 2025 payment. The 2025 letter was already sent."                                                                                                                         |
-| Partial refund of a split payment                                  | Needs your decision     | "Partial refund of a split payment. Choose which line it reduces."                                                                                                                    |
+| Case                                                               | Status              | Reason                                                                                                                                                                                |
+| ------------------------------------------------------------------ | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Linked subscription, amount equals the plan price on that date     | Suggested           | "The PayPal subscription is linked to this plan, and $90.00 is its price."                                                                                                            |
+| Linked subscription, other amount                                  | Needs your decision | "The Patron print subscription costs $90.00 on this date, but this payment is $85.00."                                                                                                |
+| Unlinked subscription, amount equals one split                     | Suggested           | "$90.00 is the Patron print subscription price, which splits 50% subscription and 50% contribution." For a plan with no contribution: "$45.00 is the Basic print subscription price." |
+| Unlinked subscription, amount equals two plans with the same split | Suggested           | "$39.00 is the price of the Basic PDF subscription and the International PDF subscription."                                                                                           |
+| Unlinked subscription, two plans at the price split differently    | Needs your decision | "$39.00 is the price of the A and the B, which split differently."                                                                                                                    |
+| Linked subscription, plan has no price on that date                | Needs your decision | "The Patron print subscription has no price on this date."                                                                                                                            |
+| Unlinked subscription, no price match                              | Needs your decision | "Recurring payment of $50.00 matches no plan price."                                                                                                                                  |
+| One-time payment                                                   | Suggested           | "One-time payment, no subscription."                                                                                                                                                  |
+| One-time payment at a subscription price                           | Needs your decision | "$90.00 is the Patron print subscription price, but it came as a one-time payment, not a renewal."                                                                                    |
+| Unknown PayPal type                                                | Needs your decision | "PayPal type not recognized."                                                                                                                                                         |
+| No Transaction ID                                                  | Needs your decision | "No PayPal transaction ID."                                                                                                                                                           |
+| Not in US dollars                                                  | Needs your decision | "Payments in other currencies are not supported yet." Confirm stays disabled.                                                                                                         |
+| Refund, original found                                             | Suggested           | "Refund of the $100.00 payment on Mar 3, 2026. It takes back the same accounts."                                                                                                      |
+| Refund, original not found                                         | Needs your decision | "Refund of a payment that is not in the app."                                                                                                                                         |
+| Refund of an earlier year, letter sent                             | Needs your decision | "Refund of a 2025 payment. The 2025 letter was already sent."                                                                                                                         |
+| Partial refund of a split payment                                  | Needs your decision | "Partial refund of a split payment. Choose which line it reduces."                                                                                                                    |
 
 When confirming will link a subscription, the reason adds: "Confirming also links this subscription to Patron print subscription, so renewals match automatically." A link: "See price list".
 
@@ -172,7 +169,7 @@ The cards replace the quick-choice buttons and the separate "Effect on the lette
 | "Patron print subscription"                     | The amount equals a plan price. One card for each split, under the plan's short name.       | "$45.00 on Casey's letter"   | 400 $45.00 · 420 $45.00             |
 | "A recurring contribution"                      | A recurring payment that matches no plan price. Listed first, in place of "A contribution". | "$50.00 on Casey's letter"   | 420 $50.00                          |
 | "A contribution"                                | Unless one of the two cards that replace it is shown                                        | "$90.00 on Casey's letter"   | 420 $90.00                          |
-| "A contribution from a meeting or organization" | The donor is, or looks like, an organization. Listed first, in place of "A contribution".   | "$90.00 on the letter"       | 420.2 $90.00                        |
+| "A contribution from a meeting or organization" | Always, right after "A contribution" (decision D72)                                         | "$90.00 on the letter"       | 420.2 $90.00                        |
 | "A subscription only"                           | Always                                                                                      | "Not on a letter"            | 400 $90.00                          |
 | "A book purchase"                               | Always                                                                                      | "Not on a letter"            | 465 $90.00                          |
 | "The same accounts, taken back"                 | A refund whose payment is in the app. Listed first.                                         | "-$100.00 on Casey's letter" | The payment's lines, negative       |
@@ -185,7 +182,6 @@ Rules:
 - The suggested answer is chosen already. Confirm then takes one key.
 - A payment that needs a decision has no answer chosen, and "Confirm" is disabled until she chooses one.
 - The chosen card has a thicker border and a tinted background, as well as the filled radio button.
-- For a donor marked as an organization, the plan cards use 420.2 for the contribution part.
 - The words use the donor's first name and no "her" or "his": the app does not know the donor's pronouns. With no donor: "on the letter".
 - A payment whose lines fit none of the cards (a split she entered earlier, for example) opens with "Something else…" chosen and its lines shown.
 
@@ -200,7 +196,7 @@ Choosing "Something else…" opens the split editor under the cards. It is not s
 - Account: a menu of active accounts, shown as "420 · Contributions- Individuals".
 - Class: a menu of active classes. It starts with the account's default class.
 - Amount: typed as dollars. Parsed without floating-point numbers.
-- On the letter: read-only, from the account's letter role: "Contribution", "Subscription value", "Not on the letter", "Contribution from an organization", "Contribution from a matching organization".
+- On the letter: read-only, from the account's letter role: "Contribution", "Subscription value", "Not on the letter", "Contribution from an organization".
 - "+ Add a line" and a remove button per line. At least one line.
 - "Left to assign: $0.00". When it is not zero it is shown as an error with an icon and text, not by color alone: "The lines add up to $45.00, not $90.00. Add a line for the other $45.00, or choose another answer above." Confirm is disabled (example B10).
 - The editor starts with the lines of the answer that was chosen before, so a small change does not mean typing everything again.
@@ -256,5 +252,5 @@ A confirmed payment in an open month can be opened and changed. Saving keeps it 
 Compared with the artboard `CategorizeV2` on 3 December 2026. The artboard now uses the built wording: the plan's short name in the heading and on the card, the reasons of `examples.md` section B, the account names from Settings, the year total under the chosen answer, and "Saved." after a confirm.
 
 - "Details" on the screen also holds the source label.
-- Built, not on the artboard: the possible-match and organization questions, refunds, checks, the read-only states, the Table view and bulk confirm.
+- Built, not on the artboard: the possible-match question, refunds, checks, the read-only states, the Table view and bulk confirm.
 - The app's fixtures use the fake rows in `tests/fixtures/`.

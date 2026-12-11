@@ -188,27 +188,14 @@ Only subscription prices count. A one-time payment of $15.00 equals the Monthly 
 
 ### B8. Payment from a Quaker meeting
 
-Organizations are decided per line, not per payment. A contribution line from a donor marked as an organization goes to 420.2 Contributions- Quaker Meetings in place of 420. A subscription value line stays 400 for any payer.
+Input: one-time payment of $500.00 from "Fake Valley Friends Meeting".
+Expected: status **Suggested**, 420 $500.00, reason "One-time payment, no subscription.", like any one-time payment. The app does not guess from the payer's name (decision D72).
 
-Input: one-time payment of $500.00 from "Fake Valley Friends Meeting" (donor type `organization`, confirmed by the editor).
-Expected: status **Suggested**, 420.2 Contributions- Quaker Meetings $500.00. Reason: "One-time payment, no subscription. The donor is an organization, so the contribution goes to 420.2."
-
-The first time, before the donor is marked: "Meeting" and "Friends" are organization keywords, so the donor shows "Looks like an organization" and the payment goes to **Needs your decision** with the reason "The payer's name looks like an organization." The first choice offered is 420.2 $500.00. Keywords match whole words in any capitals: "Sample Family Foundation" matches, "Pat Fundy" and "Chris Trustman" do not.
-
-When the editor answers "Yes, an organization", the donor is marked and its payments that are not confirmed yet get the suggestion above. When she answers "No, a person", they are suggested as for any person, and the keywords are not asked again for this donor.
+The editor picks the quick choice "A contribution from a meeting or organization". The line becomes 420.2 Contributions- Quaker Meetings $500.00, and she confirms. The quick choice is offered for every payment.
 
 ### B8a. Organization on a subscription or a recurring plan
 
-The donor "Fake Valley Friends Meeting" is marked as an organization.
-
-| Payment                                            | Expected lines                          | Reason ends with                                                   |
-| -------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------ |
-| $90.00, linked to Patron Subscription - Print      | 400 $45.00 + 420.2 $45.00               | "The donor is an organization, so the contribution goes to 420.2." |
-| $15.00, matches the Monthly donation ($15) price   | 420.2 $15.00                            | The same sentence                                                  |
-| $45.00, matches the Basic print subscription price | 400 $45.00                              | Nothing added: there is no contribution line                       |
-| One-time $90.00 (a subscription price)             | None. **Needs your decision**, as in B7 | Nothing added                                                      |
-
-A recurring payment from a name that looks like an organization, before the editor has answered: **Needs your decision** with "The payer's name looks like an organization.", whatever plan it is linked to. After the answer it gets its plan's split.
+Removed (decision D72). A meeting's payment gets the same suggestion as anyone's. The editor changes the contribution line to 420.2 herself.
 
 ### B9. Book sale
 
@@ -305,7 +292,7 @@ A check with one account (for example "A contribution", 420 for all of it) is st
 Two donors are named Pat Example. A check from "Pat Example" is entered.
 Expected: the app never picks one. Under the row it asks "Two donors are named Pat Example. Which one wrote this check?" with one choice for each donor and "A new donor". Each donor has a hint: the email and the date of the last payment ("pat@example.com · last paid Nov 12, 2026"), or "no payments yet". Nothing is chosen at the start. The deposit cannot be saved until the editor chooses, and beside the button it says "Choose who wrote the Pat Example check first."
 
-With one donor of that name, the check goes to that donor ("Existing donor", or "Organization" for a donor stored as an organization). With none, a donor is created when the deposit is saved ("New donor").
+With one donor of that name, the check goes to that donor ("Existing donor"). With none, a donor is created when the deposit is saved ("New donor").
 
 ### D6. What a check was for, in plain words
 
@@ -342,34 +329,32 @@ Why: typing January to November 2026 by hand makes double entry likely (decision
 
 Setting "Letters go to donors whose yearly contribution total is more than" = $0.00 unless stated. The rule is "more than" (decision D54).
 
-| #   | Donor's 2026 payments                                     | Contribution total | Letter? | Version                     |
-| --- | --------------------------------------------------------- | ------------------ | ------- | --------------------------- |
-| E1  | One Basic Print subscription, $45                         | $0                 | No      | -                           |
-| E2  | One Low-income Print subscription, $20                    | $0                 | No      | -                           |
-| E3  | One International Print subscription, $65                 | $0                 | No      | -                           |
-| E4  | One Patron Print subscription, $90                        | $45                | Yes     | 2 (includes a subscription) |
-| E5  | $15 monthly donation, 12 payments                         | $180               | Yes     | 1 (contributions only)      |
-| E6  | One $25 donation                                          | $25                | Yes     | 1                           |
-| E7  | One $25 donation, with the setting at $45                 | $25                | **No**  | -                           |
-| E7a | $15 monthly donation, 3 payments, with the setting at $45 | $45                | **No**  | -                           |
-| E12 | $15 monthly donation, 3 payments                          | $45                | Yes     | 1                           |
-| E8  | Patron Print $90 + one $250 donation                      | $295               | Yes     | 2                           |
-| E9  | One $21 book purchase                                     | $0                 | No      | -                           |
-| E10 | $100 donation, fully refunded                             | $0                 | No      | -                           |
-| E11 | One Patron PDF subscription, $78 (under $100)             | $39                | Yes     | 2 (includes a subscription) |
+| #   | Donor's 2026 payments                         | Contribution total | Letter? | Version                     |
+| --- | --------------------------------------------- | ------------------ | ------- | --------------------------- |
+| E1  | One Basic Print subscription, $45             | $0                 | No      | -                           |
+| E2  | One Low-income Print subscription, $20        | $0                 | No      | -                           |
+| E3  | One International Print subscription, $65     | $0                 | No      | -                           |
+| E4  | One Patron Print subscription, $90            | $45                | Yes     | 2 (includes a subscription) |
+| E5  | $15 monthly donation, 12 payments             | $180               | Yes     | 1 (contributions only)      |
+| E6  | One $25 donation                              | $25                | Yes     | 1                           |
+| E12 | $15 monthly donation, 3 payments              | $45                | Yes     | 1                           |
+| E8  | Patron Print $90 + one $250 donation          | $295               | Yes     | 2                           |
+| E9  | One $21 book purchase                         | $0                 | No      | -                           |
+| E10 | $100 donation, fully refunded                 | $0                 | No      | -                           |
+| E11 | One Patron PDF subscription, $78 (under $100) | $39                | Yes     | 2 (includes a subscription) |
 
 E11: version 2 is used whenever a payment has both a value part and a contribution part, whatever the amount. There is no $75 test in the code.
 
-E7 and E7a show the setting at work. It stays at $0.00: Western Friend has no minimum (decision D54). E7a: exactly $45.00 is not more than $45.00.
+A donor gets a letter when the yearly contribution total is more than $0.00 (decisions D54 and D72). E7 and E7a are removed with the setting they tested (D72).
 
-More cases for the yearly total. All payments are confirmed, and the setting is $0.00.
+More cases for the yearly total. All payments are confirmed.
 
 | #   | Donor's payments                                                                             | 2026 contribution total | 2026 letter?           | Version |
 | --- | -------------------------------------------------------------------------------------------- | ----------------------- | ---------------------- | ------- |
 | E13 | $100 donation on Dec 20, 2026, refunded in full on Jan 5, 2027 (the 2026 letter is not sent) | $0                      | No                     | -       |
 | E14 | $50 donation at 23:30 Pacific on Dec 31, 2026, and $30 at 0:15 Pacific on Jan 1, 2027        | $50                     | Yes                    | 1       |
 | E15 | Patron Print $90 refunded in full, and one $50 donation                                      | $50                     | Yes                    | 1       |
-| E16 | Fake Valley Friends Meeting, marked as an organization: one $500 donation (420.2)            | $500                    | Yes                    | 1       |
+| E16 | Fake Valley Friends Meeting: one $500 donation coded 420.2                                   | $500                    | Yes                    | 1       |
 | E17 | Sample Family Foundation: a $500 check coded 420.33 Special- Major Gifts, Matching           | $500                    | Yes, to the foundation | 1       |
 
 E13: a refund counts in the tax year of the payment it takes back (decisions D28 and D68), not in its own. The $30 of E14 is on the 2027 letter: the tax year is the one stored with the payment, from the date in its own time zone (A2, decision D16). E15: the refund is taken off its payment first, so that payment has no value part and no contribution part left, and the letter is version 1.
@@ -495,7 +480,7 @@ Expected: value $13.33, contribution $6.67. The value is rounded to whole cents,
 
 ### I6. The first price of a plan
 
-"One year of magazine" has no price for 2026, and nothing in "On the letter: you received". The editor enters the price 45.
+A plan has no price for 2026, and nothing in "On the letter: you received". The editor enters the price 45. (Every seeded plan has a price, so a test adds this plan itself.)
 Expected: a price from January 1, 2026: price $45.00, value $45.00, contribution $0.00, value account 400. On the letter: "No letter". Before a price exists, a value is refused: "Enter a price first."
 
 ### I7. A plan that states a value needs words for the letter
@@ -511,7 +496,7 @@ Expected: value $10.00, contribution $5.00.
 Accepted with no words, because the plan is then on no letter:
 
 - "Monthly donation ($15)" gets the value 15: value $15.00, contribution $0.00.
-- "One year of magazine" gets its first price (I6).
+- A plan with no price gets its first price (I6).
 
 Entering a contribution of 5 on either of them afterwards is refused with the message above.
 

@@ -57,7 +57,7 @@ Status: Active.
 
 **D12. 2026-12-02. Group subscription matching is shelved until next year.**
 Why: group orders come by check, are few, and can include mixed formats or added contributions. Group rates are stored as reference data; the editor codes group orders by hand.
-Status: Active.
+Status: Active. The group rates are no longer stored in the app (D72). They stay in `SPEC.md` 3.4 as text.
 
 **D13. 2026-12-02. Two letter versions: contributions only, and includes a subscription.**
 Why: IRS rules require a payment over $75 that includes a subscription to be described with its value. The current letter says "no goods or services" to everyone, which does not fit Patron subscribers. The accountant should review version 2.
@@ -103,7 +103,7 @@ Status: Active. The seeded values are unconfirmed.
 
 **D23. 2026-12-02. Donors are created at import and matched by email. A name match is only a suggestion.**
 Why: the Categorize screen needs the donor. An email is a safe key; two people can share a name. An organization is suggested by whole-word keywords and confirmed once by the editor.
-Status: Active.
+Status: Active. The organization part is replaced by D72: there are no keywords.
 
 **D24. 2026-12-02. Version 2 of the letter is used for any payment with both a value part and a contribution part, whatever the amount.**
 Why: the disclosure is required above $75 and harmless below it. One rule is simpler and stays correct if prices change (Patron PDF is $78).
@@ -151,7 +151,7 @@ Status: Active.
 
 **D35. 2026-12-02. The editor's answer "a person" or "an organization" is kept on the donor, and the keywords are not asked again.**
 Why: a person whose name holds a keyword ("Jo Church") would otherwise go to Needs your decision on every payment. `SPEC.md` 5.5 says the editor confirms once.
-Status: Active.
+Status: **Replaced** by D72.
 
 **D36. 2026-12-02. A payment in another currency is categorized in US dollars.**
 Why: the books and the letters are in US dollars. The split lines added up to the gross amount in dollars, worked out from PayPal's conversion rows.
@@ -159,7 +159,7 @@ Status: **Replaced** by D40.
 
 **D37. 2026-12-02. Organizations are decided per line, not per payment.**
 Why: a meeting that pays a Patron subscription buys a subscription (400) and makes a contribution (420.2). Sending the whole payment to "Needs your decision" hid that. A donor marked as an organization gets 420.2 in place of 420 on every contribution line, and the reason says so. A name that only looks like an organization still waits for the editor's answer, once.
-Status: Active. Replaces the organization part of the earlier rule in `SPEC.md` 5.1 step 3.
+Status: **Replaced** by D72. The editor picks 420.2 with a quick choice.
 
 **D38. 2026-12-02. "Change" on the donor line moves one payment, not the email.**
 Why: the screen spec names the action but not what it does. Moving one payment is the smallest change that fixes a wrong match, and it can be changed back the same way. The payer's email stays with the donor it had, so later imports match as before. A refund of the payment moves with it, so the pair still adds up to nothing on one donor's letter. A refund imported later goes to the donor of the payment it takes back, whatever email it names. A payment that is not confirmed yet gets a new suggestion, because the donor decides where a contribution goes (D37).
@@ -226,7 +226,7 @@ Status: Active.
 **D54. 2026-12-03. Every donor with any contribution in the tax year gets one letter with the yearly total. There is no minimum.**
 Why: the meeting notes say "donations of $45 or less do not receive letters". The product owner first read that as a possible minimum, then settled it: the line is about the $45 and $20 subscription payments, which have no contribution part and so get no letter. Low monthly donations still get a letter at year end. A single $25 donation gets a letter, and so do three $15 payments.
 The setting "Letters go to donors whose yearly contribution total is more than" stays at $0.00, in case the organization ever wants a minimum. The comparison is strict ("more than"), so $0.00 means any contribution. Examples E6, E7, E7a and E12. To confirm with the editor on 11 December 2026: "Does every donor get a letter, even for a single $20 donation?"
-Status: Active.
+Status: Active. The setting is removed by D72. The rule stays: a total of more than $0.00 gets a letter.
 
 **D55. 2026-12-03. Record checks asks what a check was for in plain words. The screens say "deposit", never "batch".**
 Why: the product owner compared the screen with the artboard. A menu of ten accounts by code makes her translate every check into bookkeeping. Now the menu offers "A contribution", "A contribution from a meeting or organization", "A subscription", "A book purchase", "Other account…" and "Split… (decide in Categorize)", and shows the account under the choice. "Other account…" opens every income account, so nothing becomes impossible to enter. The first two choices use the accounts chosen in Settings. The app still suggests nothing for a check (D44).
@@ -281,4 +281,9 @@ Why: her coded sheets are typed by hand and their shape varies, so an importer w
 **D70. 2026-12-11. The app is for Western Friend only, and features nobody asked for are not built.**
 The spec was checked against the 2 December and 11 December meetings. These were never asked for, so they are out of v1: correction letters for a letter already sent, a letter wording editor, a signature image, a list of payments under the letter total, a settings file export and import, a column mapping step on import, a tax-year override on checks, and group-rate matching. A file with a missing column is refused and the columns are named, as built.
 Why: in the 2 December meeting the app was described as "purpose fit", for Western Friend, not general purpose. Open source is for transparency, not reuse. Each extra feature is code a small team must keep working (see the simplicity rule in `AGENTS.md`).
+Status: Active.
+
+**D72. 2026-12-11. Built features nobody asked for are removed.**
+Removed: the organization keywords and the question "Is this an organization?", the donor type and the automatic switch to 420.2, the letter role for matching organizations, the letter threshold setting, the stored group rates, the "One year of magazine" plan, and the database columns no feature uses (`donors.letter_method`, `donors.type`, `donors.type_confirmed`, `payments.tax_year_overridden`, `letters.corrects_letter_id` and the `corrected` letter status). A contribution from a Quaker meeting is coded with the quick choice "A contribution from a meeting or organization" (420.2). 420.33 counts as a contribution like 420. A donor gets a letter when the yearly contribution total is more than $0.00, with no setting.
+Why: none of these came from the editor (issue #36, D70). Each one is code to keep working, and the organization question sent payments to "Needs your decision" for a guess about the payer's name. The product owner decided each item on 11 December 2026.
 Status: Active.
