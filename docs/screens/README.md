@@ -24,7 +24,7 @@ Each spec page says where it stands in a line that starts with "Where it stands:
 - **Settings**: route `/settings`, page `settings.md`, artboard `Settings`.
 - **Price list**: route `/settings/prices`, page `price-list.md`, artboard `PriceList`.
 - **Donors**: route `/donors`, page `donors.md`, no artboard yet.
-- **Donor**: route `/donors/2026/12`, page `donor-detail.md`, no artboard yet.
+- **Donor**: route `/donors/12`, page `donor-detail.md`, no artboard yet.
 - **Year-end letters**: route `/letters`, page `letters.md`, artboard `Letters`.
 - **Letter preview**: route `/letters/2026/12`, page `letter-preview.md`, artboard `LetterPreview`.
 - **Close month**: route `/close`, page `close-month.md`, artboard `CloseMonth`.

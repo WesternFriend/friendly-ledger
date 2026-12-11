@@ -1,9 +1,10 @@
-<!-- Donor: emails, name, greeting, address, the year's payments and the letters (docs/screens/donor-detail.md). -->
+<!-- Donor: emails, name, greeting, address, all payments and the letters (docs/screens/donor-detail.md). -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import SaveResult from '#lib/components/SaveResult.svelte';
 	import { loadDonor, saveDonor, type DonorFields, type DonorView } from '#lib/db/donors.ts';
+	import { listTaxYears, startYear } from '#lib/db/letters.ts';
 	import { appSql } from '#lib/db/sql.ts';
 	import { formatDate } from '#lib/domain/import-plan.ts';
 	import { formatCents } from '#lib/domain/money.ts';
@@ -18,16 +19,23 @@
 	let result = $state<{ ok: boolean; text: string } | null>(null);
 
 	const donorId = $derived(Number(page.params.donor));
-	const year = $derived(Number(page.params.year));
 
-	async function load(forDonor: number, forYear: number) {
+	function today(): string {
+		const now = new Date();
+		const pad = (value: number) => String(value).padStart(2, '0');
+		return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+	}
+
+	async function load(forDonor: number) {
 		failed = false;
 		missing = false;
 		view = null;
 		result = null;
 		nameMissing = false;
 		try {
-			view = await loadDonor(appSql, forDonor, forYear);
+			// The year Year-end letters starts on, for the "not sent yet" line.
+			const lettersYear = startYear(await listTaxYears(appSql), today());
+			view = await loadDonor(appSql, forDonor, lettersYear);
 			fields = view === null ? null : { ...view.fields };
 			missing = view === null;
 		} catch {
@@ -37,7 +45,7 @@
 
 	// Loads again when a link to the other donor of a possible match changes the address.
 	$effect(() => {
-		void load(donorId, year);
+		void load(donorId);
 	});
 
 	async function save(event: SubmitEvent) {
@@ -49,7 +57,7 @@
 			const saved = await saveDonor(appSql, view.id, fields);
 			nameMissing = !saved.ok;
 			if (saved.ok) {
-				view = await loadDonor(appSql, view.id, view.year);
+				view = await loadDonor(appSql, view.id, view.lettersYear);
 				fields = view === null ? null : { ...view.fields };
 				result = { ok: true, text: 'Saved.' };
 			} else {
@@ -73,7 +81,7 @@
 
 	const hasSentLetter = $derived(view?.letters.some((letter) => letter.status === 'sent') ?? false);
 	const storedThisYear = $derived(
-		view?.letters.some((letter) => letter.taxYear === view?.year) ?? false
+		view?.letters.some((letter) => letter.taxYear === view?.lettersYear) ?? false
 	);
 </script>
 
@@ -82,9 +90,7 @@
 {#if failed}
 	<h1>Donor</h1>
 	<p class="notice error" role="alert">The donor could not be loaded. Nothing was changed.</p>
-	<button type="button" class="button secondary" onclick={() => load(donorId, year)}>
-		Try again
-	</button>
+	<button type="button" class="button secondary" onclick={() => load(donorId)}> Try again </button>
 {:else if missing}
 	<h1>Donor</h1>
 	<p class="notice">This donor is not in the app any more.</p>
@@ -101,12 +107,7 @@
 	{#if view.possibleMatch}
 		<p>
 			<span aria-hidden="true">?</span> Possible match:
-			<a
-				href={resolve('/donors/[year]/[donor]', {
-					year: String(view.year),
-					donor: String(view.possibleMatch.id)
-				})}
-			>
+			<a href={resolve('/donors/[donor]', { donor: String(view.possibleMatch.id) })}>
 				{view.possibleMatch.name}
 			</a>
 			has the same name and another email. Answer it on
@@ -161,10 +162,12 @@
 	</section>
 
 	<section class="card" aria-labelledby="payments-heading">
-		<h2 id="payments-heading">Payments in {view.year}</h2>
-		{#if view.payments.length === 0}
-			<p>No payments in {view.year}.</p>
-		{:else}
+		<h2 id="payments-heading">Payments</h2>
+		{#if view.years.length === 0}
+			<p>No payments yet.</p>
+		{/if}
+		{#each view.years as group (group.year)}
+			<h3>{group.year}</h3>
 			<table class="list">
 				<thead>
 					<tr>
@@ -175,7 +178,7 @@
 					</tr>
 				</thead>
 				<tbody>
-					{#each view.payments as payment (payment.id)}
+					{#each group.payments as payment (payment.id)}
 						<tr>
 							<td>
 								{formatDate(payment.dateLocal)}
@@ -202,11 +205,11 @@
 					{/each}
 				</tbody>
 			</table>
-		{/if}
-		<p>
-			Contribution total for {view.year}: <strong>{formatCents(view.totalCents)}</strong>. Only
-			confirmed payments count.
-		</p>
+			<p>
+				Contribution total for {group.year}: <strong>{formatCents(group.totalCents)}</strong>. Only
+				confirmed payments count.
+			</p>
+		{/each}
 	</section>
 
 	<section class="card" aria-labelledby="letters-heading">
@@ -217,10 +220,10 @@
 			<ul class="plain">
 				{#if view.getsLetter && !storedThisYear}
 					<li>
-						{view.year}: not sent yet.
+						{view.lettersYear}: not sent yet.
 						<a
 							href={resolve('/letters/[year]/[donor]', {
-								year: String(view.year),
+								year: String(view.lettersYear),
 								donor: String(view.id)
 							})}
 						>

@@ -4,7 +4,7 @@ Status: built on 11 December 2026 for issue #23.
 
 Sources: `SPEC.md` sections 4.4, 5.5, 6 and 7 (screen 11), decisions D17, D28 and D72, and `glossary.md`.
 
-Route: `/donors/2026/12`, the tax year and the donor's ID, as for the letter preview. The year is the one the Donors screen shows. Opened from the Donors screen (`donors.md`). The sidebar keeps "Donors" selected.
+Route: `/donors/12`, the donor's ID. The page has no tax year: it shows all of the donor's payments (decided by the human on 11 December 2026, see "Payments"). Opened from the Donors screen (`donors.md`). The sidebar keeps "Donors" selected.
 
 Design: none yet. `SPEC.md` 7 lists the screen as "Not designed yet". There is no artboard.
 
@@ -24,7 +24,7 @@ From top to bottom:
    - Possible match: "Possible match: Robin Placeholder has the same name and another email. Answer it on Categorize payments." The other donor's name is a link to that donor.
 3. "Emails": every email of the donor, one per line. Read-only. "No email" when there is none (a donor from a check).
 4. The form (below).
-5. "Payments in 2026" (below).
+5. "Payments" (below).
 6. "Letters" (below).
 
 ## The form
@@ -48,15 +48,17 @@ The button "Save changes". Spaces at the start and end are removed, and an empty
 
 When the donor has a sent letter, a line above the button says: "A sent letter keeps the copy it was sent with. Changes here only change letters that are not sent yet."
 
-## Payments in 2026
+## Payments
 
-The donor's payments of the tax year, by date. A refund is listed in the tax year of the payment it takes back (D28), the same year rule as the Year-end letters screen. Payments of donors merged into this donor are included.
+All of the donor's payments, grouped by tax year, newest year first. Within a year, newest payment first. A refund is listed in the tax year of the payment it takes back (D28), the same year rule as the Year-end letters screen. Payments of donors merged into this donor are included.
 
-Each payment shows its date, its amount, its status and its split lines. The status is in words: "Confirmed", "Suggested", "Needs your decision" or "Not income". A split line shows the account (`420 · Contributions- Individuals`), the class and the amount. A payment with no split lines yet shows "No split lines yet."
+Decided by the human on 11 December 2026: the page has no tax year. With one year, it showed the Year-end letters year, which is last year for most of the calendar. A payment from last week would then not be on the page.
 
-Under the list: "Contribution total for 2026: $250.00." This is the amount on the Year-end letters screen and in the letter. Only confirmed payments count.
+Each year has the heading "2026". Each payment shows its date, its amount, its status and its split lines. The status is in words: "Confirmed", "Suggested", "Needs your decision" or "Not income". A split line shows the account (`420 · Contributions- Individuals`), the class and the amount. A payment with no split lines yet shows "No split lines yet."
 
-- No payments in the year: "No payments in 2026."
+Each year ends with "Contribution total for 2026: $250.00." This is the amount on the Year-end letters screen and in the letter. Only confirmed payments count.
+
+- No payments: "No payments yet."
 
 ## Letters
 
@@ -64,7 +66,7 @@ The donor's stored letters, newest year first. Each shows the year, the version 
 
 A sent letter shows the line: "This letter keeps the copy it was sent with. Changes to the donor or to Settings do not change it."
 
-The donor may get a letter for the tax year that is not stored yet. Then the list shows "2026: not sent yet." with the link "Open letter" to the letter preview.
+The donor may get a letter for the year the Year-end letters screen starts on (`letters.md`, "Tax year") that is not stored yet. Then the list shows "2026: not sent yet." with the link "Open letter" to the letter preview. Other years get no such line.
 
 When there is neither: "No letters yet."
 

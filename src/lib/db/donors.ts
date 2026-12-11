@@ -131,16 +131,25 @@ export interface DonorLetter {
 	sentAt: string | null;
 }
 
+export interface DonorYear {
+	year: number;
+	/** Newest first. */
+	payments: DonorPayment[];
+	/** Only confirmed payments count, as on the letters. */
+	totalCents: number;
+}
+
 export interface DonorView {
 	id: number;
-	year: number;
+	/** The year Year-end letters starts on: the only year that can show "not sent yet". */
+	lettersYear: number;
 	fields: DonorFields;
 	emails: string[];
 	/** The donor this one may be the same person as, while not answered, or null. */
 	possibleMatch: { id: number; name: string } | null;
-	payments: DonorPayment[];
-	totalCents: number;
-	/** True when the donor gets a letter for the year. */
+	/** Every tax year with a payment of the donor, newest first. */
+	years: DonorYear[];
+	/** True when the donor gets a letter for the letters year. */
 	getsLetter: boolean;
 	/** Stored letters, newest year first. */
 	letters: DonorLetter[];
@@ -148,6 +157,7 @@ export interface DonorView {
 
 interface PaymentRow {
 	id: number;
+	tax_year: number;
 	date_local: string;
 	gross_cents: number;
 	status: string;
@@ -158,10 +168,12 @@ interface PaymentRow {
 	amount_cents: number | null;
 }
 
-async function loadPayments(sql: Sql, donorId: number, year: number): Promise<DonorPayment[]> {
+/** Every payment of the donor by tax year, newest first. */
+async function loadPayments(sql: Sql, donorId: number): Promise<Map<number, DonorPayment[]>> {
 	// The same year rule as the letters: a refund counts in its payment's year (D28).
 	const rows = await sql.select<PaymentRow>(
-		`SELECT payments.id, payments.date_local, payments.gross_cents, payments.status,
+		`SELECT payments.id, COALESCE(original.tax_year, payments.tax_year) AS tax_year,
+		        payments.date_local, payments.gross_cents, payments.status,
 		        payments.refund_of_payment_id, allocations.account_code,
 		        accounts.name AS account_name, classes.name AS class_name, allocations.amount_cents
 		 FROM payments
@@ -171,11 +183,12 @@ async function loadPayments(sql: Sql, donorId: number, year: number): Promise<Do
 		 LEFT JOIN accounts ON accounts.code = allocations.account_code
 		 LEFT JOIN classes ON classes.code = allocations.class
 		 WHERE COALESCE(donors.merged_into_id, donors.id) = ?
-		   AND COALESCE(original.tax_year, payments.tax_year) = ?
-		 ORDER BY payments.date_local, payments.id, allocations.sort_order, allocations.id`,
-		[donorId, year]
+		 ORDER BY 2 DESC, payments.date_local DESC, payments.id DESC,
+		          allocations.sort_order, allocations.id`,
+		[donorId]
 	);
 	const payments = new Map<number, DonorPayment>();
+	const byYear = new Map<number, DonorPayment[]>();
 	for (const row of rows) {
 		let payment = payments.get(row.id);
 		if (payment === undefined) {
@@ -188,6 +201,9 @@ async function loadPayments(sql: Sql, donorId: number, year: number): Promise<Do
 				lines: []
 			};
 			payments.set(row.id, payment);
+			const list = byYear.get(row.tax_year) ?? [];
+			list.push(payment);
+			byYear.set(row.tax_year, list);
 		}
 		if (row.account_code !== null && row.amount_cents !== null) {
 			payment.lines.push({
@@ -198,19 +214,22 @@ async function loadPayments(sql: Sql, donorId: number, year: number): Promise<Do
 			});
 		}
 	}
-	return [...payments.values()];
+	return byYear;
 }
 
-/** One donor for one tax year. null when the donor is unknown or was merged into another. */
+/**
+ * One donor with all of their payments. `lettersYear` is the year Year-end letters starts on.
+ * null when the donor is unknown or was merged into another.
+ */
 export async function loadDonor(
 	sql: Sql,
 	donorId: number,
-	year: number
+	lettersYear: number
 ): Promise<DonorView | null> {
 	const [donor] = await sql.select<DonorRow>('SELECT * FROM donors WHERE id = ?', [donorId]);
 	if (donor?.merged_into_id !== null) return null;
 
-	const [emails, matches, payments, yearPayments, letters] = await Promise.all([
+	const [emails, matches, byYear, letters] = await Promise.all([
 		sql.select<{ email: string }>('SELECT email FROM donor_emails WHERE donor_id = ? ORDER BY id', [
 			donorId
 		]),
@@ -218,8 +237,7 @@ export async function loadDonor(
 			`SELECT id, display_name AS name FROM donors WHERE id = ? AND merged_into_id IS NULL`,
 			[donor.possible_match_donor_id]
 		),
-		loadPayments(sql, donorId, year),
-		loadYearPayments(sql, year),
+		loadPayments(sql, donorId),
 		sql.select<{
 			tax_year: number;
 			version: 1 | 2;
@@ -231,11 +249,20 @@ export async function loadDonor(
 			[donorId]
 		)
 	]);
-	const summary = summarizeLetter(yearPayments.get(donorId) ?? []);
+	// Totals come from the letters code, one tax year at a time, so both screens agree.
+	const yearsShown = [...new Set([...byYear.keys(), lettersYear])];
+	const summaries = new Map(
+		await Promise.all(
+			yearsShown.map(async (year) => {
+				const payments = await loadYearPayments(sql, year);
+				return [year, summarizeLetter(payments.get(donorId) ?? [])] as const;
+			})
+		)
+	);
 
 	return {
 		id: donor.id,
-		year,
+		lettersYear,
 		fields: {
 			name: donor.display_name,
 			greeting: donor.greeting ?? '',
@@ -248,9 +275,12 @@ export async function loadDonor(
 		},
 		emails: emails.map((row) => row.email),
 		possibleMatch: matches[0] ?? null,
-		payments,
-		totalCents: summary.totalCents,
-		getsLetter: summary.getsLetter,
+		years: [...byYear].map(([year, payments]) => ({
+			year,
+			payments,
+			totalCents: summaries.get(year)?.totalCents ?? 0
+		})),
+		getsLetter: summaries.get(lettersYear)?.getsLetter ?? false,
 		letters: letters.map((row) => ({
 			taxYear: row.tax_year,
 			version: row.version,

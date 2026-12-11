@@ -156,7 +156,7 @@ describe('searchDonors', () => {
 });
 
 describe('loadDonor', () => {
-	it('shows emails, the possible match, the year payments with lines, and the total', async () => {
+	it('shows emails, the possible match, and every payment by tax year with its total', async () => {
 		const robin = donor('Robin Placeholder', { emails: ['robin@example.com'] });
 		const casey = donor('Casey Sample', {
 			emails: ['casey@example.com', 'casey@example.org'],
@@ -173,62 +173,94 @@ describe('loadDonor', () => {
 		});
 		const second = pay({ donorId: old, date: '2026-02-01', lines: [['420', 2000]] });
 		const third = pay({ donorId: casey, date: '2026-03-01', lines: [], status: 'needs_decision' });
-		pay({ donorId: casey, date: '2025-03-01', lines: [['420', 1000]] });
+		const lastYear = pay({ donorId: casey, date: '2025-03-01', lines: [['420', 1000]] });
+		// A refund dated 2026 counts in the year of the payment it takes back (D28).
+		const refund = pay({
+			donorId: casey,
+			date: '2026-01-05',
+			refundOf: lastYear,
+			lines: [['420', -400]]
+		});
 
 		const view = await loadDonor(sql, casey, 2026);
 		expect(view?.emails).toEqual(['casey@example.com', 'casey@example.org']);
 		expect(view?.possibleMatch).toEqual({ id: robin, name: 'Robin Placeholder' });
-		expect(view?.payments).toEqual([
+		const line = (code: string, name: string, className: string | null, amountCents: number) => ({
+			accountCode: code,
+			accountName: name,
+			className,
+			amountCents
+		});
+		expect(view?.years).toEqual([
 			{
-				id: second,
-				dateLocal: '2026-02-01',
-				grossCents: 2000,
-				status: 'confirmed',
-				isRefund: false,
-				lines: [
+				year: 2026,
+				totalCents: 6500,
+				payments: [
 					{
-						accountCode: '420',
-						accountName: 'Contributions- Individuals',
-						className: null,
-						amountCents: 2000
+						id: first,
+						dateLocal: '2026-11-14',
+						grossCents: 9000,
+						status: 'confirmed',
+						isRefund: false,
+						lines: [
+							line('400', 'Subscriptions', 'Magazine', 4500),
+							line('420', 'Contributions- Individuals', 'Magazine', 4500)
+						]
+					},
+					{
+						id: third,
+						dateLocal: '2026-03-01',
+						grossCents: 0,
+						status: 'needs_decision',
+						isRefund: false,
+						lines: []
+					},
+					{
+						id: second,
+						dateLocal: '2026-02-01',
+						grossCents: 2000,
+						status: 'confirmed',
+						isRefund: false,
+						lines: [line('420', 'Contributions- Individuals', null, 2000)]
 					}
 				]
 			},
 			{
-				id: third,
-				dateLocal: '2026-03-01',
-				grossCents: 0,
-				status: 'needs_decision',
-				isRefund: false,
-				lines: []
-			},
-			{
-				id: first,
-				dateLocal: '2026-11-14',
-				grossCents: 9000,
-				status: 'confirmed',
-				isRefund: false,
-				lines: [
+				year: 2025,
+				totalCents: 600,
+				payments: [
 					{
-						accountCode: '400',
-						accountName: 'Subscriptions',
-						className: 'Magazine',
-						amountCents: 4500
+						id: refund,
+						dateLocal: '2026-01-05',
+						grossCents: -400,
+						status: 'confirmed',
+						isRefund: true,
+						lines: [line('420', 'Contributions- Individuals', null, -400)]
 					},
 					{
-						accountCode: '420',
-						accountName: 'Contributions- Individuals',
-						className: 'Magazine',
-						amountCents: 4500
+						id: lastYear,
+						dateLocal: '2025-03-01',
+						grossCents: 1000,
+						status: 'confirmed',
+						isRefund: false,
+						lines: [line('420', 'Contributions- Individuals', null, 1000)]
 					}
 				]
 			}
 		]);
-		expect(view?.totalCents).toBe(6500);
+		expect(view?.lettersYear).toBe(2026);
 		expect(view?.getsLetter).toBe(true);
 
 		// Only the donor marked at import shows it, as on Home and Letters.
 		expect((await loadDonor(sql, robin, 2026))?.possibleMatch).toBeNull();
+	});
+
+	it('has no years for a donor with no payments, and a letter only for the letters year', async () => {
+		const casey = donor('Casey Sample');
+		expect((await loadDonor(sql, casey, 2026))?.years).toEqual([]);
+		pay({ donorId: casey, date: '2025-05-05', lines: [['420', 1000]] });
+		expect((await loadDonor(sql, casey, 2026))?.getsLetter).toBe(false);
+		expect((await loadDonor(sql, casey, 2025))?.getsLetter).toBe(true);
 	});
 
 	it('is null for an unknown or merged donor', async () => {

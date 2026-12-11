@@ -69,12 +69,7 @@
 					{#each shown as donor (donor.id)}
 						<tr>
 							<td>
-								<a
-									href={resolve('/donors/[year]/[donor]', {
-										year: String(year),
-										donor: String(donor.id)
-									})}
-								>
+								<a href={resolve('/donors/[donor]', { donor: String(donor.id) })}>
 									{donor.name}
 								</a>
 								{#if donor.emails[0]}<div class="muted small">{donor.emails[0]}</div>{/if}

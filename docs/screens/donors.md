@@ -12,7 +12,7 @@ Where it stands: Built (#23). No artboard yet.
 
 ## Purpose
 
-The editor finds a donor and sees which donors need a look: those with no address and those marked "Possible match". A click opens the donor for the year shown (`donor-detail.md`).
+The editor finds a donor and sees which donors need a look: those with no address and those marked "Possible match". A click opens the donor (`donor-detail.md`).
 
 ## Layout
 
