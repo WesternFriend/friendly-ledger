@@ -8,7 +8,6 @@
 	import { formatCents } from '#lib/domain/money.ts';
 
 	let donors = $state.raw<DonorListRow[] | null>(null);
-	let years = $state.raw<number[]>([]);
 	let year = $state(0);
 	let search = $state('');
 	let failed = $state(false);
@@ -19,11 +18,11 @@
 		return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 	}
 
-	async function load(forYear: number | null = null) {
+	// The year Year-end letters starts on (docs/screens/donors.md, "Tax year").
+	async function load() {
 		failed = false;
 		try {
-			years = await listTaxYears(appSql);
-			year = forYear ?? startYear(years, today());
+			year = startYear(await listTaxYears(appSql), today());
 			donors = await loadDonorList(appSql, year);
 		} catch {
 			failed = true;
@@ -40,31 +39,12 @@
 {#if failed}
 	<h1>Donors</h1>
 	<p class="notice error" role="alert">The donors could not be loaded. Nothing was changed.</p>
-	<button type="button" class="button secondary" onclick={() => load(year || null)}>
-		Try again
-	</button>
+	<button type="button" class="button secondary" onclick={() => load()}> Try again </button>
 {:else if donors === null}
 	<h1>Donors</h1>
 	<p class="muted" role="status">Loading donors…</p>
 {:else}
-	<div class="title">
-		<h1>Donors</h1>
-		{#if years.length > 1}
-			<label>
-				<span class="visually-hidden">Tax year</span>
-				<select
-					value={year}
-					onchange={(event) => {
-						void load(Number(event.currentTarget.value));
-					}}
-				>
-					{#each years as option (option)}
-						<option value={option}>{option}</option>
-					{/each}
-				</select>
-			</label>
-		{/if}
-	</div>
+	<h1>Donors</h1>
 
 	{#if donors.length === 0}
 		<p>No donors yet. Donors are added when you import a PayPal file or record checks.</p>
@@ -117,12 +97,6 @@
 <style>
 	.small {
 		font-size: 13px;
-	}
-	.title {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 12px;
-		align-items: baseline;
 	}
 	.search {
 		display: flex;

@@ -49,13 +49,13 @@ async function loadEmails(sql: Sql): Promise<Map<number, string[]>> {
 	return byDonor;
 }
 
-/** The donors of a "Possible match" pair that is not answered yet: both sides of each pair. */
+/** Donors marked "Possible match" and not answered yet: the same rule as Home and Letters. */
 async function loadPossibleMatchIds(sql: Sql): Promise<Set<number>> {
-	const rows = await sql.select<{ id: number; match_id: number }>(
-		`SELECT id, possible_match_donor_id AS match_id FROM donors
+	const rows = await sql.select<{ id: number }>(
+		`SELECT id FROM donors
 		 WHERE possible_match_donor_id IS NOT NULL AND merged_into_id IS NULL`
 	);
-	return new Set(rows.flatMap((row) => [row.id, row.match_id]));
+	return new Set(rows.map((row) => row.id));
 }
 
 /** Contribution totals of a tax year by donor, as the letters count them. */
@@ -136,7 +136,7 @@ export interface DonorView {
 	year: number;
 	fields: DonorFields;
 	emails: string[];
-	/** The other donor of an unanswered "Possible match", or null. */
+	/** The donor this one may be the same person as, while not answered, or null. */
 	possibleMatch: { id: number; name: string } | null;
 	payments: DonorPayment[];
 	totalCents: number;
@@ -215,13 +215,8 @@ export async function loadDonor(
 			donorId
 		]),
 		sql.select<{ id: number; name: string }>(
-			// Either side of an unanswered pair.
-			`SELECT id, display_name AS name FROM donors
-			 WHERE merged_into_id IS NULL
-			   AND (id = ? OR possible_match_donor_id = ?)
-			   AND id <> ?
-			 ORDER BY id LIMIT 1`,
-			[donor.possible_match_donor_id, donorId, donorId]
+			`SELECT id, display_name AS name FROM donors WHERE id = ? AND merged_into_id IS NULL`,
+			[donor.possible_match_donor_id]
 		),
 		loadPayments(sql, donorId, year),
 		loadYearPayments(sql, year),

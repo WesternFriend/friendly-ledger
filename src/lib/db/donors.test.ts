@@ -102,7 +102,7 @@ describe('loadDonorList', () => {
 				name: 'Robin Placeholder',
 				emails: ['robin@example.com'],
 				noAddress: true,
-				possibleMatch: true,
+				possibleMatch: false,
 				totalCents: 0
 			},
 			{
@@ -227,11 +227,8 @@ describe('loadDonor', () => {
 		expect(view?.totalCents).toBe(6500);
 		expect(view?.getsLetter).toBe(true);
 
-		// The other side of the pair sees it too.
-		expect((await loadDonor(sql, robin, 2026))?.possibleMatch).toEqual({
-			id: casey,
-			name: 'Casey Sample'
-		});
+		// Only the donor marked at import shows it, as on Home and Letters.
+		expect((await loadDonor(sql, robin, 2026))?.possibleMatch).toBeNull();
 	});
 
 	it('is null for an unknown or merged donor', async () => {
