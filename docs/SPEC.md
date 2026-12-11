@@ -195,7 +195,7 @@ This is what she sends the bookkeeper monthly today. The app must **export** thi
 - She has one large Excel workbook with several sheets, including bank debits and credits for all platforms. Her bank cannot export CSV.
 - The coded PayPal transactions are on a separate sheet.
 - **Ownership rule to avoid double counting:** PayPal payments come only from the PayPal CSV. Checks and other non-PayPal income come from the bank side. The app never reads PayPal lines from the bank side as income, and ignores PayPal-to-bank transfers.
-- v1: checks are typed in the Record checks screen, matched against the deposit total on the bank statement. Importing checks from the workbook is a possible later step (waiting on a sample of that sheet).
+- v1: checks are typed in the Record checks screen, and matched against the deposit total on the bank statement when she types it (decision D63). Importing checks from the workbook is a possible later step (waiting on a sample of that sheet).
 
 ### 4.4 Donor mailing addresses
 

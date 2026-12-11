@@ -469,7 +469,6 @@ describe('a check that is already saved (examples D7)', () => {
 		const saved = await loadSavedChecks(sql);
 		expect(saved).toEqual([
 			{
-				paymentId: expect.any(Number) as number,
 				batchId,
 				depositDate: '2026-03-03',
 				donorId: 7,
@@ -488,13 +487,5 @@ describe('a check that is already saved (examples D7)', () => {
 		await saveBatch(sql, { ...march, entries: [check] });
 		await saveBatch(sql, { ...march, depositDate: '2026-04-07', entries: [check] });
 		expect(count('payments', "check_number = '1042'")).toBe(2);
-	});
-
-	it('counts the check of a merged donor for the donor it was merged into', async () => {
-		await saveBatch(sql, { ...march, entries: [entry({ donorName: 'Alex Sample' })] });
-		sql.run("INSERT INTO donors (id, display_name) VALUES (50, 'Alex Sample (main)')");
-		sql.run('UPDATE donors SET merged_into_id = 50 WHERE id <> 50');
-		const saved = await loadSavedChecks(sql);
-		expect(saved.map((check) => check.donorId)).toEqual([50]);
 	});
 });

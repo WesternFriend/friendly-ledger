@@ -162,18 +162,15 @@ export async function loadCheckChoices(sql: Sql): Promise<CheckChoices> {
 
 /**
  * Every saved check with a number and a donor, for the note about a check entered twice
- * (examples D7). A check of a donor merged into another counts for the donor it was merged into.
+ * (examples D7), earliest deposit first, with the number trimmed.
  */
 export function loadSavedChecks(sql: Sql): Promise<SavedCheck[]> {
 	return sql.select<SavedCheck>(
-		`SELECT payments.id AS paymentId, payments.check_batch_id AS batchId,
-		        check_batches.deposit_date AS depositDate,
-		        COALESCE(donors.merged_into_id, payments.donor_id) AS donorId,
-		        TRIM(payments.check_number) AS checkNumber
+		`SELECT payments.check_batch_id AS batchId, check_batches.deposit_date AS depositDate,
+		        payments.donor_id AS donorId, TRIM(payments.check_number) AS checkNumber
 		 FROM payments
 		 JOIN check_batches ON check_batches.id = payments.check_batch_id
-		 JOIN donors ON donors.id = payments.donor_id
-		 WHERE payments.source = 'check' AND TRIM(COALESCE(payments.check_number, '')) <> ''
+		 WHERE payments.source = 'check' AND payments.donor_id IS NOT NULL AND TRIM(COALESCE(payments.check_number, '')) <> ''
 		 ORDER BY check_batches.deposit_date, payments.id`
 	);
 }

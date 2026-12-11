@@ -271,9 +271,11 @@ export function balanceLabel(expectedCents: number | null, totalCents: number): 
 		: `${formatCents(-difference)} more than the bank statement`;
 }
 
-/** A saved check with a number and a donor, for the note about a check entered twice. */
+/**
+ * A saved check with a number and a donor, for the note about a check entered twice. The
+ * database gives them earliest deposit first, with the number trimmed.
+ */
 export interface SavedCheck {
-	paymentId: number;
 	batchId: number;
 	/** The deposit date of its batch, YYYY-MM-DD. */
 	depositDate: string;
@@ -356,14 +358,13 @@ export function repeatNotes(
 		}
 		earlier.set(key, index);
 		if (row.donorId === null) return null;
-		const match = saved
-			.filter(
-				(check) =>
-					check.batchId !== openBatchId &&
-					check.donorId === row.donorId &&
-					check.checkNumber.trim() === row.number.trim()
-			)
-			.sort((a, b) => a.depositDate.localeCompare(b.depositDate))[0];
+		// The first match is the earliest deposit: the database gives them in that order.
+		const match = saved.find(
+			(check) =>
+				check.batchId !== openBatchId &&
+				check.donorId === row.donorId &&
+				check.checkNumber === row.number.trim()
+		);
 		return match
 			? `${first} is already saved, in the deposit of ${formatDate(match.depositDate)}. ${SAME_CHECK}`
 			: null;

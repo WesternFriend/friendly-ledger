@@ -18,7 +18,7 @@ The docs and the code call the group of checks a "deposit batch" (`glossary.md`)
 
 - Title "Record checks" and the button "New deposit".
 - A table, "Deposits", newest deposit first: deposit date, number of checks, checks entered, bank statement amount, and how they compare ("Matches the bank statement", "$50.00 short" or "$50.00 more than the bank statement"). A deposit saved without a bank statement amount shows "Not entered" and "Not compared", with no ✓ or ⚠. "Open" opens a deposit to change it.
-- Empty state: "No deposits yet. Start one when the bank statement arrives."
+- Empty state: "No deposits yet. Start one with New deposit." (It no longer waits for the bank statement: the amount is optional, decision D63.)
 - After saving: "Saved the deposit of Nov 21, 2026: 8 checks, $1,250.00."
 
 ## One deposit
@@ -34,12 +34,13 @@ The docs and the code call the group of checks a "deposit batch" (`glossary.md`)
 
 The band is a row of its own under the two fields. It shows "Checks entered" and one message, and changes as she types. It does not repeat the bank statement amount: the field above shows it.
 
-| State                     | Message                                                                                                                               |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| No bank statement amount  | "Not compared with the bank statement. Type the deposit on the bank statement to compare it with the checks." Neutral, not a warning. |
-| The amounts are equal     | "✓ The checks match the bank statement. You can save them."                                                                           |
-| The checks add up to less | "$50.00 short of the bank statement. A missing check or a typing mistake is the usual cause."                                         |
-| The checks add up to more | "$50.00 more than the bank statement. A missing check or a typing mistake is the usual cause."                                        |
+| State                                         | Message                                                                                                                               |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| No bank statement amount                      | "Not compared with the bank statement. Type the deposit on the bank statement to compare it with the checks." Neutral, not a warning. |
+| A bank statement amount that is not an amount | No message. The line beside Save asks for an amount.                                                                                  |
+| The amounts are equal                         | "✓ The checks match the bank statement. You can save them."                                                                           |
+| The checks add up to less                     | "$50.00 short of the bank statement. A missing check or a typing mistake is the usual cause."                                         |
+| The checks add up to more                     | "$50.00 more than the bank statement. A missing check or a typing mistake is the usual cause."                                        |
 
 ### The rows
 

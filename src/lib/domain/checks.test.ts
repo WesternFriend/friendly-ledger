@@ -300,7 +300,6 @@ describe('a check that is already saved (examples D7)', () => {
 	const ALEX = 7;
 	const SAM = 8;
 	const MARCH: SavedCheck = {
-		paymentId: 40,
 		batchId: 3,
 		depositDate: '2026-03-03',
 		donorId: ALEX,
@@ -365,7 +364,7 @@ describe('a check that is already saved (examples D7)', () => {
 	it('D7: a reopened deposit is never compared with its own saved checks', () => {
 		// Check no. 1042 is saved in deposit 3, which is open. A second saved check of deposit 3
 		// had no. 500, but the editor changed that row to 501: no note for a new row 500 either.
-		const stale = { ...MARCH, paymentId: 41, checkNumber: '500' };
+		const stale = { ...MARCH, checkNumber: '500' };
 		expect(repeatNotes([alex('1042'), alex('501'), alex('500')], [MARCH, stale], 3)).toEqual([
 			null,
 			null,
@@ -373,9 +372,9 @@ describe('a check that is already saved (examples D7)', () => {
 		]);
 	});
 
-	it('D7: with several saved matches, the earliest deposit is named', () => {
-		const later = { ...MARCH, paymentId: 50, batchId: 5, depositDate: '2026-05-01' };
-		expect(repeatNotes([alex('1042')], [later, MARCH], null)[0]).toContain('Mar 3, 2026');
+	it('D7: with several saved matches, the first is named (the database lists the earliest first)', () => {
+		const later = { ...MARCH, batchId: 5, depositDate: '2026-05-01' };
+		expect(repeatNotes([alex('1042')], [MARCH, later], null)[0]).toContain('Mar 3, 2026');
 	});
 
 	it('D7: the row goes to the stored donor, by name in any capitals, with the stored name', () => {

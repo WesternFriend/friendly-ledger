@@ -246,6 +246,10 @@
 	);
 	const entries = $derived(read.flatMap((row) => (row.kind === 'ok' ? [row.entry] : [])));
 	const expectedCents = $derived(draft ? parseCheckAmount(draft.expected) : null);
+	/** True while "Deposit on bank statement" holds text that is not an amount. */
+	const expectedInvalid = $derived(
+		draft !== null && draft.expected.trim() !== '' && expectedCents === null
+	);
 	const balance = $derived(
 		batchBalance(
 			expectedCents,
@@ -356,7 +360,7 @@
 					placeholder="0.00"
 					aria-describedby="expected-help"
 					bind:value={draft.expected}
-					aria-invalid={draft.expected.trim() !== '' && expectedCents === null}
+					aria-invalid={expectedInvalid}
 				/>
 			</div>
 		</div>
@@ -370,10 +374,13 @@
 			<span class="label">Checks entered</span>
 			<span class="figure">{formatCents(balance.totalCents)}</span>
 		</div>
-		<p>
-			<strong>{balance.matches === true ? '✓' : ''} {balance.title}</strong>
-			{balance.text}
-		</p>
+		<!-- Text that is not an amount: the line beside Save asks for one instead. -->
+		{#if !expectedInvalid}
+			<p>
+				<strong>{balance.matches === true ? '✓' : ''} {balance.title}</strong>
+				{balance.text}
+			</p>
+		{/if}
 	</div>
 
 	{#if error}
@@ -549,7 +556,7 @@
 	<div class="actions">
 		<button
 			type="button"
-			class={['button', { secondary: balance.matches !== true || repeatWarning !== null }]}
+			class={['button', { secondary: balance.matches === false || repeatWarning !== null }]}
 			disabled={!canSave}
 			onclick={save}
 		>
@@ -618,7 +625,7 @@
 	{#if !loaded}
 		<p class="muted">Loading…</p>
 	{:else if batches.length === 0}
-		<p class="card">No deposits yet. Start one when the bank statement arrives.</p>
+		<p class="card">No deposits yet. Start one with New deposit.</p>
 	{:else}
 		<section class="card" aria-labelledby="batches-heading">
 			<h2 id="batches-heading">Deposits</h2>
