@@ -39,7 +39,7 @@ The contribution total is the sum of the donor's split lines whose account count
 - A refund counts in the tax year of the payment it takes back, and takes from that payment (D28). A $100.00 contribution refunded in full adds nothing (E10, C1).
 - The PayPal fee never reduces the total (B12).
 - Accounts with the letter role "contribution" always count (420, 420.31, 420.32).
-- Accounts with the letter role "contribution from an organization" (420.2) and "contribution from a matching organization" (420.33) do not count for now. Open question 5 asks whether meetings and matching organizations get letters. Each has a setting, off as set up. See "To confirm".
+- Accounts with the letter role "contribution from an organization" (420.2) and "contribution from a matching organization" (420.33) do not count for now. Open question 5 asks whether meetings and matching organizations get letters. Each has a setting, off as set up (D68).
 - The rule looks at the line, not at the donor (D37).
 
 Donors that were merged count as the donor they were merged into.
@@ -82,7 +82,7 @@ Counts the payments of the tax year that are suggested or need a decision. Exclu
 A payment with a value part and a contribution part needs the words for what the donor received (D21). They come from the payment's plan: the plan its subscription ID is linked to, or else the plan the app suggested. A payment split by hand, such as a Patron subscription paid by check (D4), has no plan.
 
 - Open: "**1 payment** includes a subscription, but the app does not know what the donor received. Its letter cannot say it." Under it, one line for each payment: "Pat Example · $90.00 on Mar 3, 2026". Each line opens the donor's letter.
-- The screen offers no fix yet. See "To confirm".
+- The screen offers no fix yet. See "Defaults".
 - Shown only when at least one such payment exists.
 
 ### Price list checked
@@ -148,15 +148,15 @@ Empty state, when no donor gets a letter: "No donor has a contribution in 2026 y
 - Listing each payment under the total (the setting `letter_list_payments`): off as set up, and not built.
 - The letter wording editor and the signature image: Settings, not built.
 
-## To confirm
+## Defaults
 
-Proposed defaults, written down so the product owner can accept or change them:
+The product owner approved these defaults on 11 December 2026:
 
-1. **Organizations (open question 5).** Lines on 420.2 and 420.33 are left out of letter totals until the editor answers. Two settings hold the answer: `letter_include_organization_contributions` and `letter_include_matching_contributions`, both `false`. Why `false`: open question 16 already leaves organizations such as donor-advised funds out of letters, and the checklist names every organization left out, so nothing is left out silently.
-2. **Price list checked.** Nothing in the app records this yet. Proposed: one button per tax year, as above, stored in a setting.
+1. **Organizations (open question 5).** Lines on 420.2 and 420.33 are left out of letter totals until the editor answers. Two settings hold the answer: `letter_include_organization_contributions` and `letter_include_matching_contributions`, both `false`. Why `false`: open question 16 already leaves organizations such as donor-advised funds out of letters, and the checklist names every organization left out, so nothing is left out silently (D68).
+2. **Price list checked.** Nothing in the app records this yet. Proposed: one button per tax year, as above, stored in a setting (D69).
 3. **A payment with a value and a contribution but no plan** (a Patron check, D4). Proposed: a "To do" item in the checklist, as above. The fix, a way to say which plan a hand-split payment belongs to, is a follow-up issue.
 4. **The tax year at the start:** last year, or the latest year with payments.
-5. **The refund rule:** a refund counts in the tax year of the payment it takes back (D28). The "effect on the letter" on the Categorize screen counts a refund in its own year. The two differ only for a refund in January of a December payment.
+5. **The refund rule:** a refund counts in the tax year of the payment it takes back (D28). The "effect on the letter" on the Categorize screen counts a refund in its own year. The two differ only for a refund in January of a December payment (D70).
 
 ## Differences from the canvas
 
