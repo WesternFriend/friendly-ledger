@@ -88,7 +88,9 @@ export function parseDay(input: string): string | null {
 	const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(input.trim());
 	if (!match) return null;
 	const day = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
-	return day.toISOString().slice(0, 10) === match[0] ? match[0] : null;
+	// A year before 2000 is a half-typed year, as on the Checks screen (D61).
+	const real = Number(match[1]) >= 2000 && day.toISOString().slice(0, 10) === match[0];
+	return real ? match[0] : null;
 }
 
 /** The day before a day: "2027-01-01" gives "2026-12-31". */

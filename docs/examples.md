@@ -554,9 +554,9 @@ Emptying the field of Patron print is refused: "The letter needs these words whi
 ### I8. A new price keeps the old one
 
 "Patron print" costs $90.00 (value $45.00, contribution $45.00) since January 1, 2026, with no end. The editor sets "Changes start on" to January 1, 2027 and enters the price 100.
-Expected: the 2026 price is unchanged (price $90.00, value $45.00, the same accounts, from January 1, 2026) and now ends on December 31, 2026. A new price starts on January 1, 2027: price $100.00, value $50.00, contribution $50.00, with no end. A payment dated December 15, 2026 is suggested at $90.00. A payment dated January 15, 2027 is suggested at $100.00.
+Expected: the 2026 price is unchanged (price $90.00, value $45.00, the same accounts, from January 1, 2026) and now ends on December 31, 2026. A new price starts on January 1, 2027: price $100.00, value $50.00, contribution $50.00, with no end. An open payment dated in 2026 is still suggested at $90.00. Typing the same amount again ("90" for $90.00) adds no new price.
 
 ### I9. A correction on the day a price started
 
 "Patron print" costs $90.00 since January 1, 2026. The editor sets "Changes start on" to January 1, 2026 and enters the price 96.
-Expected: that price is corrected in place, with no new price added. The message ends: "Payments you already confirmed keep their amounts. Check them in Categorize if they should change."
+Expected: that price is corrected in place, with no new price added.

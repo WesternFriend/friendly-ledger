@@ -332,6 +332,10 @@ export async function savePlanPrice(
 	const before = row ? { priceCents: row.price_cents, valueCents: row.value_cents } : null;
 	const change = changeSplit(before, part, cents);
 	if (!change.ok) throw new Refused(change.message);
+	// The same amounts typed again, for example "90" for $90.00: nothing to save, and no new row.
+	const same =
+		before?.priceCents === change.split.priceCents && before.valueCents === change.split.valueCents;
+	if (same) return savedText(before, change.split, part);
 	if (statesValue(change.split) && (await letterDescriptionOf(sql, planId)) === '') {
 		throw new Refused(DESCRIPTION_NEEDED);
 	}

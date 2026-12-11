@@ -81,16 +81,16 @@ One rule for every plan (decision D52, `examples.md` section I): the price is th
 
 There is no Save button. A field is saved when she leaves it. The message appears in a row under the plan that was changed, not at the end of the card. A screen reader hears the same message.
 
-| Change                                 | Message                                                                                                                 |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Short name                             | "Saved. The plan is now shown as "Patron print"."                                                                       |
-| Value or contribution                  | "Saved. Value $10.00, contribution $5.00."                                                                              |
-| Price, no contribution                 | "Saved. Value $50.00, contribution $0.00 (still no contribution)."                                                      |
-| Price, all contribution                | "Saved. Value $0.00, contribution $20.00 (still all contribution)."                                                     |
-| Price, half and half                   | "Saved. Value $50.00, contribution $50.00 (still half and half)."                                                       |
-| Price, another share                   | "Saved. Value $13.33, contribution $6.67 (same share as before)."                                                       |
-| First price of a plan                  | "Saved. Value $45.00, contribution $0.00."                                                                              |
-| Any of these, with a date before today | The message, then: "Payments you already confirmed keep their amounts. Check them in Categorize if they should change." |
+| Change                                                   | Message                                                                                                                 |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Short name                                               | "Saved. The plan is now shown as "Patron print"."                                                                       |
+| Value or contribution                                    | "Saved. Value $10.00, contribution $5.00."                                                                              |
+| Price, no contribution                                   | "Saved. Value $50.00, contribution $0.00 (still no contribution)."                                                      |
+| Price, all contribution                                  | "Saved. Value $0.00, contribution $20.00 (still all contribution)."                                                     |
+| Price, half and half                                     | "Saved. Value $50.00, contribution $50.00 (still half and half)."                                                       |
+| Price, another share                                     | "Saved. Value $13.33, contribution $6.67 (same share as before)."                                                       |
+| First price of a plan                                    | "Saved. Value $45.00, contribution $0.00."                                                                              |
+| A price, value or contribution, with a date before today | The message, then: "Payments you already confirmed keep their amounts. Check them in Categorize if they should change." |
 
 A change that is refused puts the field back to what it was. The message ends with "Nothing was changed."
 

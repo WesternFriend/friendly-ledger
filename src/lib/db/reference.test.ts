@@ -346,6 +346,12 @@ describe('dated prices (D73)', () => {
 		]);
 	});
 
+	it('adds no row when the same amount is typed again', async () => {
+		const patron = await patronId();
+		await savePlanPrice(sql, patron, '2027-01-01', { part: 'price', input: '90' });
+		expect(await rowsOf(patron)).toMatchObject([{ valid_from: '2026-01-01', valid_to: null }]);
+	});
+
 	it('refuses a day that is not a real day', async () => {
 		const patron = await patronId();
 		await expect(

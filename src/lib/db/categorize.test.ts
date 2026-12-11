@@ -618,9 +618,9 @@ describe('a change in Settings and the payments that are not confirmed', () => {
 	});
 
 	it('I8: keeps the old price for an open payment dated before a new price starts', async () => {
-		// B1: $90.00 on an October 2026 payment. The new price starts on November 1, 2026.
+		// B1: $90.00 on an October 2026 payment. The new price starts on January 1, 2027.
 		const before = find(october, 'FAKE0000000000001');
-		await savePlanPrice(sql, before.suggestedPlanId ?? 0, '2026-11-01', {
+		await savePlanPrice(sql, before.suggestedPlanId ?? 0, '2027-01-01', {
 			part: 'price',
 			input: '96'
 		});

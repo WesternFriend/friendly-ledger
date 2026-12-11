@@ -114,6 +114,7 @@ describe('days', () => {
 		expect(parseDay(' 2027-01-01 ')).toBe('2027-01-01');
 		expect(parseDay('2027-02-30')).toBeNull();
 		expect(parseDay('')).toBeNull();
+		expect(parseDay('0202-01-01')).toBeNull();
 	});
 
 	it('gives the day before, across a year and a leap day', () => {
