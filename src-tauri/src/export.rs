@@ -1,4 +1,4 @@
-//! Saving an export where the editor chooses (docs/decisions.md, D67).
+//! Saving an export where the editor chooses (docs/decisions/D67.md).
 //!
 //! The web side sends the file's bytes and a suggested name. This command shows the Mac's
 //! save dialog and writes the file to the place she picked. The web side never names a path,

@@ -8,6 +8,8 @@ Route: `/checks`. Sidebar label: "Record checks".
 
 Design: artboard `Checks` ("Record checks: match the bank statement"). Compared on 3 December 2026: the differences are listed at the end.
 
+Where it stands: Spec page and app in step. Artboard behind: column order, the date field (D61), "?", "(optional)", example D7.
+
 ## Purpose
 
 The editor types in the checks of one bank deposit and sees at once whether they add up to the deposit on the bank statement.
