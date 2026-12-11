@@ -4,21 +4,14 @@
 
 import {
 	buildLetter,
-	DEFAULT_LETTER_RULES,
 	summarizeLetter,
 	type LetterDocument,
 	type LetterDonor,
-	type LetterRules,
 	type LetterSummary,
 	type LetterTemplates,
 	type YearPayment
 } from '../domain/letter.ts';
 import { placeholders, type Sql } from './sql.ts';
-
-/** The setting that records when the editor checked a year's price list. */
-export function pricesCheckedKey(year: number): string {
-	return `letter_prices_checked_${year}`;
-}
 
 interface DonorRow {
 	id: number;
@@ -54,16 +47,10 @@ export interface LettersChecklist {
 	toCategorize: number;
 	/** Payments with a value and a contribution whose plan is not known. */
 	missingDescriptions: MissingDescription[];
-	/** When the editor checked the year's price list, as stored (UTC). null when not checked. */
-	pricesCheckedAt: string | null;
-	/** True when a price or a plan's letter words changed after the check. */
-	pricesChangedAfterCheck: boolean;
 	/** Names held by more than one donor, where one of them gets a letter. */
 	duplicateNames: { name: string; donors: number }[];
 	/** Donors who get a letter and have no address. */
 	noAddress: number;
-	/** Donors whose contributions the rules leave out (organizations, open question 5). */
-	organizationsLeftOut: string[];
 }
 
 export interface LettersView {
@@ -90,19 +77,13 @@ export async function listTaxYears(sql: Sql): Promise<number[]> {
 	return rows.map((row) => row.tax_year);
 }
 
-export async function loadLetterRules(sql: Sql): Promise<LetterRules> {
-	const rows = await sql.select<{ key: string; value: string }>(
-		`SELECT key, value FROM settings WHERE key IN ('letter_min_contribution_cents',
-		   'letter_include_organization_contributions', 'letter_include_matching_contributions')`
+/** The setting "Letters go to donors whose yearly contribution total is more than" (D54). */
+export async function loadMinContribution(sql: Sql): Promise<number> {
+	const [row] = await sql.select<{ value: string }>(
+		"SELECT value FROM settings WHERE key = 'letter_min_contribution_cents'"
 	);
-	const values = new Map(rows.map((row) => [row.key, row.value]));
-	const min = Number(values.get('letter_min_contribution_cents'));
-	return {
-		minContributionCents: Number.isInteger(min) ? min : DEFAULT_LETTER_RULES.minContributionCents,
-		includeOrganizationContributions:
-			values.get('letter_include_organization_contributions') === 'true',
-		includeMatchingContributions: values.get('letter_include_matching_contributions') === 'true'
-	};
+	const cents = Number(row?.value);
+	return Number.isInteger(cents) ? cents : 0;
 }
 
 interface LineRow {
@@ -194,7 +175,7 @@ function byName(a: { name: string }, b: { name: string }): number {
 }
 
 interface YearLetters {
-	rules: LetterRules;
+	minContributionCents: number;
 	summaries: Map<number, LetterSummary>;
 	donors: Map<number, DonorRow>;
 	/** Donors who get a letter, sorted by name. */
@@ -202,9 +183,13 @@ interface YearLetters {
 }
 
 async function loadYearLetters(sql: Sql, year: number): Promise<YearLetters> {
-	const [rules, payments] = await Promise.all([loadLetterRules(sql), loadYearPayments(sql, year)]);
+	const [minContributionCents, payments] = await Promise.all([
+		loadMinContribution(sql),
+		loadYearPayments(sql, year)
+	]);
 	const summaries = new Map<number, LetterSummary>();
-	for (const [donorId, list] of payments) summaries.set(donorId, summarizeLetter(list, rules));
+	for (const [donorId, list] of payments)
+		summaries.set(donorId, summarizeLetter(list, minContributionCents));
 	const donors = await loadDonors(sql, [...summaries.keys()]);
 	const letters: LetterRow[] = [];
 	for (const [donorId, summary] of summaries) {
@@ -220,25 +205,7 @@ async function loadYearLetters(sql: Sql, year: number): Promise<YearLetters> {
 		});
 	}
 	letters.sort((a, b) => byName(a, b) || a.donorId - b.donorId);
-	return { rules, summaries, donors, letters };
-}
-
-async function loadPriceCheck(
-	sql: Sql,
-	year: number
-): Promise<{ checkedAt: string | null; changed: boolean }> {
-	const [checked] = await sql.select<{ value: string }>(
-		'SELECT value FROM settings WHERE key = ?',
-		[pricesCheckedKey(year)]
-	);
-	if (checked === undefined) return { checkedAt: null, changed: false };
-	const [changed] = await sql.select<{ n: number }>(
-		`SELECT COUNT(*) AS n FROM plan_prices JOIN plans ON plans.id = plan_prices.plan_id
-		 WHERE plan_prices.valid_from <= ? AND COALESCE(plan_prices.valid_to, '9999-12-31') >= ?
-		   AND (plan_prices.updated_at > ? OR plans.updated_at > ?)`,
-		[`${year}-12-31`, `${year}-01-01`, checked.value, checked.value]
-	);
-	return { checkedAt: checked.value, changed: (changed?.n ?? 0) > 0 };
+	return { minContributionCents, summaries, donors, letters };
 }
 
 async function loadDuplicateNames(
@@ -259,24 +226,21 @@ async function loadDuplicateNames(
 
 /** Everything the Year-end letters screen shows for one tax year. */
 export async function loadLetters(sql: Sql, year: number): Promise<LettersView> {
-	const [years, yearLetters, todo, prices] = await Promise.all([
+	const [years, yearLetters, todo] = await Promise.all([
 		listTaxYears(sql),
 		loadYearLetters(sql, year),
 		sql.select<{ n: number }>(
 			`SELECT COUNT(*) AS n FROM payments
 			 WHERE tax_year = ? AND status IN ('suggested', 'needs_decision')`,
 			[year]
-		),
-		loadPriceCheck(sql, year)
+		)
 	]);
 	const { letters, summaries, donors } = yearLetters;
 	const letterDonors = new Set(letters.map((letter) => letter.donorId));
 
 	const missingDescriptions: MissingDescription[] = [];
-	const organizationsLeftOut: string[] = [];
 	for (const [donorId, summary] of summaries) {
 		const name = donors.get(donorId)?.display_name ?? '';
-		if (summary.leftOutCents > 0) organizationsLeftOut.push(name);
 		if (!summary.getsLetter) continue;
 		for (const payment of summary.missingDescriptions) {
 			missingDescriptions.push({
@@ -288,35 +252,20 @@ export async function loadLetters(sql: Sql, year: number): Promise<LettersView> 
 		}
 	}
 	missingDescriptions.sort((a, b) => byName(a, b) || a.dateLocal.localeCompare(b.dateLocal));
-	organizationsLeftOut.sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
 
 	return {
 		year,
 		years,
-		minContributionCents: yearLetters.rules.minContributionCents,
+		minContributionCents: yearLetters.minContributionCents,
 		letters,
 		totalCents: letters.reduce((sum, letter) => sum + letter.totalCents, 0),
 		checklist: {
 			toCategorize: todo[0]?.n ?? 0,
 			missingDescriptions,
-			pricesCheckedAt: prices.checkedAt,
-			pricesChangedAfterCheck: prices.changed,
 			duplicateNames: await loadDuplicateNames(sql, letterDonors),
-			noAddress: letters.filter((letter) => !letter.hasAddress).length,
-			organizationsLeftOut
+			noAddress: letters.filter((letter) => !letter.hasAddress).length
 		}
 	};
-}
-
-/** Records that the editor checked the year's price list. */
-export async function markPricesChecked(sql: Sql, year: number): Promise<void> {
-	await sql.transaction([
-		{
-			sql: `INSERT INTO settings (key, value) VALUES (?, datetime('now'))
-			      ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')`,
-			params: [pricesCheckedKey(year)]
-		}
-	]);
 }
 
 const TEMPLATE_KEYS = {
@@ -368,13 +317,13 @@ export async function loadLetter(
 	donorId: number,
 	today: string
 ): Promise<LetterView | null> {
-	const [{ letters, summaries, donors, rules }, templates] = await Promise.all([
+	const [{ letters, summaries, donors, minContributionCents }, templates] = await Promise.all([
 		loadYearLetters(sql, year),
 		loadTemplates(sql)
 	]);
 	const donor = donors.get(donorId) ?? (await loadDonors(sql, [donorId])).get(donorId);
 	if (donor === undefined) return null;
-	const summary = summaries.get(donorId) ?? summarizeLetter([], rules);
+	const summary = summaries.get(donorId) ?? summarizeLetter([], minContributionCents);
 	const letterDonor: LetterDonor = {
 		name: donor.display_name,
 		greeting: donor.greeting,

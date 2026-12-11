@@ -84,35 +84,13 @@ export function letterEffect(
 export type LetterRole =
 	'contribution' | 'contribution_org' | 'contribution_matching_org' | 'value' | 'none';
 
-/** The settings that decide who gets a letter. Open questions 1 and 5 stay settings. */
-export interface LetterRules {
-	/** "Letters go to donors whose yearly contribution total is more than" (D54). */
-	minContributionCents: number;
-	/** Count 420.2 lines (letter role `contribution_org`). Off until open question 5 is answered. */
-	includeOrganizationContributions: boolean;
-	/** Count 420.33 lines (letter role `contribution_matching_org`). Off for the same reason. */
-	includeMatchingContributions: boolean;
-}
-
-export const DEFAULT_LETTER_RULES: LetterRules = {
-	minContributionCents: 0,
-	includeOrganizationContributions: false,
-	includeMatchingContributions: false
-};
-
-/** True when a line of this role adds to the contribution total of a letter. */
-export function countsOnLetter(role: string, rules: LetterRules): boolean {
-	if (role === 'contribution') return true;
-	if (role === 'contribution_org') return rules.includeOrganizationContributions;
-	if (role === 'contribution_matching_org') return rules.includeMatchingContributions;
-	return false;
-}
-
-/** True for a contribution line that the rules leave out of letters (an organization's). */
-function leftOut(role: string, rules: LetterRules): boolean {
+/**
+ * True when a line of this role adds to the contribution total of a letter: every contribution
+ * role of the chart of accounts, for the donor who paid it (420, 420.2, 420.31, 420.32, 420.33).
+ */
+export function countsOnLetter(role: string): boolean {
 	return (
-		(role === 'contribution_org' || role === 'contribution_matching_org') &&
-		!countsOnLetter(role, rules)
+		role === 'contribution' || role === 'contribution_org' || role === 'contribution_matching_org'
 	);
 }
 
@@ -139,8 +117,6 @@ export interface CountedPayment {
 	paidCents: number;
 	contributionCents: number;
 	valueCents: number;
-	/** Contribution lines the rules leave out of letters, after refunds. */
-	leftOutCents: number;
 	description: string | null;
 	/** True when a refund took something off this payment. */
 	refunded: boolean;
@@ -161,18 +137,14 @@ export interface LetterSummary {
 	missingDescriptions: CountedPayment[];
 	/** Every payment, oldest first, with refunds taken off. */
 	payments: CountedPayment[];
-	/** Organization contributions the rules leave out (shown on the Letters screen). */
-	leftOutCents: number;
 }
 
-function count(payment: YearPayment, rules: LetterRules): CountedPayment {
+function count(payment: YearPayment): CountedPayment {
 	let contributionCents = 0;
 	let valueCents = 0;
-	let leftOutCents = 0;
 	for (const line of payment.lines) {
-		if (countsOnLetter(line.letterRole, rules)) contributionCents += line.amountCents;
+		if (countsOnLetter(line.letterRole)) contributionCents += line.amountCents;
 		if (line.letterRole === 'value') valueCents += line.amountCents;
-		if (leftOut(line.letterRole, rules)) leftOutCents += line.amountCents;
 	}
 	return {
 		id: payment.id,
@@ -180,7 +152,6 @@ function count(payment: YearPayment, rules: LetterRules): CountedPayment {
 		paidCents: payment.grossCents,
 		contributionCents,
 		valueCents,
-		leftOutCents,
 		description: payment.description,
 		refunded: false,
 		isRefund: payment.refundOfId !== null
@@ -190,16 +161,17 @@ function count(payment: YearPayment, rules: LetterRules): CountedPayment {
 /** The donor's letter for one tax year, from their confirmed payments of that year. */
 export function summarizeLetter(
 	payments: readonly YearPayment[],
-	rules: LetterRules
+	/** The setting "Letters go to donors whose yearly contribution total is more than" (D54). */
+	minContributionCents: number
 ): LetterSummary {
 	const byId = new Map<number, CountedPayment>();
 	const refunds: YearPayment[] = [];
 	for (const payment of payments) {
-		if (payment.refundOfId === null) byId.set(payment.id, count(payment, rules));
+		if (payment.refundOfId === null) byId.set(payment.id, count(payment));
 		else refunds.push(payment);
 	}
 	for (const refund of refunds) {
-		const counted = count(refund, rules);
+		const counted = count(refund);
 		const original = byId.get(refund.refundOfId ?? -1);
 		if (original === undefined) {
 			byId.set(refund.id, counted);
@@ -208,7 +180,6 @@ export function summarizeLetter(
 		original.paidCents += counted.paidCents;
 		original.contributionCents += counted.contributionCents;
 		original.valueCents += counted.valueCents;
-		original.leftOutCents += counted.leftOutCents;
 		original.refunded = true;
 	}
 	const counted = [...byId.values()].sort(
@@ -220,12 +191,11 @@ export function summarizeLetter(
 	);
 	return {
 		totalCents,
-		getsLetter: totalCents > rules.minContributionCents,
+		getsLetter: totalCents > minContributionCents,
 		version: subscriptionPayments.length > 0 ? 2 : 1,
 		subscriptionPayments,
 		missingDescriptions: subscriptionPayments.filter((payment) => payment.description === null),
-		payments: counted,
-		leftOutCents: counted.reduce((sum, payment) => sum + payment.leftOutCents, 0)
+		payments: counted
 	};
 }
 

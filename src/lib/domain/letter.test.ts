@@ -3,13 +3,11 @@
 import { describe, expect, it } from 'vitest';
 import {
 	buildLetter,
-	DEFAULT_LETTER_RULES,
 	fillTemplate,
 	MISSING_DESCRIPTION,
 	paragraphText,
 	summarizeLetter,
 	type LetterDonor,
-	type LetterRules,
 	type LetterTemplates,
 	type YearPayment,
 	letterDate,
@@ -149,10 +147,10 @@ const monthly = (count: number) =>
 		donation(`2026-${String(index + 1).padStart(2, '0')}-08`, 1500)
 	);
 
-const AT_45: LetterRules = { ...DEFAULT_LETTER_RULES, minContributionCents: 4500 };
+const AT_45 = 4500;
 
-function outcome(payments: YearPayment[], rules: LetterRules = DEFAULT_LETTER_RULES) {
-	const summary = summarizeLetter(payments, rules);
+function outcome(payments: YearPayment[], minContributionCents = 0) {
+	const summary = summarizeLetter(payments, minContributionCents);
 	return {
 		totalCents: summary.totalCents,
 		version: summary.getsLetter ? summary.version : null
@@ -251,42 +249,25 @@ describe('summarizeLetter: who gets a letter (section E)', () => {
 			],
 			{ refundOfId: original.id }
 		);
-		const summary = summarizeLetter(
-			[original, refund, donation('2026-04-01', 5000)],
-			DEFAULT_LETTER_RULES
-		);
+		const summary = summarizeLetter([original, refund, donation('2026-04-01', 5000)], 0);
 		expect(summary.totalCents).toBe(5000);
 		expect(summary.version).toBe(1);
 		expect(summary.subscriptionPayments).toEqual([]);
 		expect(summary.payments[0]).toMatchObject({ paidCents: 0, refunded: true });
 	});
 
-	it('E16: an organization contribution (420.2) counts for no letter for now', () => {
-		const summary = summarizeLetter(
-			[payment('2026-04-01', [['contribution_org', 50_000]])],
-			DEFAULT_LETTER_RULES
-		);
-		expect(summary).toMatchObject({ totalCents: 0, getsLetter: false, leftOutCents: 50_000 });
-	});
-
-	it('E16: with the setting on, the organization gets version 1 with $500', () => {
-		const rules = { ...DEFAULT_LETTER_RULES, includeOrganizationContributions: true };
-		expect(outcome([payment('2026-04-01', [['contribution_org', 50_000]])], rules)).toEqual({
+	it("E16: a meeting's contribution on 420.2 gets version 1", () => {
+		expect(outcome([payment('2026-04-01', [['contribution_org', 50_000]])])).toEqual({
 			totalCents: 50_000,
 			version: 1
 		});
 	});
 
-	it('E17: a matching gift (420.33) counts for no letter for now', () => {
-		const summary = summarizeLetter(
-			[payment('2026-04-01', [['contribution_matching_org', 50_000]])],
-			DEFAULT_LETTER_RULES
-		);
-		expect(summary).toMatchObject({ totalCents: 0, getsLetter: false, leftOutCents: 50_000 });
-		const rules = { ...DEFAULT_LETTER_RULES, includeMatchingContributions: true };
-		expect(
-			outcome([payment('2026-04-01', [['contribution_matching_org', 50_000]])], rules)
-		).toEqual({ totalCents: 50_000, version: 1 });
+	it('E17: a matching gift on 420.33 counts for the matching organization', () => {
+		expect(outcome([payment('2026-04-01', [['contribution_matching_org', 50_000]])])).toEqual({
+			totalCents: 50_000,
+			version: 1
+		});
 	});
 
 	it('B12: the PayPal fee does not reduce the contribution', () => {
@@ -296,7 +277,7 @@ describe('summarizeLetter: who gets a letter (section E)', () => {
 
 	it('lists a payment with a value and a contribution but no plan', () => {
 		const check = patron('2026-03-03', 4500, null);
-		const summary = summarizeLetter([check], DEFAULT_LETTER_RULES);
+		const summary = summarizeLetter([check], 0);
 		expect(summary.missingDescriptions.map((entry) => entry.id)).toEqual([check.id]);
 	});
 });
@@ -329,7 +310,7 @@ function letterFor(payments: YearPayment[], donor: LetterDonor = PAT) {
 		donor,
 		year: 2026,
 		today: '2027-01-12',
-		summary: summarizeLetter(payments, DEFAULT_LETTER_RULES)
+		summary: summarizeLetter(payments, 0)
 	});
 }
 

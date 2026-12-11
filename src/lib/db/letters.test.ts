@@ -3,13 +3,9 @@
 
 import { beforeEach, describe, expect, it } from 'vitest';
 import { paragraphText } from '../domain/letter.ts';
-import {
-	loadLetter,
-	loadLetters,
-	markPricesChecked,
-	pricesCheckedKey,
-	startYear
-} from './letters.ts';
+import { confirmPayments } from './categorize.ts';
+import { loadLetter, loadLetters, startYear } from './letters.ts';
+import { savePlanPrice } from './reference.ts';
 import { createTestSql, type TestSql } from './test-sql.ts';
 
 let sql: TestSql;
@@ -180,22 +176,12 @@ describe('loadLetters', () => {
 		expect((await loadLetters(sql, 2027)).letters[0]?.totalCents).toBe(3700);
 	});
 
-	it('E16: leaves out an organization and names it, until the setting is on', async () => {
+	it('E16: a meeting gets a letter for its contribution on 420.2', async () => {
 		const meeting = donor('Fake Valley Friends Meeting', { type: 'organization' });
 		pay({ donorId: meeting, date: '2026-04-01', lines: [['420.2', 50_000]] });
-
-		const before = await loadLetters(sql, 2026);
-		expect(before.letters).toEqual([]);
-		expect(before.checklist.organizationsLeftOut).toEqual(['Fake Valley Friends Meeting']);
-
-		sql.run(
-			"INSERT INTO settings (key, value) VALUES ('letter_include_organization_contributions', 'true')"
-		);
-		const after = await loadLetters(sql, 2026);
-		expect(after.letters).toMatchObject([
+		expect((await loadLetters(sql, 2026)).letters).toMatchObject([
 			{ name: 'Fake Valley Friends Meeting', organization: true, totalCents: 50_000, version: 1 }
 		]);
-		expect(after.checklist.organizationsLeftOut).toEqual([]);
 	});
 
 	it('E7: follows the setting "more than"', async () => {
@@ -276,23 +262,41 @@ describe('loadLetters', () => {
 		expect(view.checklist.duplicateNames).toEqual([]);
 	});
 
-	it('records the price list check, and opens it again after a change', async () => {
-		expect((await loadLetters(sql, 2026)).checklist.pricesCheckedAt).toBeNull();
-
-		await markPricesChecked(sql, 2026);
-		let { checklist } = await loadLetters(sql, 2026);
-		expect(checklist.pricesCheckedAt).not.toBeNull();
-		expect(checklist.pricesChangedAfterCheck).toBe(false);
-
-		sql.run("UPDATE settings SET value = '2026-12-01 10:00:00' WHERE key = ?", [
-			pricesCheckedKey(2026)
+	it('keeps the amounts saved at categorizing when a price changes later', async () => {
+		const casey = donor('Casey Sample');
+		const id = pay({
+			donorId: casey,
+			date: '2026-11-14',
+			lines: [],
+			status: 'suggested',
+			suggestedPlanId: planId(PATRON_PRINT)
+		});
+		sql.run('UPDATE payments SET gross_cents = 9000 WHERE id = ?', [id]);
+		await confirmPayments(sql, [
+			{
+				paymentId: id,
+				lines: [
+					{ accountCode: '400', classCode: 'magazine', amountCents: 4500, source: 'plan' },
+					{ accountCode: '420', classCode: 'magazine', amountCents: 4500, source: 'plan' }
+				],
+				linkPlanId: null
+			}
 		]);
-		sql.run("UPDATE plan_prices SET updated_at = '2026-12-02 10:00:00' WHERE plan_id = ?", [
-			planId(PATRON_PRINT)
+		const before = await loadLetter(sql, 2026, casey, '2027-01-12');
+
+		await savePlanPrice(sql, planId(PATRON_PRINT), 2026, { part: 'price', input: '120' });
+		const after = await loadLetter(sql, 2026, casey, '2027-01-12');
+		const price = sql.all<{ price_cents: number }>(
+			'SELECT price_cents FROM plan_prices WHERE plan_id = ? ORDER BY id DESC LIMIT 1',
+			[planId(PATRON_PRINT)]
+		);
+		expect(price[0]?.price_cents).toBe(12_000);
+
+		expect(after?.summary.totalCents).toBe(4500);
+		expect(after?.summary.subscriptionPayments).toMatchObject([
+			{ paidCents: 9000, valueCents: 4500, contributionCents: 4500 }
 		]);
-		({ checklist } = await loadLetters(sql, 2026));
-		expect(checklist.pricesChangedAfterCheck).toBe(true);
-		expect((await loadLetters(sql, 2025)).checklist.pricesCheckedAt).toBeNull();
+		expect(after?.letter?.body.map(paragraphText)).toEqual(before?.letter?.body.map(paragraphText));
 	});
 });
 

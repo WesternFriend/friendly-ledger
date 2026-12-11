@@ -2,13 +2,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
-	import {
-		listTaxYears,
-		loadLetters,
-		markPricesChecked,
-		startYear,
-		type LettersView
-	} from '#lib/db/letters.ts';
+	import { listTaxYears, loadLetters, startYear, type LettersView } from '#lib/db/letters.ts';
 	import ChecklistMark from '#lib/components/ChecklistMark.svelte';
 	import { appSql } from '#lib/db/sql.ts';
 	import { formatDate } from '#lib/domain/import-plan.ts';
@@ -16,8 +10,6 @@
 
 	let view = $state.raw<LettersView | null>(null);
 	let failed = $state(false);
-	let checkFailed = $state(false);
-	let checking = $state(false);
 
 	function today(): string {
 		const now = new Date();
@@ -38,39 +30,13 @@
 		void load();
 	});
 
-	async function pricesAreRight() {
-		if (!view) return;
-		checking = true;
-		checkFailed = false;
-		try {
-			await markPricesChecked(appSql, view.year);
-			view = await loadLetters(appSql, view.year);
-		} catch {
-			checkFailed = true;
-		} finally {
-			checking = false;
-		}
-	}
-
-	/** A date stored by SQLite (UTC, "YYYY-MM-DD HH:MM:SS") as "Dec 11, 2026" on this computer. */
-	function localDate(stored: string): string {
-		const when = new Date(`${stored.replace(' ', 'T')}Z`);
-		if (Number.isNaN(when.getTime())) return stored;
-		const pad = (value: number) => String(value).padStart(2, '0');
-		return formatDate(`${when.getFullYear()}-${pad(when.getMonth() + 1)}-${pad(when.getDate())}`);
-	}
-
 	function count(n: number, one: string, many: string): string {
 		return `${n} ${n === 1 ? one : many}`;
 	}
 
 	const checklist = $derived(view?.checklist ?? null);
-	const pricesOpen = $derived(
-		checklist !== null && (checklist.pricesCheckedAt === null || checklist.pricesChangedAfterCheck)
-	);
 	const blocked = $derived(
-		checklist !== null &&
-			(checklist.toCategorize > 0 || checklist.missingDescriptions.length > 0 || pricesOpen)
+		checklist !== null && (checklist.toCategorize > 0 || checklist.missingDescriptions.length > 0)
 	);
 </script>
 
@@ -121,7 +87,8 @@
 							<strong>{count(checklist.toCategorize, 'payment', 'payments')}</strong>
 							from {view.year}
 							{checklist.toCategorize === 1 ? 'is' : 'are'} not categorized yet. Their contributions are
-							not in the totals below.
+							not in the totals below. Open Categorize payments, confirm or decide each one, then come
+							back here.
 							<a href={resolve('/categorize')}>Categorize payments</a>
 						</div>
 					{:else}
@@ -137,7 +104,8 @@
 						<div>
 							<strong>{count(n, 'payment', 'payments')}</strong>
 							{n === 1 ? 'includes' : 'include'} a subscription, but the app does not know what the donor
-							received. {n === 1 ? 'Its letter' : 'Their letters'} cannot say it.
+							received. {n === 1 ? 'Its letter' : 'Their letters'} cannot say it. Open the letter to see
+							which payment it is.
 							<ul class="names">
 								{#each checklist.missingDescriptions as entry (`${entry.donorId}-${entry.dateLocal}-${entry.paidCents}`)}
 									<li>
@@ -156,39 +124,6 @@
 						</div>
 					</li>
 				{/if}
-
-				<li>
-					{#if pricesOpen}
-						<ChecklistMark kind="todo" />
-						<div>
-							{#if checklist.pricesCheckedAt !== null}
-								The {view.year} price list changed after you checked it on
-								{localDate(checklist.pricesCheckedAt)}. Check it again.
-							{:else}
-								Check the {view.year} price list. Letters state the value of each subscription.
-							{/if}
-							<div class="actions item-actions">
-								<a href={resolve('/settings/prices')}>Open price list</a>
-								<button
-									type="button"
-									class="button secondary"
-									disabled={checking}
-									onclick={pricesAreRight}
-								>
-									The {view.year} prices are right
-								</button>
-							</div>
-							{#if checkFailed}
-								<p class="notice error" role="alert">The check was not saved. Try again.</p>
-							{/if}
-						</div>
-					{:else}
-						<ChecklistMark kind="done" />
-						<div>
-							{view.year} price list checked on {localDate(checklist.pricesCheckedAt ?? '')}.
-						</div>
-					{/if}
-				</li>
 
 				{#if checklist.duplicateNames.length > 0}
 					{@const n = checklist.duplicateNames.length}
@@ -218,19 +153,6 @@
 								? 'Their letter leaves'
 								: 'Their letters leave'}
 							the address out.
-						</div>
-					</li>
-				{/if}
-
-				{#if checklist.organizationsLeftOut.length > 0}
-					{@const names = checklist.organizationsLeftOut}
-					<li>
-						<ChecklistMark kind="info" />
-						<div>
-							<strong>{count(names.length, 'organization', 'organizations')}</strong>
-							{names.length === 1 ? 'has' : 'have'} contributions in {view.year}: {names.join(
-								', '
-							)}. Organizations get no letter for now.
 						</div>
 					</li>
 				{/if}

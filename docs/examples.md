@@ -344,17 +344,17 @@ E7 and E7a show the setting at work. It stays at $0.00: Western Friend has no mi
 
 More cases for the yearly total. All payments are confirmed, and the setting is $0.00.
 
-| #   | Donor's payments                                                                             | 2026 contribution total | 2026 letter?                | Version |
-| --- | -------------------------------------------------------------------------------------------- | ----------------------- | --------------------------- | ------- |
-| E13 | $100 donation on Dec 20, 2026, refunded in full on Jan 5, 2027 (the 2026 letter is not sent) | $0                      | No                          | -       |
-| E14 | $50 donation at 23:30 Pacific on Dec 31, 2026, and $30 at 0:15 Pacific on Jan 1, 2027        | $50                     | Yes                         | 1       |
-| E15 | Patron Print $90 refunded in full, and one $50 donation                                      | $50                     | Yes                         | 1       |
-| E16 | Fake Valley Friends Meeting, marked as an organization: one $500 donation (420.2)            | $0 for now              | No, listed in Organizations | -       |
-| E17 | Sample Family Foundation: a $500 check coded 420.33 Special- Major Gifts, Matching           | $0 for now              | No, listed in Organizations | -       |
+| #   | Donor's payments                                                                             | 2026 contribution total | 2026 letter?           | Version |
+| --- | -------------------------------------------------------------------------------------------- | ----------------------- | ---------------------- | ------- |
+| E13 | $100 donation on Dec 20, 2026, refunded in full on Jan 5, 2027 (the 2026 letter is not sent) | $0                      | No                     | -       |
+| E14 | $50 donation at 23:30 Pacific on Dec 31, 2026, and $30 at 0:15 Pacific on Jan 1, 2027        | $50                     | Yes                    | 1       |
+| E15 | Patron Print $90 refunded in full, and one $50 donation                                      | $50                     | Yes                    | 1       |
+| E16 | Fake Valley Friends Meeting, marked as an organization: one $500 donation (420.2)            | $500                    | Yes                    | 1       |
+| E17 | Sample Family Foundation: a $500 check coded 420.33 Special- Major Gifts, Matching           | $500                    | Yes, to the foundation | 1       |
 
-E13: a refund counts in the tax year of the payment it takes back (decision D28), not in its own. The $30 of E14 is on the 2027 letter: the tax year is the one stored with the payment, from the date in its own time zone (A2, decision D16). E15: the refund is taken off its payment first, so that payment has no value part and no contribution part left, and the letter is version 1.
+E13: a refund counts in the tax year of the payment it takes back (decisions D28 and D68), not in its own. The $30 of E14 is on the 2027 letter: the tax year is the one stored with the payment, from the date in its own time zone (A2, decision D16). E15: the refund is taken off its payment first, so that payment has no value part and no contribution part left, and the letter is version 1.
 
-E16 and E17 are unconfirmed. Open question 5 asks whether meetings and matching organizations get letters. Until it is answered, lines on 420.2 and 420.33 count for no letter, and the Year-end letters screen names the organizations it leaves out. When the setting for organizations is on, E16 gets a version 1 letter with $500.00. B11 still holds: a matching gift is never on the letter of the employee whose gift was matched.
+E16 and E17: a contribution counts for the donor who paid it, whatever the contribution account. Organizations get no special treatment. B11 still holds: a matching gift is on the matching organization's letter, never on the letter of the employee whose gift was matched. Open question 5 asks whether meetings and matching organizations should get letters at all. Until it is answered, they do.
 
 ---
 

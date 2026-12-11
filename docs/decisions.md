@@ -256,14 +256,6 @@ Status: Active.
 Why: on 10 December, GitHub's macOS runners could not be found for over 15 minutes, again and again, so the release workflow could not build the first test release. The editor needs a build to test. `scripts/release-local.sh` builds a pushed release tag in a clean worktree, runs every check, signs with the certificate in the developer's keychain, notarizes, checks the result, and uploads the `.dmg` and its SHA-256 checksum to a draft release. A local build has no build provenance from GitHub, so the checksum stands in for it. The developer runs the script; an agent never does, because it uses the certificate and the notarization key. The release workflow stays, but runs only when started by hand. This pauses D58. Go back to D58 when the macOS runners are reliable again: start the workflow by hand for a test tag, and if it works, let tags start it again.
 Status: Active.
 
-**D68. 2026-12-11. Contributions from organizations are on no letter until open question 5 is answered.**
-Why: the spec asks whether Quaker meetings (420.2) and matching organizations (420.33) get letters, and open question 16 already leaves organizations such as donor-advised funds out of letters. Two settings hold the answer, `letter_include_organization_contributions` and `letter_include_matching_contributions`, both off when they are missing. The rule looks at the line's letter role, not at the donor (D37). The Year-end letters screen names every organization it leaves out, so nothing is left out silently. Examples E16 and E17.
-Status: Active, to confirm with the editor (open question 5).
-
-**D69. 2026-12-11. The editor checks each year's price list once before the letters, with a button on the Year-end letters screen.**
-Why: letters state the value of each subscription, so a wrong price makes a wrong letter. Nothing recorded such a check. The button stores the time in the setting `letter_prices_checked_<year>`. When a price, a value, a contribution or a plan's letter words change after that, the item opens again. Printing (#26) waits for it.
-Status: Active.
-
-**D70. 2026-12-11. On a letter, a refund counts in the tax year of the payment it takes back.**
+**D68. 2026-12-11. On a letter, a refund counts in the tax year of the payment it takes back.**
 Why: D28 says a refund reduces the original payment's contribution, and C4 sends a refund of a year whose letter was sent to "Needs your decision", so a refund in January of a December payment changes the December year's letter while it is not sent. The "effect on the letter" on the Categorize screen still counts a refund in its own year. The two differ only for such a January refund. A refund of a payment that has both a value and a contribution is taken off that payment before the version is chosen (E15). Example E13.
 Status: Active.

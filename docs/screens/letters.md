@@ -38,8 +38,8 @@ The contribution total is the sum of the donor's split lines whose account count
 - Only confirmed payments count. Payments that are suggested or need a decision are counted in the checklist instead.
 - A refund counts in the tax year of the payment it takes back, and takes from that payment (D28). A $100.00 contribution refunded in full adds nothing (E10, C1).
 - The PayPal fee never reduces the total (B12).
-- Accounts with the letter role "contribution" always count (420, 420.31, 420.32).
-- Accounts with the letter role "contribution from an organization" (420.2) and "contribution from a matching organization" (420.33) do not count for now. Open question 5 asks whether meetings and matching organizations get letters. Each has a setting, off as set up (D68).
+- Every account whose letter role is a contribution counts, for the donor who paid it: 420, 420.2, 420.31, 420.32 and 420.33. Organizations get no special treatment. Open question 5 (do meetings and matching organizations get letters?) stays open. If the answer is no, the account's letter role in the chart of accounts is the place to change it.
+- Amounts come only from the split lines saved when the payment was categorized. A later change to the price list never changes them.
 - The rule looks at the line, not at the donor (D37).
 
 Donors that were merged count as the donor they were merged into.
@@ -63,10 +63,8 @@ A checklist. Each item has a mark with its own shape and a word, so it does not 
 | ---------------------------- | --------------- | --------------- | -------------- |
 | Payments still to categorize | ✕ "To do"       | Yes             | ✓ "Done"       |
 | What a donor received        | ✕ "To do"       | Yes             | not shown      |
-| Price list checked           | ✕ "To do"       | Yes             | ✓ "Done"       |
 | Possible duplicate donors    | ? "Check"       | No              | not shown      |
 | Donors with no address       | i "Information" | No              | not shown      |
-| Organizations                | i "Information" | No              | not shown      |
 
 "Blocks printing" is for issue #26: it stores which items must be done before PDFs can be made. Previewing a letter is never blocked.
 
@@ -74,7 +72,7 @@ A checklist. Each item has a mark with its own shape and a word, so it does not 
 
 Counts the payments of the tax year that are suggested or need a decision. Excluded payments ("Not income") do not count.
 
-- Open: "**12 payments** from 2026 are not categorized yet. Their contributions are not in the totals below." Link: "Categorize payments".
+- Open: "**12 payments** from 2026 are not categorized yet. Their contributions are not in the totals below. Open Categorize payments, confirm or decide each one, then come back here." Link: "Categorize payments".
 - Done: "All 2026 payments are categorized."
 
 ### What a donor received
@@ -82,18 +80,8 @@ Counts the payments of the tax year that are suggested or need a decision. Exclu
 A payment with a value part and a contribution part needs the words for what the donor received (D21). They come from the payment's plan: the plan its subscription ID is linked to, or else the plan the app suggested. A payment split by hand, such as a Patron subscription paid by check (D4), has no plan.
 
 - Open: "**1 payment** includes a subscription, but the app does not know what the donor received. Its letter cannot say it." Under it, one line for each payment: "Pat Example · $90.00 on Mar 3, 2026". Each line opens the donor's letter.
-- The screen offers no fix yet. See "Defaults".
+- The item says "Open the letter to see which payment it is." The screen offers no fix yet: see "Defaults".
 - Shown only when at least one such payment exists.
-
-### Price list checked
-
-Letters state the value of a subscription, so the editor checks the year's price list once.
-
-- Open: "Check the 2026 price list. Letters state the value of each subscription." Link: "Open price list". Button: "The 2026 prices are right".
-- Done: "2026 price list checked on Dec 11, 2026."
-- When a price, a value or a contribution of that year changes after the check, the item is open again: "The 2026 price list changed after you checked it on Dec 11, 2026. Check it again." The button is the same.
-
-The check is stored as a setting, `letter_prices_checked_2026`, holding the date and time.
 
 ### Possible duplicate donors
 
@@ -107,11 +95,6 @@ Two donors with the same name may be one person with two emails. Each would get 
 
 - "**7 donors** have no address. Their letters leave the address out." (`SPEC.md` 4.4: a missing address never blocks a letter.)
 - Only donors who get a letter.
-
-### Organizations
-
-- "**2 organizations** have contributions in 2026: Fake Valley Friends Meeting, Sample Family Foundation. Organizations get no letter for now."
-- Shown only while the settings leave out organization contributions, and only when such contributions exist.
 
 ### Under the checklist
 
@@ -140,7 +123,6 @@ Empty state, when no donor gets a letter: "No donor has a contribution in 2026 y
 
 - While loading: "Loading the letters…"
 - When the data cannot be read: "The letters could not be loaded. Nothing was changed." with "Try again".
-- When saving the price list check fails: "The check was not saved. Try again."
 
 ## Not built here
 
@@ -150,13 +132,16 @@ Empty state, when no donor gets a letter: "No donor has a contribution in 2026 y
 
 ## Defaults
 
-The product owner approved these defaults on 11 December 2026:
+The product owner approved these on 11 December 2026:
 
-1. **Organizations (open question 5).** Lines on 420.2 and 420.33 are left out of letter totals until the editor answers. Two settings hold the answer: `letter_include_organization_contributions` and `letter_include_matching_contributions`, both `false`. Why `false`: open question 16 already leaves organizations such as donor-advised funds out of letters, and the checklist names every organization left out, so nothing is left out silently (D68).
-2. **Price list checked.** Nothing in the app records this yet. Proposed: one button per tax year, as above, stored in a setting (D69).
-3. **A payment with a value and a contribution but no plan** (a Patron check, D4). Proposed: a "To do" item in the checklist, as above. The fix, a way to say which plan a hand-split payment belongs to, is a follow-up issue.
-4. **The tax year at the start:** last year, or the latest year with payments.
-5. **The refund rule:** a refund counts in the tax year of the payment it takes back (D28). The "effect on the letter" on the Categorize screen counts a refund in its own year. The two differ only for a refund in January of a December payment (D70).
+1. **A payment with a value and a contribution but no plan** (a Patron check, D4): a "To do" item in the checklist, as above. A way to say which plan a hand-split payment belongs to would be a follow-up.
+2. **The tax year at the start:** last year, or the latest year with payments.
+3. **The refund rule:** a refund counts in the tax year of the payment it takes back (D28, D68). The "effect on the letter" on the Categorize screen counts a refund in its own year. The two differ only for a refund in January of a December payment.
+
+Removed for simplicity on 11 December 2026, after the product owner's review:
+
+- The checklist item "price list confirmed" (`SPEC.md` section 7) and its button. Letters use the amounts saved when each payment was categorized, so a later price change cannot change a letter.
+- Settings that left organizations out of letters. Organizations are treated like any donor.
 
 ## Differences from the canvas
 
@@ -168,5 +153,6 @@ The product owner approved these defaults on 11 December 2026:
 | "Export PDFs for printing" and "Export recipient list (CSV)"         | Not shown until #26                                                |
 | Columns "Send by", "Goods value", statuses Ready and Sent            | Columns Version and Address. Status "Draft" only until #26         |
 | "Letter template and signer set" as a done item                      | Not an item: the template and the signer are seeded and always set |
-| No item for a payment with no plan, no organizations item            | Both items, as above                                               |
+| No item for a payment with no plan                                   | The item, as above                                                 |
+| "2026 subscription values confirmed. View price list"                | Not an item: removed for simplicity, see "Defaults"                |
 | "Compare" link for duplicates                                        | No link until the Donors screen exists                             |
