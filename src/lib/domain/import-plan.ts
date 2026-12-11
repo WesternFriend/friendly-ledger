@@ -6,7 +6,6 @@ import { formatCents } from './money.ts';
 import { fallbackKey, type PayPalPayment, type RowOutcome } from './paypal-csv.ts';
 import { reasonText, type ReasonParams } from './reasons.ts';
 import {
-	looksLikeOrganization,
 	suggestSplit,
 	type SuggestedLine,
 	type Suggestion,
@@ -18,9 +17,6 @@ export interface KnownDonor {
 	id: number;
 	displayName: string;
 	emails: readonly string[];
-	type: 'person' | 'organization';
-	/** True once the editor has said whether this is a person or an organization. */
-	typeConfirmed: boolean;
 }
 
 /** A payment already in the app that a refund in the file may point at. */
@@ -67,7 +63,6 @@ export interface NewDonor {
 	 * new donor. Never matched automatically.
 	 */
 	possibleMatchRef: number | null;
-	looksLikeOrganization: boolean;
 }
 
 export type RefundCode =
@@ -111,7 +106,6 @@ const DECISION_LABELS: Record<string, string> = {
 	price_match_plans_differ: 'Two plans share the price and split it differently',
 	recurring_no_price_match: 'Recurring payment that matches no plan price',
 	one_time_at_subscription_price: 'One-time payment at a subscription price',
-	organization: 'The payer is or looks like an organization',
 	unknown_description: 'PayPal type not recognized',
 	no_transaction_id: 'No PayPal transaction ID',
 	other_currency: 'Not in US dollars',
@@ -230,10 +224,8 @@ class DonorBook {
 	readonly created: NewDonor[] = [];
 	private readonly byEmail = new Map<string, number>();
 	private readonly byName = new Map<string, number>();
-	private readonly keywords: readonly string[];
 
-	constructor(donors: readonly KnownDonor[], keywords: readonly string[]) {
-		this.keywords = keywords;
+	constructor(donors: readonly KnownDonor[]) {
 		for (const donor of donors) {
 			for (const email of donor.emails) this.byEmail.set(email.toLowerCase(), donor.id);
 			this.rememberName(donor.displayName, donor.id);
@@ -258,8 +250,7 @@ class DonorBook {
 			displayName: name === '' ? email : name,
 			email: payment.payerEmail,
 			// The same name with another email, or with none, is only ever a "possible match".
-			possibleMatchRef: this.byName.get(name.toLowerCase()) ?? null,
-			looksLikeOrganization: looksLikeOrganization(name, this.keywords)
+			possibleMatchRef: this.byName.get(name.toLowerCase()) ?? null
 		});
 		if (email !== '') this.byEmail.set(email, key);
 		this.rememberName(name, key);
@@ -404,8 +395,7 @@ function planRefund(
 /** Builds the plan for one file. Nothing is saved here. */
 export function planImport(rows: readonly RowOutcome[], context: ImportContext): ImportPlan {
 	const { fresh, duplicates, closed } = sortPayments(rows, context);
-	const donors = new DonorBook(context.donors, context.rules.organizationKeywords);
-	const donorsById = new Map(context.donors.map((donor) => [donor.id, donor]));
+	const donors = new DonorBook(context.donors);
 	const rowsById = new Map<string, PayPalPayment>();
 	for (const { payment } of fresh) {
 		if (payment.transactionId !== null) rowsById.set(payment.transactionId, payment);
@@ -436,7 +426,6 @@ export function planImport(rows: readonly RowOutcome[], context: ImportContext):
 		}
 		const donorRef = donorByRow.get(payment.rowNumber) ?? null;
 		const base = { payment, donorRef };
-		const donor = donorRef !== null && donorRef > 0 ? donorsById.get(donorRef) : undefined;
 		const suggestion = suggestSplit(
 			{
 				dateLocal: payment.dateLocal,
@@ -447,8 +436,7 @@ export function planImport(rows: readonly RowOutcome[], context: ImportContext):
 				role,
 				subscriptionId: payment.subscriptionId,
 				linkedPlanId: context.subscriptionPlans.get(payment.subscriptionId ?? '') ?? null,
-				payerName: payment.payerName,
-				donorType: donor?.typeConfirmed ? donor.type : null
+				payerName: payment.payerName
 			},
 			context.rules
 		);

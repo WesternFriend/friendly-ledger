@@ -23,13 +23,9 @@ export interface PaymentLine {
 	source: LineSource;
 }
 
-type DonorType = 'person' | 'organization';
-
 export interface PaymentDonor {
 	id: number;
 	displayName: string;
-	type: DonorType;
-	typeConfirmed: boolean;
 	/** True when the import that brought this payment also created the donor. */
 	isNew: boolean;
 	possibleMatch: { id: number; displayName: string; email: string | null } | null;
@@ -87,7 +83,6 @@ export interface Choices {
 	/** The letter paragraph for a payment that is part subscription, part contribution. */
 	subscriptionSentence: string;
 	planPrices: readonly PlanPrice[];
-	organizationKeywords: readonly string[];
 	contributionAccount: string;
 	organizationAccount: string;
 }
@@ -161,7 +156,6 @@ export async function loadChoices(sql: Sql): Promise<Choices> {
 		})),
 		subscriptionSentence: templates[0]?.value ?? '',
 		planPrices: rules.planPrices,
-		organizationKeywords: rules.organizationKeywords,
 		contributionAccount: rules.contributionAccount,
 		organizationAccount: rules.organizationAccount
 	};
@@ -196,8 +190,6 @@ interface PaymentRow {
 	original_currency: string | null;
 	donor_id: number | null;
 	donor_name: string | null;
-	donor_type: DonorType | null;
-	donor_type_confirmed: number | null;
 	donor_batch_id: number | null;
 	match_id: number | null;
 	match_name: string | null;
@@ -229,8 +221,7 @@ const PAYMENT_SELECT = `
 	       subscriptions.plan_id AS linked_plan_id, plans.name AS linked_plan_name,
 	       original.date_local AS original_date, original.gross_cents AS original_gross,
 	       original.currency AS original_currency,
-	       donors.id AS donor_id, donors.display_name AS donor_name, donors.type AS donor_type,
-	       donors.type_confirmed AS donor_type_confirmed, donors.import_batch_id AS donor_batch_id,
+	       donors.id AS donor_id, donors.display_name AS donor_name, donors.import_batch_id AS donor_batch_id,
 	       match.id AS match_id, match.display_name AS match_name,
 	       (SELECT email FROM donor_emails WHERE donor_id = match.id ORDER BY id LIMIT 1) AS match_email
 	FROM payments
@@ -245,8 +236,6 @@ function toDonor(row: PaymentRow): PaymentDonor | null {
 	return {
 		id: row.donor_id,
 		displayName: row.donor_name ?? '',
-		type: row.donor_type ?? 'person',
-		typeConfirmed: row.donor_type_confirmed === 1,
 		isNew: row.donor_batch_id !== null && row.donor_batch_id === row.import_batch_id,
 		possibleMatch:
 			row.match_id === null
@@ -545,53 +534,32 @@ export async function restorePayment(sql: Sql, paymentId: number): Promise<void>
 	await sql.transaction([setStatus(paymentId, 'needs_decision')]);
 }
 
-/** What the editor answered for the payment's donor, or null when she has not been asked. */
-function answeredType(payment: PaymentView): DonorType | null {
-	return payment.donor?.typeConfirmed ? payment.donor.type : null;
-}
-
 /**
- * Suggests again for every PayPal payment that is not confirmed, after a price, an account or
- * a keyword changed in Settings. Left alone: confirmed payments, payments marked as not
+ * Suggests again for every PayPal payment that is not confirmed, after a price or an account
+ * changed in Settings. Left alone: confirmed payments, payments marked as not
  * income, payments in a closed month, refunds, checks, and a payment with a line the editor
  * entered herself.
  */
 export async function resuggestOpenPayments(sql: Sql): Promise<void> {
-	const statements = await resuggestStatements(sql, 'all', null);
+	const statements = await resuggestStatements(sql);
 	if (statements.length > 0) await sql.transaction(statements);
 }
 
 /**
- * Works out the suggestion again for payments that are not confirmed yet: all of one donor's,
- * one payment, or all of them. `donorType` is the editor's answer, or null when she has not
- * been asked. With 'all' it is read from each payment's donor.
- * Checks are left alone: the app suggests nothing for a check.
+ * Works out the suggestion again for every payment that is not confirmed yet. It leaves a
+ * payment alone when one of its lines is the editor's own: entered by her, or imported from her
+ * spreadsheet. Lines from a price or a linked plan are the app's. Checks are left alone: the app suggests nothing for a check.
  */
-async function resuggestStatements(
-	sql: Sql,
-	which: { donorId: number } | { paymentId: number } | 'all',
-	donorType: DonorType | null
-): Promise<Statement[]> {
-	// 'all' leaves a payment alone when one of its lines is the editor's own: entered by her,
-	// or imported from her spreadsheet. Lines from a price or a linked plan are the app's.
-	let filter: [string, number[]] = [
-		`NOT EXISTS (SELECT 1 FROM allocations WHERE allocations.payment_id = payments.id
-		             AND allocations.source IN ('user', 'imported'))`,
-		[]
-	];
-	if (which !== 'all') {
-		filter =
-			'donorId' in which
-				? ['payments.donor_id = ?', [which.donorId]]
-				: ['payments.id = ?', [which.paymentId]];
-	}
+async function resuggestStatements(sql: Sql): Promise<Statement[]> {
 	const [payments, rules, roles] = await Promise.all([
 		loadViews(
 			sql,
-			`${filter[0]} AND payments.status IN ('suggested', 'needs_decision')
+			`NOT EXISTS (SELECT 1 FROM allocations WHERE allocations.payment_id = payments.id
+			             AND allocations.source IN ('user', 'imported'))
+			 AND payments.status IN ('suggested', 'needs_decision')
 			 AND payments.source = 'paypal' AND payments.refund_of_payment_id IS NULL AND payments.gross_cents > 0
 			 AND (payments.month_id IS NULL OR payments.month_id NOT IN (SELECT id FROM months WHERE status = 'closed'))`,
-			filter[1]
+			[]
 		),
 		loadRules(sql),
 		loadDescriptionRoles(sql)
@@ -611,8 +579,7 @@ async function resuggestStatements(
 				role: role ?? 'unknown',
 				subscriptionId: payment.subscriptionId,
 				linkedPlanId: payment.linkedPlanId,
-				payerName: payment.payerName,
-				donorType: which === 'all' ? answeredType(payment) : donorType
+				payerName: payment.payerName
 			},
 			rules
 		);
@@ -632,24 +599,6 @@ async function resuggestStatements(
 		);
 	}
 	return statements;
-}
-
-/**
- * Records the editor's answer to "Looks like an organization". It is asked once and kept on
- * the donor. The donor's payments that are not confirmed yet get a new suggestion.
- */
-export async function answerDonorType(
-	sql: Sql,
-	donorId: number,
-	type: 'person' | 'organization'
-): Promise<void> {
-	await sql.transaction([
-		{
-			sql: "UPDATE donors SET type = ?, type_confirmed = 1, updated_at = datetime('now') WHERE id = ?",
-			params: [type, donorId]
-		},
-		...(await resuggestStatements(sql, { donorId }, type))
-	]);
 }
 
 /**
@@ -707,8 +656,7 @@ export function listDonors(sql: Sql): Promise<DonorChoice[]> {
 /**
  * "Change" on the donor line: moves one payment to another donor, or to a new donor named
  * after the payer. Only this payment moves. The payer's email stays with the donor it had,
- * so later imports still match that donor. A payment that is not confirmed yet gets a new
- * suggestion, because the donor decides where a contribution goes (examples B8).
+ * so later imports still match that donor.
  */
 export async function changeDonor(
 	sql: Sql,
@@ -738,7 +686,6 @@ export async function changeDonor(
 	}
 	const statements: Statement[] = [];
 	let donorId: number;
-	let donorType: DonorType | null = null;
 	if (target === 'new') {
 		const [next] = await sql.select<{ id: number }>(
 			'SELECT COALESCE(MAX(id), 0) + 1 AS id FROM donors'
@@ -753,21 +700,16 @@ export async function changeDonor(
 			params: [donorId, paymentId]
 		});
 	} else {
-		const [donor] = await sql.select<{ type: DonorType; type_confirmed: number }>(
-			'SELECT type, type_confirmed FROM donors WHERE id = ?',
-			[target]
-		);
+		const [donor] = await sql.select<{ id: number }>('SELECT id FROM donors WHERE id = ?', [
+			target
+		]);
 		if (!donor) throw new Error('This donor is no longer in the list.');
 		donorId = target;
-		donorType = donor.type_confirmed === 1 ? donor.type : null;
 	}
-	statements.push(
-		{
-			sql: `UPDATE payments SET donor_id = ?, updated_at = datetime('now')
-			      WHERE id = ? OR refund_of_payment_id = ?`,
-			params: [donorId, paymentId, paymentId]
-		},
-		...(await resuggestStatements(sql, { paymentId }, donorType))
-	);
+	statements.push({
+		sql: `UPDATE payments SET donor_id = ?, updated_at = datetime('now')
+		      WHERE id = ? OR refund_of_payment_id = ?`,
+		params: [donorId, paymentId, paymentId]
+	});
 	await sql.transaction(statements);
 }

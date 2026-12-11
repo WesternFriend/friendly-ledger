@@ -8,9 +8,6 @@ import {
 	Refused,
 	saveAccount,
 	saveAccountSetting,
-	saveLetterListPayments,
-	saveLetterMinimum,
-	saveOrganizationKeywords,
 	savePlanLetterDescription,
 	savePlanPrice,
 	savePlanShortName,
@@ -34,7 +31,6 @@ describe('loadSettingsView', () => {
 			time_zone: 'America/Los_Angeles',
 			letter_signer_name: 'Caitlin Churchill'
 		});
-		expect(view.organizationKeywords).toContain('Meeting');
 		expect(view.accounts.find((account) => account.code === '420.2')).toMatchObject({
 			name: 'Contributions- Quaker Meetings',
 			letterRole: 'contribution_org'
@@ -45,7 +41,7 @@ describe('loadSettingsView', () => {
 			role: 'income',
 			confirmed: true
 		});
-		expect(view.planCounts).toEqual({ subscription: 12, recurringDonation: 1, oneTime: 1 });
+		expect(view.planCounts).toEqual({ subscription: 12, recurringDonation: 1 });
 		expect(view.subscriptionLinks).toEqual([]);
 	});
 
@@ -65,9 +61,9 @@ describe('loadSettingsView', () => {
 });
 
 describe('loadPriceList', () => {
-	it('shows the 2026 prices of SPEC 3.3 and the group rates of 3.4', async () => {
+	it('shows the 2026 prices of SPEC 3.3', async () => {
 		const list = await loadPriceList(sql, 2026);
-		expect(list.prices).toHaveLength(14);
+		expect(list.prices).toHaveLength(13);
 		expect(list.prices.find((row) => row.planName === 'Patron Subscription - Print')).toMatchObject(
 			{
 				planName: 'Patron Subscription - Print',
@@ -78,20 +74,11 @@ describe('loadPriceList', () => {
 				contributionAccount: '420'
 			}
 		);
-		expect(
-			list.prices.find((row) => row.planName === 'One year of magazine')?.priceCents
-		).toBeNull();
-		expect(list.groupRates).toEqual([
-			{ tierMin: 1, tierMax: 4, printCents: 4500, pdfCents: 3900, bothCents: 5700 },
-			{ tierMin: 5, tierMax: 15, printCents: 3700, pdfCents: 3100, bothCents: 5200 },
-			{ tierMin: 16, tierMax: null, printCents: 3200, pdfCents: 2600, bothCents: 4600 }
-		]);
 	});
 
 	it('has no prices for a year before the list starts', async () => {
 		const list = await loadPriceList(sql, 2025);
 		expect(list.prices.every((row) => row.priceCents === null)).toBe(true);
-		expect(list.groupRates).toEqual([]);
 	});
 });
 
@@ -132,26 +119,6 @@ describe('the organization and the letters', () => {
 		await expect(saveTextSetting(sql, 'org_ein', '123456789')).rejects.toBeInstanceOf(Refused);
 		await saveTextSetting(sql, 'org_ein', '12-3456789');
 		expect((await loadSettingsView(sql)).values.org_ein).toBe('12-3456789');
-	});
-
-	it('saves the amount a letter needs more than, as cents', async () => {
-		await saveLetterMinimum(sql, '$250');
-		expect((await loadSettingsView(sql)).values.letter_min_contribution_cents).toBe('25000');
-		await expect(saveLetterMinimum(sql, 'ten')).rejects.toThrow('must be an amount');
-		await expect(saveLetterMinimum(sql, '-5')).rejects.toThrow('cannot be below zero');
-	});
-
-	it('saves whether each payment is listed', async () => {
-		await saveLetterListPayments(sql, true);
-		expect((await loadSettingsView(sql)).values.letter_list_payments).toBe('true');
-	});
-});
-
-describe('saveOrganizationKeywords', () => {
-	it('drops spaces, empty words and repeats, and the rules use the new list', async () => {
-		await saveOrganizationKeywords(sql, [' Meeting', 'meeting', '', 'Committee']);
-		expect((await loadSettingsView(sql)).organizationKeywords).toEqual(['Meeting', 'Committee']);
-		expect((await loadRules(sql)).organizationKeywords).toEqual(['Meeting', 'Committee']);
 	});
 });
 
@@ -279,7 +246,11 @@ describe('savePlanPrice', () => {
 	});
 
 	it('I6: gives a plan with no price its first one, with no contribution', async () => {
-		const magazine = await priceOf('One year of magazine');
+		// Every seeded plan has a price, so the test adds one without (examples I6).
+		sql.run(
+			"INSERT INTO plans (name, short_name, kind) VALUES ('Test plan', 'Test plan', 'subscription')"
+		);
+		const magazine = await priceOf('Test plan');
 		expect(magazine.priceCents).toBeNull();
 		expect(magazine.letterDescription).toBeNull();
 		await expect(
@@ -288,7 +259,7 @@ describe('savePlanPrice', () => {
 		expect(await savePlanPrice(sql, magazine.planId, 2026, { part: 'price', input: '45' })).toBe(
 			'Saved. Value $45.00, contribution $0.00.'
 		);
-		expect(await priceOf('One year of magazine')).toMatchObject({
+		expect(await priceOf('Test plan')).toMatchObject({
 			priceCents: 4500,
 			valueCents: 4500,
 			valueAccount: '400'

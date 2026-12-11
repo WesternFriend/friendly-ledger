@@ -16,15 +16,14 @@ beforeEach(() => {
 
 function donor(
 	name: string,
-	options: { type?: string; greeting?: string; street?: string; mergedInto?: number } = {}
+	options: { greeting?: string; street?: string; mergedInto?: number } = {}
 ): number {
 	sql.run(
-		`INSERT INTO donors (display_name, greeting, type, address_line1, city, state, postal_code,
-		   merged_into_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+		`INSERT INTO donors (display_name, greeting, address_line1, city, state, postal_code,
+		   merged_into_id) VALUES (?, ?, ?, ?, ?, ?, ?)`,
 		[
 			name,
 			options.greeting ?? null,
-			options.type ?? 'person',
 			options.street ?? null,
 			options.street === undefined ? null : 'Faketown',
 			options.street === undefined ? null : 'CA',
@@ -130,7 +129,6 @@ describe('loadLetters', () => {
 			{
 				donorId: casey,
 				name: 'Casey Sample',
-				organization: false,
 				totalCents: 29_500,
 				version: 2,
 				hasAddress: false
@@ -177,20 +175,11 @@ describe('loadLetters', () => {
 	});
 
 	it('E16: a meeting gets a letter for its contribution on 420.2', async () => {
-		const meeting = donor('Fake Valley Friends Meeting', { type: 'organization' });
+		const meeting = donor('Fake Valley Friends Meeting');
 		pay({ donorId: meeting, date: '2026-04-01', lines: [['420.2', 50_000]] });
 		expect((await loadLetters(sql, 2026)).letters).toMatchObject([
-			{ name: 'Fake Valley Friends Meeting', organization: true, totalCents: 50_000, version: 1 }
+			{ name: 'Fake Valley Friends Meeting', totalCents: 50_000, version: 1 }
 		]);
-	});
-
-	it('E7: follows the setting "more than"', async () => {
-		const pat = donor('Pat Example');
-		pay({ donorId: pat, date: '2026-05-01', lines: [['420', 2500]] });
-		sql.run("UPDATE settings SET value = '4500' WHERE key = 'letter_min_contribution_cents'");
-		const view = await loadLetters(sql, 2026);
-		expect(view.minContributionCents).toBe(4500);
-		expect(view.letters).toEqual([]);
 	});
 
 	it("E13: counts a January refund still to categorize in the December payment's year", async () => {

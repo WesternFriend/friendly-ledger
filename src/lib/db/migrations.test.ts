@@ -179,11 +179,7 @@ describe('seed: chart of accounts (SPEC 3.5)', () => {
 			{ code: '420.2', name: 'Contributions- Quaker Meetings', letter_role: 'contribution_org' },
 			{ code: '420.31', name: 'Special Giving- Major Gifts', letter_role: 'contribution' },
 			{ code: '420.32', name: 'Special- Gifts that Earn Match', letter_role: 'contribution' },
-			{
-				code: '420.33',
-				name: 'Special- Major Gifts, Matching',
-				letter_role: 'contribution_matching_org'
-			},
+			{ code: '420.33', name: 'Special- Major Gifts, Matching', letter_role: 'contribution' },
 			{ code: '430', name: 'YM Subsidies', letter_role: 'none' },
 			{ code: '450', name: 'Interest Inc.', letter_role: 'none' },
 			{ code: '465', name: 'Sales - Backlist', letter_role: 'none' }
@@ -325,16 +321,6 @@ describe('seed: plans and 2026 prices (SPEC 3.3)', () => {
 		expect(all(`${PRICES} WHERE plans.kind = 'subscription' AND price_cents = 1500`)).toEqual([]);
 	});
 
-	it('"One year of magazine" exists with no invented price (open question 7)', () => {
-		expect(
-			all(
-				`SELECT plans.kind AS kind, COUNT(plan_prices.id) AS prices
-				 FROM plans LEFT JOIN plan_prices ON plan_prices.plan_id = plans.id
-				 WHERE plans.name = 'One year of magazine'`
-			)
-		).toEqual([{ kind: 'one_time', prices: 0 }]);
-	});
-
 	it('every price points at accounts with the right letter role', () => {
 		expect(
 			all(
@@ -352,36 +338,6 @@ describe('seed: plans and 2026 prices (SPEC 3.3)', () => {
 	});
 });
 
-describe('seed: group rates (SPEC 3.4)', () => {
-	it('has the three tiers for print, PDF and both', () => {
-		const rows = all(
-			'SELECT tier_min, tier_max, format, price_cents FROM group_rates ORDER BY tier_min, id'
-		);
-		expect(rows.map((row) => [row.tier_min, row.tier_max, row.format, row.price_cents])).toEqual([
-			[1, 4, 'print', 4500],
-			[1, 4, 'pdf', 3900],
-			[1, 4, 'both', 5700],
-			[5, 15, 'print', 3700],
-			[5, 15, 'pdf', 3100],
-			[5, 15, 'both', 5200],
-			[16, null, 'print', 3200],
-			[16, null, 'pdf', 2600],
-			[16, null, 'both', 4600]
-		]);
-	});
-
-	it('the 1 to 4 tier equals the Basic prices', () => {
-		expect(
-			all(
-				`SELECT COUNT(*) AS n FROM group_rates
-				 JOIN plan_prices ON plan_prices.price_cents = group_rates.price_cents
-				 JOIN plans ON plans.id = plan_prices.plan_id AND plans.name LIKE 'Basic%'
-				 WHERE tier_min = 1`
-			)
-		).toEqual([{ n: 3 }]);
-	});
-});
-
 describe('seed: organization and letter settings (SPEC 4.5 and 10)', () => {
 	it('has the organization details', () => {
 		expect(setting('org_legal_name')).toBe('Friends Bulletin Corporation');
@@ -390,10 +346,6 @@ describe('seed: organization and letter settings (SPEC 4.5 and 10)', () => {
 		expect(setting('time_zone')).toBe('America/Los_Angeles');
 		expect(setting('letter_signer_name')).toBe('Caitlin Churchill');
 		expect(setting('letter_signer_title')).toBe('Editor / Executive Director');
-	});
-
-	it('leaves the minimum for a letter at $0 until the editor confirms it (examples E7)', () => {
-		expect(setting('letter_min_contribution_cents')).toBe('0');
 	});
 
 	const organization = () => ({
@@ -499,20 +451,6 @@ describe('seed: PayPal Description values and organization keywords (SPEC 4.1 an
 		).toEqual([{ role: 'income' }]);
 	});
 
-	it('stores the organization keywords as a JSON list', () => {
-		expect(JSON.parse(setting('organization_keywords'))).toEqual([
-			'Meeting',
-			'Friends',
-			'Church',
-			'Quaker',
-			'Foundation',
-			'Fund',
-			'Trust',
-			'Society',
-			'Association'
-		]);
-	});
-
 	it('keeps the code and the values of a suggestion on the payment', () => {
 		db.exec(
 			`INSERT INTO payments (source, external_id, date_local, time_zone, tax_year, gross_cents,
@@ -521,10 +459,8 @@ describe('seed: PayPal Description values and organization keywords (SPEC 4.1 an
 			   'suggested', 'price_match', '{"amountCents":9000}', id
 			 FROM plans WHERE name = 'Patron Subscription - Print'`
 		);
-		expect(
-			all(
-				'SELECT suggestion_code, tax_year_overridden FROM payments WHERE suggested_plan_id IS NOT NULL'
-			)
-		).toEqual([{ suggestion_code: 'price_match', tax_year_overridden: 0 }]);
+		expect(all('SELECT suggestion_code FROM payments WHERE suggested_plan_id IS NOT NULL')).toEqual(
+			[{ suggestion_code: 'price_match' }]
+		);
 	});
 });

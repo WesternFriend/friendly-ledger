@@ -217,14 +217,13 @@
 		...new Map((choices?.donors ?? []).map((donor) => [donorKey(donor.name), donor.name])).values()
 	]);
 
-	/** "Existing donor", "Organization" or "New donor". Empty while she still has to choose. */
+	/** "Existing donor" or "New donor". Empty while she still has to choose. */
 	function donorTag(row: Row): string {
 		const matches = sameName(row.donor);
 		if (row.donor.trim() === '' || (matches.length > 1 && row.donorChoice === '')) return '';
 		if (row.donorChoice === 'new') return 'New donor';
 		const donor = matches.find((entry) => String(entry.id) === row.donorChoice) ?? matches[0];
-		if (!donor) return 'New donor';
-		return donor.organization ? 'Organization' : 'Existing donor';
+		return donor ? 'Existing donor' : 'New donor';
 	}
 
 	const read = $derived(

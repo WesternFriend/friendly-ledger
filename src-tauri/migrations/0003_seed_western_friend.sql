@@ -14,7 +14,7 @@ INSERT INTO accounts (code, name, kind, letter_role, default_class) VALUES
   ('420.2', 'Contributions- Quaker Meetings', 'income', 'contribution_org', NULL),
   ('420.31', 'Special Giving- Major Gifts', 'income', 'contribution', NULL),
   ('420.32', 'Special- Gifts that Earn Match', 'income', 'contribution', NULL),
-  ('420.33', 'Special- Major Gifts, Matching', 'income', 'contribution_matching_org', NULL),
+  ('420.33', 'Special- Major Gifts, Matching', 'income', 'contribution', NULL),
   ('430', 'YM Subsidies', 'income', 'none', NULL),
   ('450', 'Interest Inc.', 'income', 'none', NULL),
   ('465', 'Sales - Backlist', 'income', 'none', 'books'),
@@ -71,9 +71,7 @@ INSERT INTO plans (name, short_name, kind, letter_description) VALUES
   ('International Subscription - Print', 'International print subscription', 'subscription', 'a one-year print subscription to Western Friend'),
   ('International Subscription - PDF', 'International PDF subscription', 'subscription', 'a one-year PDF subscription to Western Friend'),
   ('International Sub. - Both Print & PDF', 'International print and PDF subscription', 'subscription', 'a one-year print and PDF subscription to Western Friend'),
-  ('Monthly donation ($15)', 'Monthly $15 contribution', 'recurring_donation', NULL),
-  -- Prices are an open question (SPEC section 11, item 7), so this plan has no price rows yet.
-  ('One year of magazine', 'One year of magazine', 'one_time', NULL);
+  ('Monthly donation ($15)', 'Monthly $15 contribution', 'recurring_donation', NULL);
 
 -- 2026 price list. Patron is 50% subscription value (400) and 50% contribution (420).
 -- A monthly donation is 100% contribution.
@@ -96,31 +94,14 @@ FROM (
 ) AS price
 JOIN plans ON plans.name = price.name;
 
--- Group rates per subscriber, paid by check. Reference data only in v1.
-INSERT INTO group_rates (tier_min, tier_max, format, price_cents, valid_from) VALUES
-  (1, 4, 'print', 4500, '2026-01-01'),
-  (1, 4, 'pdf', 3900, '2026-01-01'),
-  (1, 4, 'both', 5700, '2026-01-01'),
-  (5, 15, 'print', 3700, '2026-01-01'),
-  (5, 15, 'pdf', 3100, '2026-01-01'),
-  (5, 15, 'both', 5200, '2026-01-01'),
-  (16, NULL, 'print', 3200, '2026-01-01'),
-  (16, NULL, 'pdf', 2600, '2026-01-01'),
-  (16, NULL, 'both', 4600, '2026-01-01');
-
 -- Organization details and settings. OR IGNORE keeps a value that is already set.
--- Open questions stay as settings: the minimum for a letter is $0 and the fee account
--- is 620.9 until the editor confirms them (SPEC section 11, items 1 and 4).
+-- The fee account is 620.9 until the editor confirms it (SPEC section 11, item 4).
 INSERT OR IGNORE INTO settings (key, value) VALUES
   ('org_legal_name', 'Friends Bulletin Corporation'),
   ('org_publication_name', 'Western Friend'),
   ('org_ein', '93-1156843'),
   ('time_zone', 'America/Los_Angeles'),
   ('paypal_fee_account', '620.9'),
-  ('letter_min_contribution_cents', '0'),
-  ('letter_list_payments', 'false'),
-  -- Whole words in a payer's name that suggest an organization. A JSON list.
-  ('organization_keywords', '["Meeting","Friends","Church","Quaker","Foundation","Fund","Trust","Society","Association"]'),
   -- The accounts the app suggests for a contribution from a person and from an organization.
   ('contribution_account', '420'),
   ('organization_account', '420.2'),

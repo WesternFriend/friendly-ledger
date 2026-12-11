@@ -35,7 +35,6 @@ export interface DonorOption {
 	name: string;
 	/** What tells two donors with one name apart: an email, or the last payment. */
 	hint: string;
-	organization: boolean;
 }
 
 export interface CheckChoices {
@@ -120,9 +119,8 @@ async function loadDonors(sql: Sql): Promise<DonorOption[]> {
 		name: string;
 		email: string | null;
 		lastPayment: string | null;
-		type: string;
 	}>(
-		`SELECT donors.id, donors.display_name AS name, donors.type,
+		`SELECT donors.id, donors.display_name AS name,
 		        (SELECT email FROM donor_emails WHERE donor_id = donors.id ORDER BY id LIMIT 1) AS email,
 		        (SELECT MAX(date_local) FROM payments WHERE donor_id = donors.id) AS lastPayment
 		 FROM donors WHERE donors.merged_into_id IS NULL ORDER BY donors.id`
@@ -132,8 +130,7 @@ async function loadDonors(sql: Sql): Promise<DonorOption[]> {
 		return {
 			id: row.id,
 			name: row.name,
-			hint: row.email ? `${row.email} · ${paid}` : paid,
-			organization: row.type === 'organization'
+			hint: row.email ? `${row.email} · ${paid}` : paid
 		};
 	});
 }

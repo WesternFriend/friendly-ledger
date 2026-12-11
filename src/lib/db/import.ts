@@ -89,21 +89,14 @@ async function loadOriginals(
 
 async function loadDonors(sql: Sql): Promise<KnownDonor[]> {
 	const [donors, emails] = await Promise.all([
-		sql.select<{
-			id: number;
-			display_name: string;
-			type: KnownDonor['type'];
-			type_confirmed: number;
-		}>(
-			'SELECT id, display_name, type, type_confirmed FROM donors WHERE merged_into_id IS NULL ORDER BY id'
+		sql.select<{ id: number; display_name: string }>(
+			'SELECT id, display_name FROM donors WHERE merged_into_id IS NULL ORDER BY id'
 		),
 		sql.select<{ donor_id: number; email: string }>('SELECT donor_id, email FROM donor_emails')
 	]);
 	return donors.map((donor) => ({
 		id: donor.id,
 		displayName: donor.display_name,
-		type: donor.type,
-		typeConfirmed: donor.type_confirmed === 1,
 		emails: emails.filter((email) => email.donor_id === donor.id).map((email) => email.email)
 	}));
 }

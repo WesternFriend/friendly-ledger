@@ -81,9 +81,7 @@ function context(overrides: Partial<ImportContext> = {}): ImportContext {
 				['400', 'magazine'],
 				['420', 'magazine']
 			]),
-			contributionAccount: '420',
-			organizationAccount: '420.2',
-			organizationKeywords: ['Meeting', 'Friends', 'Foundation']
+			contributionAccount: '420'
 		},
 		...overrides
 	};
@@ -256,9 +254,7 @@ describe('A12: donor matching', () => {
 	const taylor = {
 		id: 7,
 		displayName: 'Taylor Fictional',
-		emails: ['taylor@example.com'],
-		type: 'person' as const,
-		typeConfirmed: false
+		emails: ['taylor@example.com']
 	};
 	const plan = planImport(
 		[
@@ -284,8 +280,7 @@ describe('A12: donor matching', () => {
 			key: -1,
 			displayName: 'Taylor Fictional',
 			email: 'taylor.f@example.com',
-			possibleMatchRef: 7,
-			looksLikeOrganization: false
+			possibleMatchRef: 7
 		});
 		expect(refs[1]).toBe(-1);
 	});
@@ -296,32 +291,14 @@ describe('A12: donor matching', () => {
 		expect(plan.newDonors[1]).toMatchObject({ displayName: 'Someone New', possibleMatchRef: null });
 	});
 
-	it('marks a name with an organization keyword, and sends the payment to needs decision', () => {
-		expect(plan.newDonors[2]).toMatchObject({ looksLikeOrganization: true });
-		expect(plan.payments[5]?.suggestion).toMatchObject({
-			status: 'needs_decision',
-			code: 'organization'
-		});
+	it("B8: a payer with a meeting's name gets the same suggestion as anyone (D72)", () => {
+		expect(plan.newDonors[2]).toMatchObject({ displayName: 'Fake Valley Friends Meeting' });
+		expect(plan.payments[5]?.suggestion).toMatchObject({ status: 'suggested', code: 'one_time' });
 	});
 
 	it('leaves a row with no name and no email without a donor', () => {
 		expect(refs[6]).toBeNull();
 		expect(plan.newDonors).toHaveLength(3);
-	});
-
-	it('does not ask about organizations again once the editor has answered', () => {
-		const church = {
-			id: 9,
-			displayName: 'Jo Friends',
-			emails: ['jo@example.com'],
-			type: 'person' as const,
-			typeConfirmed: true
-		};
-		const answered = planImport(
-			[incomeRow({ payerName: 'Jo Friends', payerEmail: 'jo@example.com' })],
-			context({ donors: [church] })
-		);
-		expect(answered.payments[0]?.suggestion.code).toBe('one_time');
 	});
 });
 

@@ -1,5 +1,4 @@
-// Loads the data the suggestion rules work from: the price list, the accounts and the
-// organization keywords. All of it is editable, so it is read each time it is needed.
+// Loads the data the suggestion rules work from: the price list and the accounts. All of it is editable, so it is read each time it is needed.
 
 import type { DescriptionRole } from '#lib/domain/paypal-csv.ts';
 import type { PlanPrice, SuggestionRules } from '#lib/domain/suggestions.ts';
@@ -18,15 +17,10 @@ interface PriceRow {
 	contribution_account: string | null;
 }
 
-function parseKeywords(json: string | undefined): string[] {
-	if (json === undefined) return [];
-	const parsed: unknown = JSON.parse(json);
-	return Array.isArray(parsed)
-		? parsed.filter((item): item is string => typeof item === 'string')
-		: [];
-}
-
-export async function loadRules(sql: Sql): Promise<SuggestionRules> {
+/** The suggestion rules, and the account the quick choice for a meeting's contribution uses. */
+export async function loadRules(
+	sql: Sql
+): Promise<SuggestionRules & { organizationAccount: string }> {
 	const [prices, accounts, settings] = await Promise.all([
 		sql.select<PriceRow>(
 			`SELECT plan_prices.plan_id, plans.name, plans.short_name, plans.kind, plan_prices.valid_from,
@@ -41,7 +35,7 @@ export async function loadRules(sql: Sql): Promise<SuggestionRules> {
 		),
 		sql.select<{ key: string; value: string }>(
 			`SELECT key, value FROM settings
-			 WHERE key IN ('organization_keywords', 'contribution_account', 'organization_account')`
+			 WHERE key IN ('contribution_account', 'organization_account')`
 		)
 	]);
 	const setting = new Map(settings.map((row) => [row.key, row.value]));
@@ -60,8 +54,7 @@ export async function loadRules(sql: Sql): Promise<SuggestionRules> {
 		})),
 		accountClasses: new Map(accounts.map((row) => [row.code, row.default_class])),
 		contributionAccount: setting.get('contribution_account') ?? '420',
-		organizationAccount: setting.get('organization_account') ?? '420.2',
-		organizationKeywords: parseKeywords(setting.get('organization_keywords'))
+		organizationAccount: setting.get('organization_account') ?? '420.2'
 	};
 }
 

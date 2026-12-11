@@ -16,7 +16,6 @@
 	import { formatCents, toCents } from '#lib/domain/money.ts';
 	import {
 		checkSplit,
-		looksLikeOrganization,
 		sourceLabel as sourceText,
 		OTHER_CURRENCY_REASON,
 		splitTotalCents
@@ -34,7 +33,6 @@
 		onskip: () => void;
 		onnotincome: () => void;
 		onrestore: () => void;
-		ondonortype: (type: 'person' | 'organization') => void;
 		onmatch: (samePerson: boolean) => void;
 		onchangedonor: () => void;
 	}
@@ -48,7 +46,6 @@
 		onskip,
 		onnotincome,
 		onrestore,
-		ondonortype,
 		onmatch,
 		onchangedonor
 	}: Props = $props();
@@ -88,15 +85,6 @@
 
 	// null: a payment in another currency, which cannot be confirmed.
 	const total = $derived(splitTotalCents(payment));
-	const isOrganization = $derived(
-		payment.donor?.typeConfirmed === true && payment.donor.type === 'organization'
-	);
-	const looksLikeOrg = $derived(
-		payment.donor !== null &&
-			!payment.donor.typeConfirmed &&
-			looksLikeOrganization(payment.payerName, choices.organizationKeywords)
-	);
-	const organization = $derived(isOrganization || looksLikeOrg);
 	const isRefund = $derived(
 		payment.refundOf !== null || (payment.suggestionCode ?? '').startsWith('refund')
 	);
@@ -107,7 +95,6 @@
 			dateLocal: payment.dateLocal,
 			suggestionCode: payment.suggestionCode,
 			refundLines: isRefund && payment.status === 'suggested' ? payment.lines : null,
-			organization,
 			accounts: choices.accounts,
 			plans: choices.plans,
 			planPrices: choices.planPrices,
@@ -199,7 +186,7 @@
 	);
 	/** "Casey's 2026 total with this payment: $45.00." Only for a person with an answer. */
 	const yearTotal = $derived.by(() => {
-		if (pick === null || payment.donor === null || organization || !splitOk) return null;
+		if (pick === null || payment.donor === null || !splitOk) return null;
 		const who = firstName === '' ? 'The donor' : firstName;
 		return `${who}'s ${payment.taxYear} total with this payment: ${formatCents(effect.newTotalCents)}.`;
 	});
@@ -218,7 +205,7 @@
 	);
 
 	function addLine() {
-		const code = organization ? choices.organizationAccount : choices.contributionAccount;
+		const code = choices.contributionAccount;
 		lines.push(
 			draft(
 				{
@@ -328,9 +315,7 @@
 						New donor
 					</button>
 				{:else}
-					{payment.donor.isNew ? 'New donor' : 'Existing donor'}{isOrganization
-						? ' · Organization'
-						: ''}
+					{payment.donor.isNew ? 'New donor' : 'Existing donor'}
 					{#if payment.refundOf}
 						· A refund keeps the donor of the payment it takes back.
 					{:else}
@@ -346,31 +331,6 @@
 					{/if}
 				{/if}
 			</p>
-			{#if looksLikeOrg}
-				<p class="small donor">
-					Looks like an organization
-					<button
-						type="button"
-						class="button quiet"
-						disabled={busy}
-						onclick={() => {
-							ondonortype('organization');
-						}}
-					>
-						Yes, an organization
-					</button>
-					<button
-						type="button"
-						class="button quiet"
-						disabled={busy}
-						onclick={() => {
-							ondonortype('person');
-						}}
-					>
-						No, a person
-					</button>
-				</p>
-			{/if}
 		</div>
 		<p class="amount-big">{grossLabel}</p>
 	</header>

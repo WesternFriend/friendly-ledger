@@ -147,10 +147,8 @@ const monthly = (count: number) =>
 		donation(`2026-${String(index + 1).padStart(2, '0')}-08`, 1500)
 	);
 
-const AT_45 = 4500;
-
-function outcome(payments: YearPayment[], minContributionCents = 0) {
-	const summary = summarizeLetter(payments, minContributionCents);
+function outcome(payments: YearPayment[]) {
+	const summary = summarizeLetter(payments);
 	return {
 		totalCents: summary.totalCents,
 		version: summary.getsLetter ? summary.version : null
@@ -183,17 +181,6 @@ describe('summarizeLetter: who gets a letter (section E)', () => {
 
 	it('E6: one $25 donation gets version 1', () => {
 		expect(outcome([donation('2026-05-01', 2500)])).toEqual({ totalCents: 2500, version: 1 });
-	});
-
-	it('E7: one $25 donation with the setting at $45 gets no letter', () => {
-		expect(outcome([donation('2026-05-01', 2500)], AT_45)).toEqual({
-			totalCents: 2500,
-			version: null
-		});
-	});
-
-	it('E7a: exactly $45 is not more than $45', () => {
-		expect(outcome(monthly(3), AT_45)).toEqual({ totalCents: 4500, version: null });
 	});
 
 	it('E12: three $15 payments get version 1 with $45', () => {
@@ -249,7 +236,7 @@ describe('summarizeLetter: who gets a letter (section E)', () => {
 			],
 			{ refundOfId: original.id }
 		);
-		const summary = summarizeLetter([original, refund, donation('2026-04-01', 5000)], 0);
+		const summary = summarizeLetter([original, refund, donation('2026-04-01', 5000)]);
 		expect(summary.totalCents).toBe(5000);
 		expect(summary.version).toBe(1);
 		expect(summary.subscriptionPayments).toEqual([]);
@@ -264,7 +251,7 @@ describe('summarizeLetter: who gets a letter (section E)', () => {
 	});
 
 	it('E17: a matching gift on 420.33 counts for the matching organization', () => {
-		expect(outcome([payment('2026-04-01', [['contribution_matching_org', 50_000]])])).toEqual({
+		expect(outcome([payment('2026-04-01', [['contribution', 50_000]])])).toEqual({
 			totalCents: 50_000,
 			version: 1
 		});
@@ -277,14 +264,14 @@ describe('summarizeLetter: who gets a letter (section E)', () => {
 
 	it('treats blank words for what was received as missing', () => {
 		const check = patron('2026-03-03', 4500, '  ');
-		expect(summarizeLetter([check], 0).missingDescriptions.map((entry) => entry.id)).toEqual([
+		expect(summarizeLetter([check]).missingDescriptions.map((entry) => entry.id)).toEqual([
 			check.id
 		]);
 	});
 
 	it('lists a payment with a value and a contribution but no plan', () => {
 		const check = patron('2026-03-03', 4500, null);
-		const summary = summarizeLetter([check], 0);
+		const summary = summarizeLetter([check]);
 		expect(summary.missingDescriptions.map((entry) => entry.id)).toEqual([check.id]);
 	});
 });
@@ -317,7 +304,7 @@ function letterFor(payments: YearPayment[], donor: LetterDonor = PAT) {
 		donor,
 		year: 2026,
 		today: '2027-01-12',
-		summary: summarizeLetter(payments, 0)
+		summary: summarizeLetter(payments)
 	});
 }
 

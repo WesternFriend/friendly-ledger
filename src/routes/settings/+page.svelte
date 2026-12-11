@@ -9,9 +9,6 @@
 		SavedNotApplied,
 		saveAccount,
 		saveAccountSetting,
-		saveLetterListPayments,
-		saveLetterMinimum,
-		saveOrganizationKeywords,
 		saveTextSetting,
 		type AccountRow,
 		type AccountSetting,
@@ -21,16 +18,14 @@
 	import SaveResult from '#lib/components/SaveResult.svelte';
 	import { appSql } from '#lib/db/sql.ts';
 	import type { Appearance } from '#lib/domain/appearance.ts';
-	import { formatCents } from '#lib/domain/money.ts';
 
 	let view = $state.raw<SettingsView | null>(null);
 	let failed = $state(false);
 	let appearanceError = $state('');
 	/** What the last change did, shown in the section it belongs to. */
 	let status = $state<{ section: Section; ok: boolean; text: string } | null>(null);
-	let newKeyword = $state('');
 
-	type Section = 'organization' | 'letters' | 'accounts' | 'keywords';
+	type Section = 'organization' | 'letters' | 'accounts';
 	type Field = HTMLInputElement | HTMLSelectElement;
 
 	const appearanceOptions: { value: Appearance; label: string }[] = [
@@ -127,20 +122,6 @@
 		);
 	}
 
-	async function addKeyword() {
-		const word = newKeyword.trim();
-		if (word === '' || !view) return;
-		const saved = await save('keywords', () =>
-			saveOrganizationKeywords(appSql, [...(view?.organizationKeywords ?? []), word])
-		);
-		if (saved) newKeyword = '';
-	}
-
-	function removeKeyword(word: string) {
-		const rest = (view?.organizationKeywords ?? []).filter((entry) => entry !== word);
-		void save('keywords', () => saveOrganizationKeywords(appSql, rest));
-	}
-
 	const incomeAccounts = $derived(view?.accounts.filter((entry) => entry.kind === 'income') ?? []);
 	const organizationFields: { key: TextSetting; label: string }[] = [
 		{ key: 'org_legal_name', label: 'Legal name' },
@@ -186,11 +167,6 @@
 		},
 		{ key: 'paypal_fee_account', label: 'PayPal fees go to', accounts: expenseAccounts }
 	]);
-
-	const minimum = $derived.by(() => {
-		const cents = Number(view?.values.letter_min_contribution_cents ?? '0');
-		return Number.isSafeInteger(cents) ? formatCents(cents) : '';
-	});
 </script>
 
 <h1>Settings</h1>
@@ -269,38 +245,6 @@
 					/>
 				</dd>
 			{/each}
-			<dt>
-				<label for="letter-minimum">
-					Letters go to donors whose yearly contribution total is more than
-				</label>
-			</dt>
-			<dd>
-				<input
-					id="letter-minimum"
-					type="text"
-					inputmode="decimal"
-					class="money"
-					value={minimum}
-					onchange={(event) => {
-						void saveField('letters', event.currentTarget, minimum, (value) =>
-							saveLetterMinimum(appSql, value)
-						);
-					}}
-				/>
-				<span class="muted help">$0.00 means every donor with a contribution gets a letter.</span>
-			</dd>
-			<dt><label for="letter-list">List each payment under the total</label></dt>
-			<dd>
-				<input
-					id="letter-list"
-					type="checkbox"
-					checked={view.values.letter_list_payments === 'true'}
-					onchange={(event) => {
-						const listed = event.currentTarget.checked;
-						void save('letters', () => saveLetterListPayments(appSql, listed));
-					}}
-				/>
-			</dd>
 		</dl>
 		<SaveResult result={status?.section === 'letters' ? status : null} />
 	</section>
@@ -308,9 +252,12 @@
 	<section class="card" aria-labelledby="plans-heading">
 		<h2 id="plans-heading">Plans and prices</h2>
 		<p>
-			{plural(view.planCounts.subscription, 'subscription plan', 'subscription plans')},
-			{plural(view.planCounts.recurringDonation, 'monthly donation plan', 'monthly donation plans')} and
-			{plural(view.planCounts.oneTime, 'one-time product', 'one-time products')}.
+			{plural(view.planCounts.subscription, 'subscription plan', 'subscription plans')} and
+			{plural(
+				view.planCounts.recurringDonation,
+				'monthly donation plan',
+				'monthly donation plans'
+			)}.
 		</p>
 		<a class="button secondary" href={resolve('/settings/prices')}>Open price list</a>
 	</section>
@@ -393,48 +340,6 @@
 				<dd>{view.classes.map((entry) => entry.name).join(', ')}</dd>
 			</dl>
 			<SaveResult result={status?.section === 'accounts' ? status : null} />
-		</section>
-
-		<section class="card" aria-labelledby="keywords-heading">
-			<h3 id="keywords-heading">Organization keywords</h3>
-			<p class="muted">
-				A payer whose name holds one of these words gets the question "Is this an organization?"
-			</p>
-			{#if view.organizationKeywords.length === 0}
-				<p>No words yet. The app will not ask whether a payer is an organization.</p>
-			{:else}
-				<ul class="words">
-					{#each view.organizationKeywords as word (word)}
-						<li>
-							{word}
-							<button
-								type="button"
-								class="button quiet"
-								aria-label="Remove {word}"
-								onclick={() => {
-									removeKeyword(word);
-								}}
-							>
-								Remove
-							</button>
-						</li>
-					{/each}
-				</ul>
-			{/if}
-			<form
-				class="add"
-				onsubmit={(event) => {
-					event.preventDefault();
-					void addKeyword();
-				}}
-			>
-				<label for="new-keyword">New word</label>
-				<input id="new-keyword" type="text" bind:value={newKeyword} />
-				<button type="submit" class="button secondary" disabled={newKeyword.trim() === ''}>
-					Add word
-				</button>
-			</form>
-			<SaveResult result={status?.section === 'keywords' ? status : null} />
 		</section>
 
 		<section class="card" aria-labelledby="subscriptions-heading">
@@ -562,37 +467,9 @@
 		max-width: 420px;
 	}
 
-	dd input.money {
-		max-width: 140px;
-	}
-
 	.wide {
 		width: 100%;
 		min-width: 240px;
-	}
-
-	.words {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
-		margin: 0 0 16px;
-		padding: 0;
-		list-style: none;
-	}
-
-	.words li {
-		display: inline-flex;
-		gap: 4px;
-		align-items: center;
-		padding: 2px 4px 2px 12px;
-		border: 1px solid var(--border);
-		border-radius: 999px;
-	}
-
-	.add {
-		display: flex;
-		gap: 8px;
-		align-items: center;
 	}
 
 	dd {
@@ -618,8 +495,7 @@
 		color: var(--text-muted);
 	}
 
-	input[type='radio'],
-	input[type='checkbox'] {
+	input[type='radio'] {
 		accent-color: var(--accent);
 	}
 

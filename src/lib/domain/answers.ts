@@ -35,8 +35,6 @@ export interface AnswerInput {
 	suggestionCode: string | null;
 	/** The lines suggested for a refund, taken from the payment it takes back. */
 	refundLines: readonly AnswerLine[] | null;
-	/** True when the donor is, or looks like, an organization. */
-	organization: boolean;
 	accounts: readonly AnswerAccount[];
 	plans: readonly { id: number; shortName: string }[];
 	planPrices: readonly PlanPrice[];
@@ -103,25 +101,14 @@ export function answersFor(input: AnswerInput): Answer[] {
 			lines: [...input.refundLines]
 		});
 	}
-	if (input.organization) {
-		add(
-			'organization',
-			'A contribution from a meeting or organization',
-			whole(organizationAccount)
-		);
-	} else if (input.suggestionCode === 'recurring_no_price_match') {
+	if (input.suggestionCode === 'recurring_no_price_match') {
 		add('recurring', 'A recurring contribution', whole(contributionAccount));
 	}
 	// One answer for each different split among the plans that cost this amount on this date.
 	for (const split of splitChoices(input.planPrices, input.dateLocal, totalCents)) {
-		// An organization gets its own account for the contribution part.
-		const swap = input.organization && split.contributionAccount === contributionAccount;
 		add(`plan-${split.planId}`, shortName(split.planId, split.planName), [
 			{ accountCode: split.valueAccount, amountCents: split.valueCents },
-			{
-				accountCode: swap ? organizationAccount : split.contributionAccount,
-				amountCents: split.contributionCents
-			}
+			{ accountCode: split.contributionAccount, amountCents: split.contributionCents }
 		]);
 	}
 	// A plan with no contribution part is named only when no other plan shares its price.
@@ -131,7 +118,9 @@ export function answersFor(input: AnswerInput): Answer[] {
 			add(`plan-${planId}`, shortName(planId, 'A subscription only'), whole(accountCode));
 		}
 	}
-	if (!input.organization) add('contribution', 'A contribution', whole(contributionAccount));
+	add('contribution', 'A contribution', whole(contributionAccount));
+	// A Quaker meeting's contribution goes to its own account. The editor picks it (D72).
+	add('organization', 'A contribution from a meeting or organization', whole(organizationAccount));
 	add('subscription', 'A subscription only', whole(SUBSCRIPTION_ACCOUNT));
 	add('books', 'A book purchase', whole(BOOKS_ACCOUNT));
 	return list;
@@ -194,8 +183,6 @@ function suggestedHeading(input: HeadingInput, amount: string): string {
 		return `This looks like a refund of the ${formatAmount(grossCents, currency)} payment on ${formatDate(dateLocal)}`;
 	}
 	const code = input.suggestionCode;
-	if (code === 'organization')
-		return 'This looks like a contribution from a meeting or organization';
 	if (code === 'one_time') return 'This looks like a contribution';
 	if (code !== 'linked_plan' && code !== 'price_match') {
 		return `The app has a suggestion for this ${amount}`;

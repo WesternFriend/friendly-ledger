@@ -73,21 +73,11 @@ export interface SubscriptionLink {
 export interface SettingsView {
 	/** Every stored setting by key. */
 	values: Record<string, string>;
-	organizationKeywords: string[];
 	accounts: AccountRow[];
 	classes: { code: string; name: string }[];
 	paypalTypes: { description: string; role: string; confirmed: boolean }[];
 	subscriptionLinks: SubscriptionLink[];
-	planCounts: { subscription: number; recurringDonation: number; oneTime: number };
-}
-
-function parseList(json: string | undefined): string[] {
-	try {
-		const parsed: unknown = JSON.parse(json ?? '[]');
-		return Array.isArray(parsed) ? parsed.filter((entry) => typeof entry === 'string') : [];
-	} catch {
-		return [];
-	}
+	planCounts: { subscription: number; recurringDonation: number };
 }
 
 export async function loadSettingsView(sql: Sql): Promise<SettingsView> {
@@ -118,15 +108,13 @@ export async function loadSettingsView(sql: Sql): Promise<SettingsView> {
 	const countOf = (kind: string) => plans.find((row) => row.kind === kind)?.plans ?? 0;
 	return {
 		values,
-		organizationKeywords: parseList(values.organization_keywords),
 		accounts,
 		classes,
 		paypalTypes: types.map((row) => ({ ...row, confirmed: row.confirmed === 1 })),
 		subscriptionLinks: links,
 		planCounts: {
 			subscription: countOf('subscription'),
-			recurringDonation: countOf('recurring_donation'),
-			oneTime: countOf('one_time')
+			recurringDonation: countOf('recurring_donation')
 		}
 	};
 }
@@ -146,26 +134,16 @@ export interface PriceRow {
 	contributionAccount: string | null;
 }
 
-export interface GroupRateRow {
-	tierMin: number;
-	tierMax: number | null;
-	printCents: number | null;
-	pdfCents: number | null;
-	bothCents: number | null;
-}
-
 export interface PriceList {
 	year: number;
 	prices: PriceRow[];
-	groupRates: GroupRateRow[];
 }
 
 /** The prices in use on December 31 of the year, which is the newest list of that year. */
 export async function loadPriceList(sql: Sql, year: number): Promise<PriceList> {
 	const day = `${year}-12-31`;
-	const [prices, rates] = await Promise.all([
-		sql.select<PriceRow>(
-			`SELECT plans.id AS planId, plans.name AS planName, plans.short_name AS shortName,
+	const prices = await sql.select<PriceRow>(
+		`SELECT plans.id AS planId, plans.name AS planName, plans.short_name AS shortName,
 			        plans.letter_description AS letterDescription,
 			        plans.kind, plan_prices.price_cents AS priceCents,
 			        plan_prices.value_cents AS valueCents, plan_prices.value_account AS valueAccount,
@@ -173,19 +151,9 @@ export async function loadPriceList(sql: Sql, year: number): Promise<PriceList> 
 			 FROM plans LEFT JOIN plan_prices ON plan_prices.plan_id = plans.id
 			   AND plan_prices.valid_from <= ? AND (plan_prices.valid_to IS NULL OR plan_prices.valid_to >= ?)
 			 WHERE plans.active = 1 ORDER BY plans.id`,
-			[day, day]
-		),
-		sql.select<GroupRateRow>(
-			`SELECT tier_min AS tierMin, tier_max AS tierMax,
-			        MAX(CASE WHEN format = 'print' THEN price_cents END) AS printCents,
-			        MAX(CASE WHEN format = 'pdf' THEN price_cents END) AS pdfCents,
-			        MAX(CASE WHEN format = 'both' THEN price_cents END) AS bothCents
-			 FROM group_rates WHERE valid_from <= ? AND (valid_to IS NULL OR valid_to >= ?)
-			 GROUP BY tier_min, tier_max ORDER BY tier_min`,
-			[day, day]
-		)
-	]);
-	return { year, prices, groupRates: rates };
+		[day, day]
+	);
+	return { year, prices };
 }
 
 /** Saves the name a plan has on screen. PayPal's name of the plan is never changed here. */
@@ -224,33 +192,6 @@ export async function saveTextSetting(sql: Sql, key: TextSetting, input: string)
 		throw new Refused('The EIN has two digits, a hyphen and seven digits, for example 12-3456789.');
 	}
 	await sql.transaction([setSetting(key, value)]);
-}
-
-/**
- * Saves the amount a donor's yearly contribution total must be more than to get a letter.
- * "0" means every donor with a contribution (docs/decisions.md, D54).
- */
-export async function saveLetterMinimum(sql: Sql, input: string): Promise<void> {
-	const cents = amountOf(input, 'The total');
-	await sql.transaction([setSetting('letter_min_contribution_cents', String(cents))]);
-}
-
-export async function saveLetterListPayments(sql: Sql, listed: boolean): Promise<void> {
-	await sql.transaction([setSetting('letter_list_payments', listed ? 'true' : 'false')]);
-}
-
-/**
- * Saves the words that make the app ask "Is this an organization?". Spaces around a word and
- * a word that is already in the list (capitals ignored) are dropped.
- */
-export async function saveOrganizationKeywords(sql: Sql, words: readonly string[]): Promise<void> {
-	const kept: string[] = [];
-	for (const word of words.map((entry) => entry.trim())) {
-		const known = kept.some((entry) => entry.toLowerCase() === word.toLowerCase());
-		if (word !== '' && !known) kept.push(word);
-	}
-	await sql.transaction([setSetting('organization_keywords', JSON.stringify(kept))]);
-	await suggestAgain(sql);
 }
 
 interface StoredPrice {

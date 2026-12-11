@@ -25,7 +25,7 @@ From top to bottom:
 
 A hint above the table: "The price is always the value plus the contribution. Name: write it so it fits in a sentence, for example: the ___ price."
 
-One table for all plans, so the columns line up. A heading row starts each group: "Subscriptions", "Monthly donations", "One-time products". The group only sorts the plans. It never changes what can be entered.
+One table for all plans, so the columns line up. A heading row starts each group: "Subscriptions" and "Monthly donations". The group only sorts the plans. It never changes what can be entered.
 
 | Column        | Shows                                                                                                                                                                           |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -111,5 +111,5 @@ After a change of a price, a value or a contribution, the app suggests again for
 Compared with the artboard `PriceList` on 3 December 2026: in step.
 
 - Not on the artboard: the loading state, and the message when the database cannot be read.
-- Artboard ahead: the card "Group rates", removed from the app (decision D72).
+- Artboard behind: it still has the card "Group rates", removed from the app (decision D72).
 - Not built, and not on the artboard: adding or removing a plan, dated prices.

@@ -26,8 +26,7 @@
 
 	const groups = [
 		{ kind: 'subscription', title: 'Subscriptions' },
-		{ kind: 'recurring_donation', title: 'Monthly donations' },
-		{ kind: 'one_time', title: 'One-time products' }
+		{ kind: 'recurring_donation', title: 'Monthly donations' }
 	];
 
 	const parts: { part: PricePart; label: string }[] = [
@@ -124,14 +123,6 @@
 	function badge(row: PriceRow): string {
 		if (row.priceCents === null) return 'No price yet';
 		return letterBadge({ priceCents: row.priceCents, valueCents: row.valueCents ?? 0 });
-	}
-
-	function money(cents: number | null): string {
-		return cents === null ? 'No rate' : formatCents(cents);
-	}
-
-	function tier(min: number, max: number | null): string {
-		return max === null ? `${min} or more subscribers` : `${min} to ${max} subscribers`;
 	}
 </script>
 
@@ -234,38 +225,6 @@
 		</table>
 		<!-- The message under the row, repeated here for a screen reader. -->
 		<div role="status" class="visually-hidden">{saved?.text ?? ''}</div>
-	</section>
-
-	<section class="card" aria-labelledby="group-heading">
-		<h2 id="group-heading">Group rates, for each subscriber</h2>
-		<p class="muted">
-			Paid by check. All of it goes to 400 · Subscriptions, and there is no letter. The app does not
-			suggest group orders: choose the account by hand.
-		</p>
-		{#if list.groupRates.length === 0}
-			<p>No group rates for {list.year} yet.</p>
-		{:else}
-			<table class="list">
-				<thead>
-					<tr>
-						<th scope="col">Group size</th>
-						<th scope="col" class="amount">Print</th>
-						<th scope="col" class="amount">PDF</th>
-						<th scope="col" class="amount">Both</th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each list.groupRates as rate (rate.tierMin)}
-						<tr>
-							<td>{tier(rate.tierMin, rate.tierMax)}</td>
-							<td class="amount">{money(rate.printCents)}</td>
-							<td class="amount">{money(rate.pdfCents)}</td>
-							<td class="amount">{money(rate.bothCents)}</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-		{/if}
 	</section>
 {:else}
 	<h1>Price list</h1>

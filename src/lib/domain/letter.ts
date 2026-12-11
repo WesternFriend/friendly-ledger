@@ -81,17 +81,14 @@ export function letterEffect(
 // Year-end letters (docs/screens/letters.md and letter-preview.md, examples E and F).
 
 /** The letter roles of the chart of accounts (`accounts.letter_role`). */
-export type LetterRole =
-	'contribution' | 'contribution_org' | 'contribution_matching_org' | 'value' | 'none';
+export type LetterRole = 'contribution' | 'contribution_org' | 'value' | 'none';
 
 /**
  * True when a line of this role adds to the contribution total of a letter: every contribution
  * role of the chart of accounts, for the donor who paid it (420, 420.2, 420.31, 420.32, 420.33).
  */
 export function countsOnLetter(role: string): boolean {
-	return (
-		role === 'contribution' || role === 'contribution_org' || role === 'contribution_matching_org'
-	);
+	return role === 'contribution' || role === 'contribution_org';
 }
 
 /**
@@ -159,11 +156,7 @@ function count(payment: YearPayment): CountedPayment {
 }
 
 /** The donor's letter for one tax year, from their confirmed payments of that year. */
-export function summarizeLetter(
-	payments: readonly YearPayment[],
-	/** The setting "Letters go to donors whose yearly contribution total is more than" (D54). */
-	minContributionCents: number
-): LetterSummary {
+export function summarizeLetter(payments: readonly YearPayment[]): LetterSummary {
 	const byId = new Map<number, CountedPayment>();
 	const refunds: YearPayment[] = [];
 	for (const payment of payments) {
@@ -191,7 +184,8 @@ export function summarizeLetter(
 	);
 	return {
 		totalCents,
-		getsLetter: totalCents > minContributionCents,
+		// Every donor with a contribution gets a letter. There is no setting for it (D54, D72).
+		getsLetter: totalCents > 0,
 		version: subscriptionPayments.length > 0 ? 2 : 1,
 		subscriptionPayments,
 		missingDescriptions: subscriptionPayments.filter(

@@ -424,7 +424,7 @@ The refund code that exists is tested and stays, but it is frozen: no further wo
 **Prototype for Monday, December 7** (steps 1 to 4, with fake data): the editor should be able to import a fake PayPal CSV, see suggestions, and code payments with splits. Packaging and signing can wait.
 
 1. Project setup: SvelteKit 3 static + Tauri 2, identifier fixed, SQLite with migration runner, backup-before-migration. (Backup-before-migration is postponed until after the prototype. It must be done before the editor's first install: see `docs/release.md`.)
-2. Settings and seed data: accounts, price list, group rates, organization.
+2. Settings and seed data: accounts, price list, organization.
 3. PayPal CSV import with parsing rules, duplicate skipping, import batches and undo. Unit tests with the sample row.
 4. Categorize screen: suggestions (5.1), split editor, subscription linking.
 5. Checks entry.
