@@ -247,7 +247,7 @@ export function saveBlocker(state: {
 	expected: string;
 	rows: readonly CheckRow[];
 }): string | null {
-	if (state.depositDate === '') return 'Enter the deposit date to save.';
+	if (parseCheckDate(state.depositDate) === null) return 'Enter the deposit date to save.';
 	if (state.expected.trim() !== '' && parseCheckAmount(state.expected) === null) {
 		return 'Enter the deposit on the bank statement as an amount, for example 1250.00, or leave it empty.';
 	}

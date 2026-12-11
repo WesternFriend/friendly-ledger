@@ -210,6 +210,10 @@ describe('saveBlocker: the line beside a disabled Save', () => {
 
 	it('names the first thing missing', () => {
 		expect(saveBlocker({ ...full, depositDate: '' })).toBe('Enter the deposit date to save.');
+		// A year before 2000, such as 26 read as 0026, is not a deposit date (as for a check date).
+		expect(saveBlocker({ ...full, depositDate: '0026-11-21' })).toBe(
+			'Enter the deposit date to save.'
+		);
 		expect(saveBlocker({ ...full, expected: '75,o0' })).toBe(
 			'Enter the deposit on the bank statement as an amount, for example 1250.00, or leave it empty.'
 		);

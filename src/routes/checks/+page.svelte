@@ -159,11 +159,13 @@
 	function startBatch() {
 		error = '';
 		saved = '';
+		halfTyped = {};
 		draft = { id: null, depositDate: '', expected: '', rows: [blankRow()] };
 		void tick().then(() => document.getElementById('deposit-date')?.focus());
 	}
 
 	async function openBatch(id: number) {
+		halfTyped = {};
 		error = '';
 		saved = '';
 		try {
@@ -337,7 +339,7 @@
 					>
 						<button
 							type="button"
-							aria-label="What is this field?"
+							aria-label="About Deposit on bank statement"
 							aria-describedby="expected-help"
 							onfocus={() => (tipHidden = false)}
 						>

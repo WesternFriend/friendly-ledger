@@ -28,7 +28,7 @@ The docs and the code call the group of checks a "deposit batch" (`glossary.md`)
 - Two fields at the top: "Deposit date" and "Deposit on bank statement (optional)".
 - "Deposit on bank statement" is optional (decision D63). With it, the app compares the checks with the bank statement. Without it, the deposit is saved and not compared. She can add the amount later by opening the deposit again.
 - The deposit date can be any date, also in an earlier month of the year. The checks of January to November 2026 are typed in this way, one deposit at a time, with each deposit's real date (decision D62). Only a closed month refuses a deposit.
-- Beside "Deposit on bank statement", a small "?" button. Pointing at it or moving to it with Tab shows: "Type the deposit total from the bank statement, if you have it. The app adds up the checks you enter and compares the two, so a missing check or a typing mistake shows before you save. Without it, the deposit is saved but not compared." (Added because the editor and the developer took the field for a total the app works out, at the check-in on 11 December 2026.)
+- Beside "Deposit on bank statement", a small "?" button. Pointing at it or moving to it with Tab shows: "Type the deposit total from the bank statement, if you have it. The app adds up the checks you enter and compares the two, so a missing check or a typing mistake shows before you save. Without it, the deposit is saved but not compared." Escape hides it. (Added because the editor and the developer took the field for a total the app works out, at the check-in on 11 December 2026.)
 
 ### The band
 

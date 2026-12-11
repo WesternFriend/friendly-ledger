@@ -289,10 +289,10 @@
 	function confirm(payment: PaymentView, lines: PaymentLine[], linkPlanId: number | null) {
 		const wasSuggested = payment.status === 'suggested';
 		const group = similarKey(payment);
-		// After a confirm the screen goes on to the next payment to do.
-		pinned = false;
 		void run(async () => {
 			const undo = await confirmPayments(appSql, [{ paymentId: payment.id, lines, linkPlanId }]);
+			// Saved: the screen goes on to the next payment to do. On a failure the payment stays.
+			pinned = false;
 			saved = { text: 'Saved.', undo };
 			// Offered only for an unchanged suggestion: the others get their own suggested lines.
 			const unchanged = wasSuggested && lines.every((line) => line.source !== 'user');
@@ -481,7 +481,7 @@
 					disabled={busy || !canGoBack(history)}
 					onclick={() => goHistory(-1)}
 				>
-					‹ Back
+					<span aria-hidden="true">‹</span> Back
 				</button>
 				<button
 					type="button"
@@ -489,7 +489,7 @@
 					disabled={busy || !canGoForward(history)}
 					onclick={() => goHistory(1)}
 				>
-					Forward ›
+					Forward <span aria-hidden="true">›</span>
 				</button>
 			</nav>
 		{/if}
