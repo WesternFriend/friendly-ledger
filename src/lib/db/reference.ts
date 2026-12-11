@@ -301,7 +301,7 @@ export interface PriceChange {
 /**
  * Changes one part of a plan's price in the price list of the year: the price, the value or
  * the contribution (docs/examples.md section I). The row in use on December 31 is changed in
- * place (docs/decisions.md, D49). A plan with no price that year gets its first one, from
+ * place (docs/decisions/D49.md). A plan with no price that year gets its first one, from
  * January 1. Returns the message for the editor, with the new value and contribution.
  */
 export async function savePlanPrice(
