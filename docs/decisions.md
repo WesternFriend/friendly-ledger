@@ -262,6 +262,7 @@ Status: Active.
 
 **D69. 2026-12-11. Every donor with a contribution gets a letter.**
 Organizations are included: Quaker meetings and matching organizations get a letter like anyone else. The app has no special handling for them. The editor decides whether to print or send each letter. Why: simplicity. Answers open question 5. Examples E16 and E17.
+Status: Active. Since D72 there is no matching-organization role: 420.33 counts as an ordinary contribution.
 
 **D61. 2026-12-11. The date on a check is a full date with a year, entered in a date field with a calendar. The app does not work out the year.**
 Why: at the check-in on 11 December the editor asked for a year on the check date and for a calendar. The date on the check sets the tax year (D41), so she should see the year she enters. The field is the same kind as "Deposit date". Replaces D42.
