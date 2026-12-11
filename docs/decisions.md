@@ -66,7 +66,7 @@ Status: Active, pending accountant review.
 **D14. 2026-12-02. Open source, on the Western Friend GitHub. No personal data in the repository.**
 The repository moves to the Western Friend GitHub organization before the first release. The EIN and the editor's name and title are public information and may stay in the docs and seed data.
 Why: transparency for the community, and other small organizations may use it. All organization-specific details live in configuration and seed data.
-Status: Active. License to be confirmed by Western Friend (Apache-2.0 suggested).
+Status: Active. The reason "other small organizations may use it" is replaced by D70: the app is for Western Friend only. License to be confirmed by Western Friend (Apache-2.0 suggested).
 
 **D15. 2026-12-02. macOS first, signed and notarized.**
 Why: the editor uses a Mac. Signing with an Apple Developer ID lets her install updates without security warnings. The developer holds the Apple Developer ID and signs and notarizes each release. D57 and D58 say which account signs and how.
@@ -127,7 +127,7 @@ Status: Active, earlier-year case open.
 
 **D29. 2026-12-02. A check's tax year comes from the date on the check, with an override.**
 Why: a contribution by check generally counts when it is mailed, so a check dated December 30 and deposited January 4 usually belongs to the earlier year. This is general information, not tax advice.
-Status: Default until confirmed with the editor and the accountant.
+Status: Default until confirmed with the editor and the accountant. The override is dropped by D70.
 
 **D30. 2026-12-02. The monthly export writes real date cells, shown as m/d/yyyy.**
 Why: the editor's workbook stores real Excel dates.
@@ -260,9 +260,19 @@ Status: Active.
 Why: at the check-in on 11 December the editor asked for a year on the check date and for a calendar. The date on the check sets the tax year (D41), so she should see the year she enters. The field is the same kind as "Deposit date". Replaces D42.
 Status: Active.
 
+**D71. 2026-12-11. No first-time setup import. The editor categorizes the earlier 2026 months in the app, one PayPal statement at a time.**
+Why: her coded sheets are typed by hand and their shape varies, so an importer would have to guess at many layouts. The suggestions and "Apply to similar" make each month quick, and it keeps the app small. Look at it again only if the catch-up turns out too slow. Replaces the first-time setup import in `SPEC.md` 5.4 and build step 7. Closes issue #22 as not planned. (Other unmerged branches use D61 to D70, so this number may change at merge.)
+Status: Active.
+
+**D70. 2026-12-11. The app is for Western Friend only, and features nobody asked for are not built.**
+The spec was checked against the 2 December and 11 December meetings. These were never asked for, so they are out of v1: correction letters for a letter already sent, a letter wording editor, a signature image, a list of payments under the letter total, a settings file export and import, a column mapping step on import, a tax-year override on checks, and group-rate matching. A file with a missing column is refused and the columns are named, as built.
+Why: in the 2 December meeting the app was described as "purpose fit", for Western Friend, not general purpose. Open source is for transparency, not reuse. Each extra feature is code a small team must keep working (see the simplicity rule in `AGENTS.md`).
+Status: Active.
+
 **D64. 2026-12-11. The app applies the migrations itself, after copying the database to `backups/`.**
 Why: D10 asks for a copy before every migration. `tauri-plugin-sql` 2.7 applies the migrations given to `add_migrations` inside its `load` command, the first `Database.load` from the web side (only databases listed under `preload` are migrated at plugin setup, and the app lists none). There is no step between opening the file and migrating it, so the copy could not be made in time. The plugin is no longer given the migrations. `Database.load` only opens the file, and the `migrate_database` command in `src-tauri/src/migrate.rs` then reads `_sqlx_migrations`. If a migration is pending and the database already has migrations applied, it copies the database to `backups/` next to the file, named with the local date and time and the old schema version (`friendly-ledger-2026-12-11-143005-schema-3.db`). Then it applies the migrations with the same sqlx migrator, so the table and the checksums of existing databases stay valid. If the copy fails, no migration runs, and the app shows a plain message in place of the screen (`docs/screens/database-problem.md`).
 The copy uses SQLite's `VACUUM INTO`, not a file copy, because the database runs in WAL mode: recent changes may still be in the `-wal` file, and `VACUUM INTO` writes one consistent file that includes them. A new database is not copied, as it holds nothing yet. An earlier copy is never overwritten. When `backups/` already holds a copy at the same schema version, no new copy is made: a failing migration stays pending, and a copy on every start would fill the disk. Restore (#21) must revisit this rule, because a restored database could reach an old schema version again with newer records. The rest of D10 (folders chosen in Settings, copies on an external drive and in iCloud Drive, copies after imports, restore) is issue #21.
+Status: Active.
 
 **D65. 2026-12-11. The monthly PayPal sheet has one row per split line of each confirmed PayPal payment. An account with no category text gets its code and name.**
 Why: this is the layout of the editor's own sheet (`SPEC.md` 4.2): the fee on the first line, ":: split ::" lines with fee 0, real date cells. The category text comes from the coded-sheet mapping, read from account to text. When two texts map to one account, the first in alphabetical order is used. Only four accounts have a text, so another account is written as "420.31 · Special Giving- Major Gifts", which the bookkeeper can read, and nothing is guessed. Payments marked as not income have no split lines and are left out, and the Close month screen says how many. A refund is written like a payment, with the donor's name and negative amounts. The rows are built in `src/lib/domain/coded-sheet.ts` from plain data, so the wider export in issue #15 can add rows of its own.
@@ -275,7 +285,4 @@ Status: Active.
 **D67. 2026-12-11. The app writes the .xlsx file's XML itself, packs it with fflate, and saves it through one Rust command that shows the save dialog.**
 Why: spreadsheet libraries take money as JavaScript numbers, which means dividing cents by 100 and getting floating-point values. Writing the sheet's XML lets the app turn integer cents into the cell's text ("-2.28") with string steps, and write dates as real date cells with an explicit `m/d/yyyy` format (D30), not Excel's format 14, which follows the Mac's region. The file has one sheet, so the XML is short (`src/lib/domain/xlsx.ts`). fflate (MIT, no dependencies, one maintainer since 2020) only packs the parts into a zip file. It works offline and in the app window. The larger libraries were rejected: exceljs pulls in packages with known security problems, and SheetJS is no longer published to npm. The test unzips the file and reads it back cell by cell. Once, by hand, openpyxl read the same file with the right dates and formats.
 Saving: the Rust command `save_export` shows the Mac's save dialog (`tauri-plugin-dialog`, used from Rust only) and writes the bytes where the editor chose. The web side never names a path and gets no file or dialog permission. The letters' PDFs can use the same command.
-
-**D71. 2026-12-11. No first-time setup import. The editor categorizes the earlier 2026 months in the app, one PayPal statement at a time.**
-Why: her coded sheets are typed by hand and their shape varies, so an importer would have to guess at many layouts. The suggestions and "Apply to similar" make each month quick, and it keeps the app small. Look at it again only if the catch-up turns out too slow. Replaces the first-time setup import in `SPEC.md` 5.4 and build step 7. Closes issue #22 as not planned. (Other unmerged branches use D61 to D70, so this number may change at merge.)
 Status: Active.

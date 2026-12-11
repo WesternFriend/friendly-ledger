@@ -1,6 +1,6 @@
 # Screen: Import PayPal payments
 
-Status: approved by the product owner on 2 December 2026, with the changes from the review folded in. Built for the prototype, except choosing columns by hand in step 2: a file with a missing column is stopped with the column names, and the mapping menus come later.
+Status: approved by the product owner on 2 December 2026, with the changes from the review folded in. Built. Choosing columns by hand in step 2 is not in v1 (decision D70).
 
 Sources: the design canvas (layout and flow), `SPEC.md` sections 4.1, 5.5 and 5.6, and `examples.md` section A. Where the canvas and the spec disagree, the spec wins. The differences are listed at the end.
 
@@ -29,7 +29,7 @@ The app compares the file's header with the PayPal statement header in `SPEC.md`
 
 - All required columns found: the step is ticked and skipped.
 - Fewer than half of the required columns are found (5 or fewer of the 11): the flow stops with "This file doesn't look like a PayPal statement." and "Choose a different file". The mapping is not shown (example A6a).
-- A required column is missing: the flow stops here. Nothing is saved. The screen lists each missing column with a menu of the file's own columns, so the editor can say which one holds it ("Which column has the Transaction ID?"). "Continue" stays disabled until every required column is mapped. The mapping is remembered as a setting and shown again when the header changes.
+- A required column is missing: the flow stops here. Nothing is saved. The screen names each missing column. There is no column mapping (decision D70).
 - Required columns: Date, Time, Time Zone, Description, Currency, Gross, Fee, Transaction ID, From Email Address, Name, Reference Txn ID.
 - Optional column, used when present: Invoice ID.
 - Never saved: Balance, Bank Name, Bank Account. Bank Name is only checked for being filled in, which marks a transfer to the bank. Not used: Net, Shipping and Handling Amount, Sales Tax.
@@ -105,6 +105,6 @@ Not on the artboard: choosing columns by hand, the file that is not a PayPal sta
 ## Decided in the review
 
 1. "Possible match" donors are decided later, on the Categorize screen.
-2. The mapping from step 2 is remembered as a setting, for the next import.
+2. ~~The mapping from step 2 is remembered as a setting, for the next import.~~ Dropped: no column mapping in v1 (decision D70).
 3. One file per import. A custom statement that covers several months is still one file.
 4. When backups are added, the line "A backup is made before every import." comes back (`release.md`).
