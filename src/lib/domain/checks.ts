@@ -245,7 +245,7 @@ export function saveBlocker(state: {
 	expectedCents: number | null;
 	rows: readonly CheckRow[];
 }): string | null {
-	if (state.depositDate === '') return 'Enter the deposit date to save.';
+	if (parseCheckDate(state.depositDate) === null) return 'Enter the deposit date to save.';
 	if (state.expectedCents === null) return 'Enter the deposit on the bank statement to save.';
 	const who = state.rows.find((row) => row.kind === 'error' && row.who !== undefined);
 	if (who?.kind === 'error' && who.who !== undefined) return whoFirst(who.who);
