@@ -157,16 +157,16 @@ Radio cards under the reason, one below the other. One can be chosen at a time. 
 
 The cards replace the quick-choice buttons and the separate "Effect on the letter" panel.
 
-| Card                                            | Shown when                                                                                  | On the letter                                    | Accounts                            |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------ | ----------------------------------- |
-| "Patron print subscription"                     | The amount equals a plan price. One card for each split, under the plan's short name.       | "$45.00 on Casey's letter"                       | 400 $45.00 · 420 $45.00             |
-| "A recurring contribution"                      | A recurring payment that matches no plan price. Listed first, in place of "A contribution". | "$50.00 on Casey's letter"                       | 420 $50.00                          |
-| "A contribution"                                | Unless one of the two cards that replace it is shown                                        | "$90.00 on Casey's letter"                       | 420 $90.00                          |
-| "A contribution from a meeting or organization" | The donor is, or looks like, an organization. Listed first, in place of "A contribution".   | "Letters for organizations are not decided yet." | 420.2 $90.00                        |
-| "A subscription only"                           | Always                                                                                      | "Not on a letter"                                | 400 $90.00                          |
-| "A book purchase"                               | Always                                                                                      | "Not on a letter"                                | 465 $90.00                          |
-| "The same accounts, taken back"                 | A refund whose payment is in the app. Listed first.                                         | "-$100.00 on Casey's letter"                     | The payment's lines, negative       |
-| "Something else…"                               | Always, last                                                                                | Empty until she enters lines                     | "Split it across accounts yourself" |
+| Card                                            | Shown when                                                                                  | On the letter                | Accounts                            |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------- | ----------------------------------- |
+| "Patron print subscription"                     | The amount equals a plan price. One card for each split, under the plan's short name.       | "$45.00 on Casey's letter"   | 400 $45.00 · 420 $45.00             |
+| "A recurring contribution"                      | A recurring payment that matches no plan price. Listed first, in place of "A contribution". | "$50.00 on Casey's letter"   | 420 $50.00                          |
+| "A contribution"                                | Unless one of the two cards that replace it is shown                                        | "$90.00 on Casey's letter"   | 420 $90.00                          |
+| "A contribution from a meeting or organization" | The donor is, or looks like, an organization. Listed first, in place of "A contribution".   | "$90.00 on the letter"       | 420.2 $90.00                        |
+| "A subscription only"                           | Always                                                                                      | "Not on a letter"            | 400 $90.00                          |
+| "A book purchase"                               | Always                                                                                      | "Not on a letter"            | 465 $90.00                          |
+| "The same accounts, taken back"                 | A refund whose payment is in the app. Listed first.                                         | "-$100.00 on Casey's letter" | The payment's lines, negative       |
+| "Something else…"                               | Always, last                                                                                | Empty until she enters lines | "Split it across accounts yourself" |
 
 Rules:
 

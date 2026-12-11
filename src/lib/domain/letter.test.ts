@@ -98,7 +98,7 @@ describe('letterEffect', () => {
 		expect(effect.needsSubscriptionSentence).toBe(false);
 	});
 
-	it('leaves out lines that are not on a personal letter', () => {
+	it('counts an organization line like any contribution, and leaves out other lines', () => {
 		const effect = letterEffect(
 			[
 				{ letterRole: 'contribution_org', amountCents: 5000 },
@@ -106,8 +106,8 @@ describe('letterEffect', () => {
 			],
 			0
 		);
-		expect(effect.contributionCents).toBe(0);
-		expect(effect.newTotalCents).toBe(0);
+		expect(effect.contributionCents).toBe(5000);
+		expect(effect.newTotalCents).toBe(5000);
 	});
 });
 

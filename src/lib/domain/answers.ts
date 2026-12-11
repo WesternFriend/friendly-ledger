@@ -172,9 +172,6 @@ export function letterText(
 		letterRole: accounts.find((account) => account.code === line.accountCode)?.letterRole ?? 'none',
 		amountCents: line.amountCents
 	}));
-	if (roles.some((line) => line.letterRole.startsWith('contribution_'))) {
-		return 'Letters for organizations are not decided yet.';
-	}
 	const { contributionCents } = letterEffect(roles, 0);
 	if (contributionCents === 0) return 'Not on a letter';
 	const letter = donorFirstName === '' ? 'the letter' : `${donorFirstName}'s letter`;

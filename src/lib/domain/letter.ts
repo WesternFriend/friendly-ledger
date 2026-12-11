@@ -66,7 +66,7 @@ export function letterEffect(
 	let contributionCents = 0;
 	let valueCents = 0;
 	for (const line of lines) {
-		if (line.letterRole === 'contribution') contributionCents += line.amountCents;
+		if (countsOnLetter(line.letterRole)) contributionCents += line.amountCents;
 		if (line.letterRole === 'value') valueCents += line.amountCents;
 	}
 	return {
