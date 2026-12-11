@@ -1,12 +1,7 @@
 // Closing and reopening a month, and what the Close month screen reads
 // (docs/screens/close-month.md, decisions D27, D65 and D66).
 
-import {
-	closeReasons,
-	depositsOff,
-	type DepositOff,
-	type SavedDeposit
-} from '#lib/domain/close-month.ts';
+import { closeReasons } from '#lib/domain/close-month.ts';
 import {
 	categoryNamer,
 	sheetRows,
@@ -79,25 +74,14 @@ async function loadCounts(sql: Sql, year: number, month: number): Promise<Counts
 	return row ?? { closed: 0, payments: 0, toCategorize: 0, notIncome: 0 };
 }
 
-interface Deposits {
-	count: number;
-	off: DepositOff[];
-}
-
-async function loadDeposits(sql: Sql, year: number, month: number): Promise<Deposits> {
-	const rows = await sql.select<SavedDeposit>(
-		`SELECT deposit_date AS depositDate, expected_total_cents AS expectedCents,
-		        (SELECT COALESCE(SUM(gross_cents), 0) FROM payments
-		         WHERE check_batch_id = check_batches.id) AS checksCents
-		 FROM check_batches
-		 WHERE status = 'saved' AND substr(deposit_date, 1, 7) = ?
-		 ORDER BY deposit_date, id`,
+/** How many deposits are saved with a deposit date in the month. */
+async function countDeposits(sql: Sql, year: number, month: number): Promise<number> {
+	const [row] = await sql.select<{ count: number }>(
+		`SELECT COUNT(*) AS count FROM check_batches
+		 WHERE status = 'saved' AND substr(deposit_date, 1, 7) = ?`,
 		[monthKey(year, month)]
 	);
-	return {
-		count: rows.length,
-		off: depositsOff(rows)
-	};
+	return row?.count ?? 0;
 }
 
 async function loadSheetPayments(sql: Sql, year: number, month: number): Promise<SheetPayment[]> {
@@ -168,7 +152,7 @@ async function loadNamer(sql: Sql): Promise<{
 export async function loadClose(sql: Sql, year: number, month: number): Promise<CloseView> {
 	const [counts, deposits, payments, namer] = await Promise.all([
 		loadCounts(sql, year, month),
-		loadDeposits(sql, year, month),
+		countDeposits(sql, year, month),
 		loadSheetPayments(sql, year, month),
 		loadNamer(sql)
 	]);
@@ -186,13 +170,12 @@ export async function loadClose(sql: Sql, year: number, month: number): Promise<
 			: closeReasons({
 					label,
 					payments: counts.payments,
-					toCategorize: counts.toCategorize,
-					depositsOff: deposits.off
+					toCategorize: counts.toCategorize
 				}),
 		payments: counts.payments,
 		toCategorize: counts.toCategorize,
 		notIncome: counts.notIncome,
-		deposits: deposits.count,
+		deposits,
 		rows,
 		totals: sheetTotals(rows),
 		accountNames: namer.accountNames

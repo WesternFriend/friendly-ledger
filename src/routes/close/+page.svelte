@@ -69,19 +69,16 @@
 		if (view.toCategorize > 0) {
 			return 'Categorize these payments first. Then you can export the sheet and close.';
 		}
-		if (view.reasons.length > 0) {
-			return 'All payments are categorized. Fix the deposit below before closing the month.';
-		}
 		return 'All payments are categorized. Export the PayPal sheet, then close the month.';
 	});
 
-	/** Each reason with the screen that fixes it. The payments to do come first. */
+	/** The reason with the screen that fixes it. */
 	const reasons = $derived(
-		(view?.reasons ?? []).map((text, index) =>
-			index === 0 && (view?.toCategorize ?? 0) > 0
-				? { text, href: resolve('/categorize'), link: 'Categorize payments' }
-				: { text, href: resolve('/checks'), link: 'Open checks' }
-		)
+		(view?.reasons ?? []).map((text) => ({
+			text,
+			href: resolve('/categorize'),
+			link: 'Categorize payments'
+		}))
 	);
 
 	const canExport = $derived(view !== null && view.toCategorize === 0 && view.rows.length > 0);

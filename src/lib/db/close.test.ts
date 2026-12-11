@@ -1,5 +1,5 @@
 // Runs closing, reopening and the Close month screen's data against a real SQLite database
-// (docs/screens/close-month.md, examples G1 to G8).
+// (docs/screens/close-month.md, examples G1 to G7).
 
 import { beforeEach, describe, expect, it } from 'vitest';
 import { previewRow } from '#lib/domain/coded-sheet.ts';
@@ -104,11 +104,10 @@ function november(): void {
 }
 
 /** A saved deposit of Nov 21 with one $100.00 check. */
-function deposit(expectedCents: number): number {
+function deposit(): number {
 	sql.run(
 		`INSERT INTO check_batches (id, deposit_date, expected_total_cents, status)
-		 VALUES (1, '2026-11-21', ?, 'saved')`,
-		[expectedCents]
+		 VALUES (1, '2026-11-21', 10000, 'saved')`
 	);
 	payment({
 		name: 'Pat Example',
@@ -128,7 +127,7 @@ function status(): string | undefined {
 describe('loadClose', () => {
 	it('G1, G2, G4: shows the sheet rows of the confirmed PayPal payments, in date order', async () => {
 		november();
-		deposit(10_000);
+		deposit();
 		const view = await loadClose(sql, 2026, 11);
 		expect(view.rows.map((row) => previewRow(row))).toEqual([
 			['11/2/2026', 'Ash Example', '465 - books, back list', 'books', '21.00', '-0.91'],
@@ -166,7 +165,7 @@ describe('loadClose', () => {
 		expect(view.rows).toHaveLength(4);
 	});
 
-	it('G8: a month with no payments cannot be closed', async () => {
+	it('G7: a month with no payments cannot be closed', async () => {
 		expect((await loadClose(sql, 2026, 10)).reasons).toEqual(['October 2026 has no payments yet.']);
 		expect((await loadClose(sql, 2026, 11)).reasons).toEqual([
 			'November 2026 has no payments yet.'
@@ -175,7 +174,7 @@ describe('loadClose', () => {
 });
 
 describe('closeMonth', () => {
-	it('G8: closes a categorized month, and reopenMonth opens it again', async () => {
+	it('G7: closes a categorized month, and reopenMonth opens it again', async () => {
 		november();
 		await closeMonth(sql, 2026, 11);
 		expect(status()).toBe('closed');
@@ -190,9 +189,9 @@ describe('closeMonth', () => {
 		]);
 	});
 
-	it('G8: a closed month refuses changes to its payments and deposits until reopened', async () => {
+	it('G7: a closed month refuses changes to its payments and deposits until reopened', async () => {
 		november();
-		const batch = deposit(10_000);
+		const batch = deposit();
 		await closeMonth(sql, 2026, 11);
 		await expect(markNotIncome(sql, 2)).rejects.toThrow(
 			'This month is closed. Reopen it to change a payment.'
@@ -212,15 +211,6 @@ describe('closeMonth', () => {
 		await expect(refused).rejects.toBeInstanceOf(MonthNotReady);
 		await expect(refused).rejects.toMatchObject({
 			reasons: ['1 payment still needs to be categorized.']
-		});
-		expect(status()).toBe('open');
-	});
-
-	it('G7: refuses a month with a deposit that does not match the bank statement', async () => {
-		november();
-		deposit(15_000);
-		await expect(closeMonth(sql, 2026, 11)).rejects.toMatchObject({
-			reasons: ['The deposit of Nov 21, 2026 is $50.00 short of the bank statement.']
 		});
 		expect(status()).toBe('open');
 	});

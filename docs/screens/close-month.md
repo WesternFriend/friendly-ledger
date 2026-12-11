@@ -32,13 +32,9 @@ From top to bottom:
 | -------------------- | --------------------------------------------------------------------------------- | ------------ | --------------------- |
 | Open, ready          | "All payments are categorized. Export the PayPal sheet, then close the month."    | On           | "Close November", on  |
 | Open, payments to do | "Categorize these payments first. Then you can export the sheet and close."       | Off          | "Close November", off |
-| Open, deposit is off | "All payments are categorized. Fix the deposit below before closing the month."   | On           | "Close November", off |
 | Closed               | "This month is closed and sent to the bookkeeper. Reopen it to change a payment." | On           | "Reopen November", on |
 
-When "Close November" is off, the reasons are listed under the title, one line each, with a link:
-
-- "12 payments still need to be categorized." Link: "Categorize payments" (`/categorize`). The count includes checks marked "Split…".
-- "The deposit of Nov 21, 2026 is $50.00 short of the bank statement." Or "… is $50.00 more than the bank statement." Link: "Open checks" (`/checks`). One line for each deposit with a deposit date in the month whose checks do not add up to the bank statement amount (decision D66). A deposit with no bank statement amount is not compared, so it does not block closing.
+When "Close November" is off, the reason is shown under the title, with a link: "12 payments still need to be categorized." Link: "Categorize payments" (`/categorize`). The count includes checks marked "Split…". This is the only thing that blocks closing (decision D66): deposits are not compared.
 
 When the month holds no saved deposit, an information line, which does not block closing: "No deposits are recorded for November. If checks came in, record them before closing." Link: "Record checks".
 
@@ -118,4 +114,4 @@ Compared with the artboard `CloseMonth` on 11 December 2026.
 - The artboard's closed message says "You can reopen it from Home". Reopen is on this screen and on Home, so the message leaves that out.
 - The artboard names the accounts in short ("420 · Individuals"). The screen uses the names from Settings.
 - The artboard shows the fee total as a positive `$162.41`. The screen shows it negative, as PayPal and the sheet do.
-- Built, not on the artboard: the states with payments to do and a deposit that is off, the reasons and their links, the line about deposits, the messages after export, close and reopen, and the line about payments marked as not income.
+- Built, not on the artboard: the state with payments to do and its reason and link, the line about deposits, the messages after export, close and reopen, and the line about payments marked as not income.
