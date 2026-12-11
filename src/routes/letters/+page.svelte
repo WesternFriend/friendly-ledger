@@ -309,6 +309,15 @@
 		margin-top: 16px;
 	}
 
+	/* A wide table scrolls inside its card, not the whole page. */
+	.columns > * {
+		min-width: 0;
+	}
+
+	.letters {
+		overflow-x: auto;
+	}
+
 	@media (width < 900px) {
 		.columns {
 			grid-template-columns: 1fr;
