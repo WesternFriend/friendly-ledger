@@ -256,14 +256,6 @@ Status: Active.
 Why: on 10 December, GitHub's macOS runners could not be found for over 15 minutes, again and again, so the release workflow could not build the first test release. The editor needs a build to test. `scripts/release-local.sh` builds a pushed release tag in a clean worktree, runs every check, signs with the certificate in the developer's keychain, notarizes, checks the result, and uploads the `.dmg` and its SHA-256 checksum to a draft release. A local build has no build provenance from GitHub, so the checksum stands in for it. The developer runs the script; an agent never does, because it uses the certificate and the notarization key. The release workflow stays, but runs only when started by hand. This pauses D58. Go back to D58 when the macOS runners are reliable again: start the workflow by hand for a test tag, and if it works, let tags start it again.
 Status: Active.
 
-**D68. 2026-12-11. On a letter, a refund counts in the tax year of the payment it takes back.**
-Why: D28 says a refund reduces the original payment's contribution, and C4 sends a refund of a year whose letter was sent to "Needs your decision", so a refund in January of a December payment changes the December year's letter while it is not sent. The "effect on the letter" on the Categorize screen still counts a refund in its own year. The two differ only for such a January refund. A refund of a payment that has both a value and a contribution is taken off that payment before the version is chosen (E15). Example E13.
-Status: Active.
-
-**D69. 2026-12-11. Every donor with a contribution gets a letter.**
-Organizations are included: Quaker meetings and matching organizations get a letter like anyone else. The app has no special handling for them. The editor decides whether to print or send each letter. Why: simplicity. Answers open question 5. Examples E16 and E17.
-Status: Active. Since D72 there is no matching-organization role: 420.33 counts as an ordinary contribution.
-
 **D61. 2026-12-11. The date on a check is a full date with a year, entered in a date field with a calendar. The app does not work out the year.**
 Why: at the check-in on 11 December the editor asked for a year on the check date and for a calendar. The date on the check sets the tax year (D41), so she should see the year she enters. The field is the same kind as "Deposit date". Replaces D42.
 Status: Active.
@@ -275,6 +267,14 @@ Status: Active.
 **D63. 2026-12-11. "Deposit on bank statement" is optional. A deposit can be saved with no bank statement amount, and is then not compared.**
 Why: at the check-in on 11 December the editor and the developer did not see that the field was required. For the January to November catch-up (D62) she often will not have the statement at hand. The deposit itself stays, because its date sets the month (D41). When she types the amount, the app compares it with the checks as before. A deposit with no amount is never counted as "does not match" on Home. This changes the answer to open question 21. Note: another branch (`claude/backup-before-migrations-9bb4a3`) also uses D61, so the numbers from D61 on may be renumbered when the branches are merged.
 Status: Active.
+
+**D68. 2026-12-11. On a letter, a refund counts in the tax year of the payment it takes back.**
+Why: D28 says a refund reduces the original payment's contribution, and C4 sends a refund of a year whose letter was sent to "Needs your decision", so a refund in January of a December payment changes the December year's letter while it is not sent. The "effect on the letter" on the Categorize screen still counts a refund in its own year. The two differ only for such a January refund. A refund of a payment that has both a value and a contribution is taken off that payment before the version is chosen (E15). Example E13.
+Status: Active.
+
+**D69. 2026-12-11. Every donor with a contribution gets a letter.**
+Organizations are included: Quaker meetings and matching organizations get a letter like anyone else. The app has no special handling for them. The editor decides whether to print or send each letter. Why: simplicity. Answers open question 5. Examples E16 and E17.
+Status: Active. Since D72 there is no matching-organization role: 420.33 counts as an ordinary contribution.
 
 **D71. 2026-12-11. No first-time setup import. The editor categorizes the earlier 2026 months in the app, one PayPal statement at a time.**
 Why: her coded sheets are typed by hand and their shape varies, so an importer would have to guess at many layouts. The suggestions and "Apply to similar" make each month quick, and it keeps the app small. Look at it again only if the catch-up turns out too slow. Replaces the first-time setup import in `SPEC.md` 5.4 and build step 7. Closes issue #22 as not planned. (Other unmerged branches use D61 to D70, so this number may change at merge.)
