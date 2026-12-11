@@ -426,7 +426,7 @@ describe('buildLetter: letter text (section F)', () => {
 describe('fillTemplate', () => {
 	it('keeps a placeholder it does not know', () => {
 		expect(
-			paragraphText(fillTemplate('{year} {year}', { year: { text: '2026', filled: true } }))
-		).toBe('2026 {year}');
+			paragraphText(fillTemplate('{year} {signer}', { year: { text: '2026', filled: true } }))
+		).toBe('2026 {signer}');
 	});
 });
