@@ -9,7 +9,7 @@ import process from 'node:process';
 
 const IDENTIFIER = 'org.westernfriend.friendlyledger';
 // The folder that holds package.json and src-tauri, with the same character rule as lib.rs.
-const folderName = path.basename(process.cwd()).replaceAll(/[^\w-]/g, '-');
+const folderName = path.basename(process.cwd()).replaceAll(/[^\w-]/gu, '-');
 const FILE_NAME = `friendly-ledger-dev-${folderName}.db`;
 
 if (process.platform !== 'darwin') {
