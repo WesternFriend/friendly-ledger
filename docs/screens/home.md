@@ -8,7 +8,7 @@ Route: `/`. Sidebar label: "Home".
 
 Design: artboard `Main` ("Home: month chips, current month, exceptions (dark)"). Compared on 3 December 2026: in step.
 
-Where it stands: Built. Artboard behind: "close and export", "Reopen", "Last backup" and "Backups need a look" (D74).
+Where it stands: Built. Artboard behind: "close and export", "Reopen", "Last backup" and "Backups need a look" (D74), and that its "Open Settings" opens Settings at Backups.
 
 ## Purpose
 

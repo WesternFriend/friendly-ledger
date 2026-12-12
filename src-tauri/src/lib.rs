@@ -353,12 +353,17 @@ pub fn run() {
             #[cfg(debug_assertions)]
             {
                 use tauri::Manager;
-                let port = _app
-                    .config()
-                    .build
-                    .dev_url
-                    .as_ref()
-                    .and_then(|url| url.port());
+                // Only `tauri dev` loads the window from the dev server. A debug app bundle
+                // (`tauri build --debug`) serves its own files, so it has no port to show.
+                let port = if tauri::is_dev() {
+                    _app.config()
+                        .build
+                        .dev_url
+                        .as_ref()
+                        .and_then(|url| url.port())
+                } else {
+                    None
+                };
                 for window in _app.webview_windows().values() {
                     let title =
                         dev_window_title(&window.title()?, env!("CARGO_MANIFEST_DIR"), port);
