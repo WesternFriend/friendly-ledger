@@ -380,11 +380,7 @@ export async function loadLetter(
 	]);
 	const donor = donors.get(donorId) ?? (await loadDonors(sql, [donorId])).get(donorId);
 	if (donor === undefined) return null;
-	const index = letters.findIndex((letter) => letter.donorId === donorId);
-	const around = {
-		previousDonorId: index > 0 ? (letters[index - 1]?.donorId ?? null) : null,
-		nextDonorId: index === -1 ? null : (letters[index + 1]?.donorId ?? null)
-	};
+	const around = neighbours(letters, donorId);
 	const stored = sent.get(donorId);
 	if (stored !== undefined) {
 		const { snapshot } = stored;
@@ -400,7 +396,9 @@ export async function loadLetter(
 		};
 	}
 	const summary = summaries.get(donorId) ?? summarizeLetter([]);
-	const letter = summary.getsLetter ? draftLetter(templates, donor, year, today, summary) : null;
+	const letter = summary.getsLetter
+		? buildLetter({ templates, donor: letterDonor(donor), year, today, summary })
+		: null;
 	return {
 		year,
 		donorId,
@@ -410,6 +408,18 @@ export async function loadLetter(
 		sentAt: null,
 		blocked: printingBlocked(checklist) || (letter?.incomplete ?? false),
 		...around
+	};
+}
+
+/** The donors before and after this one in the letter list. */
+function neighbours(
+	letters: readonly LetterRow[],
+	donorId: number
+): { previousDonorId: number | null; nextDonorId: number | null } {
+	const index = letters.findIndex((letter) => letter.donorId === donorId);
+	return {
+		previousDonorId: index > 0 ? (letters[index - 1]?.donorId ?? null) : null,
+		nextDonorId: index === -1 ? null : (letters[index + 1]?.donorId ?? null)
 	};
 }
 
@@ -428,16 +438,6 @@ function letterDonor(donor: DonorRow): LetterDonor {
 				}
 			: null
 	};
-}
-
-function draftLetter(
-	templates: LetterTemplates,
-	donor: DonorRow,
-	year: number,
-	today: string,
-	summary: LetterSummary
-): LetterDocument {
-	return buildLetter({ templates, donor: letterDonor(donor), year, today, summary });
 }
 
 /** A letter not sent yet, with what its stored copy would hold. */
@@ -468,7 +468,7 @@ async function draftLetters(sql: Sql, year: number, today: string): Promise<Draf
 			snapshot: {
 				name: donor.display_name,
 				summary,
-				letter: draftLetter(templates, donor, year, today, summary),
+				letter: buildLetter({ templates, donor: letterDonor(donor), year, today, summary }),
 				paymentIds: (payments.get(row.donorId) ?? []).map((payment) => payment.id)
 			}
 		});
