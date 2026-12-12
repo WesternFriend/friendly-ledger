@@ -340,7 +340,7 @@ The schema is in `src-tauri/migrations/0002_schema.sql`, and the seed data (sect
 See the design canvas for layouts. Each screen below exists there.
 
 1. **Home:** months of the tax year (closed / in progress / not started), the current month's checklist (import, checks, categorize, close and export), "Needs your attention" list, totals by account, backup status.
-2. **Import PayPal:** choose file, header check, preview (new, duplicates skipped, not money in, suggestions by type, new subscriptions), confirm. Import history with undo.
+2. **Import PayPal:** choose file, header check, preview (new, duplicates skipped, not money in, suggestions by type, new subscriptions), confirm. Earlier imports with undo.
 3. **Categorize payments:** one at a time (default) and table view. Payment details with Open in PayPal links, donor match, suggestion with reason, split editor with account + class + amount + letter role, quick choices, live "effect on the letter" preview, blocking error when lines do not add up. Offer to apply the same split to similar payments.
 4. **Record checks:** deposit batch, fast keyboard entry, running total vs bank statement.
 5. **Close month and export:** totals by account, export preview in the coded-sheet format, export .xlsx, close/reopen month.
