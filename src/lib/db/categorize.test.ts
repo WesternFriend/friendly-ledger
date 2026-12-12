@@ -105,7 +105,9 @@ describe('reading', () => {
 	it('loads the accounts, classes and plans the editor can choose', async () => {
 		const choices = await loadChoices(sql);
 		expect(choices.accounts.map((account) => account.code)).toContain('420.2');
-		expect(choices.accounts.map((account) => account.code)).not.toContain('620.9');
+		// Expense accounts are there for payments out, marked as such (D78).
+		expect(choices.accounts.find((account) => account.code === '630.41')?.kind).toBe('expense');
+		expect(choices.accounts.find((account) => account.code === '420')?.kind).toBe('income');
 		expect(choices.classes.map((entry) => entry.code)).toEqual(['magazine', 'web', 'books']);
 		expect(choices.plans).toHaveLength(13);
 		expect(choices.contributionAccount).toBe('420');
@@ -330,6 +332,38 @@ describe('a payment in another currency (SPEC 4.1)', () => {
 			status: 'needs_decision',
 			suggestionCode: 'refund_other_currency',
 			lines: []
+		});
+	});
+});
+
+describe('A14: a payment out (D78)', () => {
+	async function paymentOut(): Promise<PaymentView> {
+		return find(await listPayments(sql, 2026, 12), 'FAKE0000000000042');
+	}
+
+	it('needs a decision, has no donor and gives the reason', async () => {
+		expect(await paymentOut()).toMatchObject({
+			paymentOut: true,
+			donor: null,
+			grossCents: -4900,
+			status: 'needs_decision',
+			suggestionReason: 'Payment out of the PayPal balance. Choose the expense account.',
+			lines: []
+		});
+	});
+
+	it('refuses an income account, and confirms an expense account', async () => {
+		const payment = await paymentOut();
+		const line = (accountCode: string) => ({
+			paymentId: payment.id,
+			lines: [{ accountCode, classCode: null, amountCents: -4900, source: 'user' as const }],
+			linkPlanId: null
+		});
+		await expect(confirmPayments(sql, [line('420')])).rejects.toThrow('expense account');
+		await confirmPayments(sql, [line('630.41')]);
+		expect(await paymentOut()).toMatchObject({
+			status: 'confirmed',
+			lines: [{ accountCode: '630.41', amountCents: -4900 }]
 		});
 	});
 });

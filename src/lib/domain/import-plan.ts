@@ -83,6 +83,8 @@ export interface PlannedPayment {
 	donorRef: number | null;
 	/** The payment a refund takes back: stored already, or another row of this file. */
 	refundOf: { stored: number } | { rowNumber: number } | null;
+	/** Money that left the PayPal balance (D78). It has no donor and never counts on a letter. */
+	paymentOut: boolean;
 	suggestion: PlannedSuggestion;
 }
 
@@ -110,6 +112,7 @@ const DECISION_LABELS: Record<string, string> = {
 	no_transaction_id: 'No PayPal transaction ID',
 	other_currency: 'Not in US dollars',
 	not_money_in: 'Not money in',
+	payment_out: 'Payment out',
 	refund_original_missing: 'Refund of a payment that is not in the app',
 	refund_original_not_confirmed: 'Refund of a payment that is not categorized yet',
 	refund_partial_split: 'Partial refund of a split payment',
@@ -171,7 +174,6 @@ export interface ImportPlan {
 	}[];
 	/** Description values not in the list, with a positive amount. Stored as needs decision. */
 	unknownTypes: { description: string; count: number }[];
-	unknownNegative: { rowNumber: number; description: string; grossCents: number }[];
 	unreadable: { rowNumber: number; reason: string }[];
 	/** What the app suggests for the new payments, in the groups the preview shows. */
 	summary: PlanSummary;
@@ -405,7 +407,9 @@ export function planImport(rows: readonly RowOutcome[], context: ImportContext):
 	// back, whatever email it names and wherever its row is in the file.
 	const donorByRow = new Map<number, number | null>();
 	for (const { role, payment } of fresh) {
-		if (role !== 'refund') donorByRow.set(payment.rowNumber, donors.find(payment));
+		// A payment out goes to a vendor, never to a donor (D78).
+		if (role === 'refund' || role === 'payment_out') continue;
+		donorByRow.set(payment.rowNumber, donors.find(payment));
 	}
 	const refundDonor = (payment: PayPalPayment): number | null => {
 		const parent = payment.parentTransactionId ?? '';
@@ -421,11 +425,12 @@ export function planImport(rows: readonly RowOutcome[], context: ImportContext):
 			return {
 				payment,
 				donorRef: refundDonor(payment),
+				paymentOut: false,
 				...planRefund(payment, context, rowsById)
 			};
 		}
 		const donorRef = donorByRow.get(payment.rowNumber) ?? null;
-		const base = { payment, donorRef };
+		const base = { payment, donorRef, paymentOut: role === 'payment_out' };
 		const suggestion = suggestSplit(
 			{
 				dateLocal: payment.dateLocal,
@@ -470,11 +475,6 @@ export function planImport(rows: readonly RowOutcome[], context: ImportContext):
 		),
 		unknownTypes: countBy(
 			fresh.flatMap((row) => (row.role === 'unknown' ? [row.payment.description] : []))
-		),
-		unknownNegative: rows.flatMap((row) =>
-			row.kind === 'unknown_negative'
-				? [{ rowNumber: row.rowNumber, description: row.description, grossCents: row.grossCents }]
-				: []
 		),
 		unreadable: rows.flatMap((row) =>
 			row.kind === 'unreadable' ? [{ rowNumber: row.rowNumber, reason: row.reason }] : []

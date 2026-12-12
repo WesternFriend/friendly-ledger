@@ -1,6 +1,7 @@
 import { defineConfig } from 'vitest/config';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
+import { devPort } from './scripts/dev-port.js';
 
 export default defineConfig({
 	plugins: [
@@ -17,10 +18,11 @@ export default defineConfig({
 		})
 	],
 	// Settings Tauri recommends: keep Tauri's own messages visible and the dev port fixed.
-	// 1420 is Tauri's usual dev port. With strictPort the app can never load another project's server.
+	// Each checkout has its own port (scripts/dev-port.js), the one `npm run tauri dev` gives Tauri,
+	// so worktrees can run side by side. With strictPort the app can never load another server.
 	clearScreen: false,
 	server: {
-		port: 1420,
+		port: devPort(import.meta.dirname),
 		strictPort: true,
 		watch: { ignored: ['**/src-tauri/**'] }
 	},
