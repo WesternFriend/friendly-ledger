@@ -82,3 +82,24 @@ export function letterBadge(split: PriceSplit): string {
 	if (statesValue(split)) return 'States value';
 	return split.valueCents === 0 ? 'All contribution' : 'No letter';
 }
+
+/** A day as YYYY-MM-DD, or null when the text is not a real day. */
+export function parseDay(input: string): string | null {
+	const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(input.trim());
+	if (!match) return null;
+	const day = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+	// A year before 2000 is a half-typed year, as on the Checks screen (D61).
+	const real = Number(match[1]) >= 2000 && day.toISOString().slice(0, 10) === match[0];
+	return real ? match[0] : null;
+}
+
+/** The day before a day: "2027-01-01" gives "2026-12-31". */
+export function dayBefore(day: string): string {
+	const date = new Date(`${day}T00:00:00Z`);
+	date.setUTCDate(date.getUTCDate() - 1);
+	return date.toISOString().slice(0, 10);
+}
+
+/** Added to the saved message when a change starts before today (docs/decisions/D73.md). */
+export const PAST_CHANGE_NOTE =
+	'Payments you already confirmed keep their amounts. Check them in Categorize if they should change.';

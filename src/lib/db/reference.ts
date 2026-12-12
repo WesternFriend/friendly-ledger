@@ -5,6 +5,8 @@
 import { toCents } from '#lib/domain/money.ts';
 import {
 	changeSplit,
+	dayBefore,
+	parseDay,
 	savedText,
 	statesValue,
 	type PricePart,
@@ -127,7 +129,9 @@ export interface PriceRow {
 	/** Completes "you received ..." on a letter. null: not written yet. */
 	letterDescription: string | null;
 	kind: string;
-	/** null: the plan has no price in this year. */
+	/** The day the price shown started. null: the plan has no price on the date. */
+	validFrom: string | null;
+	/** null: the plan has no price on the date. */
 	priceCents: number | null;
 	valueCents: number | null;
 	valueAccount: string | null;
@@ -135,17 +139,17 @@ export interface PriceRow {
 }
 
 export interface PriceList {
-	year: number;
+	/** The day the prices are in use, and the day a change starts (docs/decisions/D73.md). */
+	date: string;
 	prices: PriceRow[];
 }
 
-/** The prices in use on December 31 of the year, which is the newest list of that year. */
-export async function loadPriceList(sql: Sql, year: number): Promise<PriceList> {
-	const day = `${year}-12-31`;
+/** The prices in use on a day, YYYY-MM-DD. */
+export async function loadPriceList(sql: Sql, day: string): Promise<PriceList> {
 	const prices = await sql.select<PriceRow>(
 		`SELECT plans.id AS planId, plans.name AS planName, plans.short_name AS shortName,
 			        plans.letter_description AS letterDescription,
-			        plans.kind, plan_prices.price_cents AS priceCents,
+			        plans.kind, plan_prices.valid_from AS validFrom, plan_prices.price_cents AS priceCents,
 			        plan_prices.value_cents AS valueCents, plan_prices.value_account AS valueAccount,
 			        plan_prices.contribution_account AS contributionAccount
 			 FROM plans LEFT JOIN plan_prices ON plan_prices.plan_id = plans.id
@@ -153,7 +157,7 @@ export async function loadPriceList(sql: Sql, year: number): Promise<PriceList> 
 			 WHERE plans.active = 1 ORDER BY plans.id`,
 		[day, day]
 	);
-	return { year, prices };
+	return { date: day, prices };
 }
 
 /** Saves the name a plan has on screen. PayPal's name of the plan is never changed here. */
@@ -196,17 +200,18 @@ export async function saveTextSetting(sql: Sql, key: TextSetting, input: string)
 
 interface StoredPrice {
 	id: number;
+	valid_from: string;
+	valid_to: string | null;
 	price_cents: number;
 	value_cents: number;
 	value_account: string | null;
 	contribution_account: string | null;
 }
 
-/** The price row of a plan in use on December 31 of the year, if there is one. */
-async function storedPrice(sql: Sql, planId: number, year: number): Promise<StoredPrice | null> {
-	const day = `${year}-12-31`;
+/** The price row of a plan in use on a day, if there is one. */
+async function storedPrice(sql: Sql, planId: number, day: string): Promise<StoredPrice | null> {
 	const rows = await sql.select<StoredPrice>(
-		`SELECT id, price_cents, value_cents, value_account, contribution_account FROM plan_prices
+		`SELECT id, valid_from, valid_to, price_cents, value_cents, value_account, contribution_account FROM plan_prices
 		 WHERE plan_id = ? AND valid_from <= ? AND (valid_to IS NULL OR valid_to >= ?)
 		 ORDER BY valid_from DESC LIMIT 1`,
 		[planId, day, day]
@@ -276,11 +281,11 @@ async function letterDescriptionOf(sql: Sql, planId: number): Promise<string> {
 export async function savePlanLetterDescription(
 	sql: Sql,
 	planId: number,
-	year: number,
+	day: string,
 	input: string
 ): Promise<void> {
 	const text = input.trim();
-	const price = await storedPrice(sql, planId, year);
+	const price = await storedPrice(sql, planId, day);
 	const stated =
 		price !== null && statesValue({ priceCents: price.price_cents, valueCents: price.value_cents });
 	if (text === '' && stated) throw new Refused(DESCRIPTION_IN_USE);
@@ -298,41 +303,71 @@ export interface PriceChange {
 	input: string;
 }
 
+/** The day a plan's next price starts, after a day, if it has one. */
+async function nextStart(sql: Sql, planId: number, day: string): Promise<string | null> {
+	const rows = await sql.select<{ valid_from: string }>(
+		`SELECT valid_from FROM plan_prices WHERE plan_id = ? AND valid_from > ?
+		 ORDER BY valid_from LIMIT 1`,
+		[planId, day]
+	);
+	return rows[0]?.valid_from ?? null;
+}
+
 /**
- * Changes one part of a plan's price in the price list of the year: the price, the value or
- * the contribution (docs/examples.md section I). The row in use on December 31 is changed in
- * place (docs/decisions.md, D49). A plan with no price that year gets its first one, from
- * January 1. Returns the message for the editor, with the new value and contribution.
+ * Changes one part of a plan's price from a day on: the price, the value or the contribution
+ * (docs/examples.md section I). An older price is never overwritten (docs/decisions/D73.md):
+ * the row in use ends the day before, and a new row starts on the day and lasts until the
+ * plan's next change. On the day the row in use started, that row is corrected in place.
+ * Returns the message for the editor, with the new value and contribution.
  */
 export async function savePlanPrice(
 	sql: Sql,
 	planId: number,
-	year: number,
+	day: string,
 	{ part, input }: PriceChange
 ): Promise<string> {
+	if (parseDay(day) === null) throw new Refused('Choose a day for the change.');
 	const cents = amountOf(input, PART_NAMES[part]);
-	const row = await storedPrice(sql, planId, year);
+	const row = await storedPrice(sql, planId, day);
 	const before = row ? { priceCents: row.price_cents, valueCents: row.value_cents } : null;
 	const change = changeSplit(before, part, cents);
 	if (!change.ok) throw new Refused(change.message);
+	// The same amounts typed again, for example "90" for $90.00: nothing to save, and no new row.
+	const same =
+		before?.priceCents === change.split.priceCents && before.valueCents === change.split.valueCents;
+	if (same) return savedText(before, change.split, part);
 	if (statesValue(change.split) && (await letterDescriptionOf(sql, planId)) === '') {
 		throw new Refused(DESCRIPTION_NEEDED);
 	}
 	const accounts = await splitAccounts(sql, row, change.split);
 	const params = [change.split.priceCents, change.split.valueCents, ...accounts];
-	await sql.transaction([
-		row
-			? {
-					sql: `UPDATE plan_prices SET price_cents = ?, value_cents = ?, value_account = ?,
-					        contribution_account = ?, updated_at = datetime('now') WHERE id = ?`,
-					params: [...params, row.id]
-				}
-			: {
-					sql: `INSERT INTO plan_prices (price_cents, value_cents, value_account,
-					        contribution_account, plan_id, valid_from) VALUES (?, ?, ?, ?, ?, ?)`,
-					params: [...params, planId, `${year}-01-01`]
-				}
-	]);
+	const insert = (validTo: string | null): Statement => ({
+		sql: `INSERT INTO plan_prices (price_cents, value_cents, value_account,
+		        contribution_account, plan_id, valid_from, valid_to) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+		params: [...params, planId, day, validTo]
+	});
+	let statements: Statement[];
+	if (row?.valid_from === day) {
+		statements = [
+			{
+				sql: `UPDATE plan_prices SET price_cents = ?, value_cents = ?, value_account = ?,
+				        contribution_account = ?, updated_at = datetime('now') WHERE id = ?`,
+				params: [...params, row.id]
+			}
+		];
+	} else if (row) {
+		statements = [
+			{
+				sql: `UPDATE plan_prices SET valid_to = ?, updated_at = datetime('now') WHERE id = ?`,
+				params: [dayBefore(day), row.id]
+			},
+			insert(row.valid_to)
+		];
+	} else {
+		const next = await nextStart(sql, planId, day);
+		statements = [insert(next === null ? null : dayBefore(next))];
+	}
+	await sql.transaction(statements);
 	await suggestAgain(sql);
 	return savedText(before, change.split, part);
 }

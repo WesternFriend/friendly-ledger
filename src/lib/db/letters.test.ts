@@ -287,7 +287,7 @@ describe('loadLetters', () => {
 		]);
 		const before = await loadLetter(sql, 2026, casey, '2027-01-12');
 
-		await savePlanPrice(sql, planId(PATRON_PRINT), 2026, { part: 'price', input: '120' });
+		await savePlanPrice(sql, planId(PATRON_PRINT), '2026-01-01', { part: 'price', input: '120' });
 		const after = await loadLetter(sql, 2026, casey, '2027-01-12');
 		const price = sql.all<{ price_cents: number }>(
 			'SELECT price_cents FROM plan_prices WHERE plan_id = ? ORDER BY id DESC LIMIT 1',
