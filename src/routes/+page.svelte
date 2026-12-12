@@ -145,7 +145,8 @@
 				count: backupHelp ? 1 : 0,
 				title: 'Backups need a look',
 				text: backupHelp ?? '',
-				route: '/settings' as const,
+				// Opens Settings at its Backups section.
+				route: '/settings#backups' as const,
 				action: 'Open Settings'
 			}
 		].filter((row) => row.count > 0);

@@ -59,6 +59,8 @@ Letters are built when they are shown, so a new signer, name or EIN changes ever
 
 ## Backups
 
+Home's "Backups need a look" row opens Settings scrolled to this section.
+
 Decision D74. A section of Settings, under "Plans and prices". Intro: "A copy of your records is made before each import and when you close the app. Choose an external drive and a folder in iCloud Drive, so your records survive a lost or broken laptop."
 
 Two rows, "Backup folder 1" and "Backup folder 2". Each row shows:

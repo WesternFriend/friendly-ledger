@@ -87,6 +87,8 @@ The help of the backup row is the first reason that applies:
 | The last copy failed in a folder that was found              | "The last backup to “Backup drive” failed. Close the app to try again."                   |
 | A chosen folder has no copy from the last 7 days, or no copy | "“Backup drive” has no copy from the last 7 days. Plug in the drive, then close the app." |
 
+"Open Settings" opens Settings scrolled to its "Backups" section.
+
 The folder is named by its last part ("Backup drive"). A drive that is not plugged in is not a failure, so it shows only when its newest copy is more than 7 days old. While a folder cannot be found, its newest copy is the last one the app made there.
 
 A subscription whose payment is not confirmed yet is not listed: confirming the payment links it, so it needs no attention of its own.
