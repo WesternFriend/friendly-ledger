@@ -1,6 +1,6 @@
 # Screen: Year-end letters
 
-Status: built on 11 December 2026 for issue #25, without the parts that come with #26.
+Status: built on 11 December 2026 for issue #25, without the parts that come with #26. "Export the year" added on 12 December 2026 for issue #15.
 
 Sources: `SPEC.md` sections 3.2, 4.4, 4.5 and 7 (screen 6), decisions D9, D13, D16, D24, D28, D37 and D54, examples E and F, and `glossary.md`. Where the canvas and the spec disagree, the spec wins. The differences are listed at the end.
 
@@ -8,22 +8,26 @@ Route: `/letters`. Sidebar label: "Year-end letters".
 
 Design: artboard `Letters` ("Year-end letters: pre-flight and list"). Compared on 11 December 2026: the artboard is behind. See "Differences from the canvas".
 
-Where it stands: Built (#25). Artboard behind: see the spec page. PDFs and sending come with #26.
+Where it stands: Built (#25), with "Export the year" (#15). Artboard behind: see the spec page. PDFs and sending come with #26.
 
 ## Purpose
 
 The editor sees who gets a letter for the tax year, checks that the year is ready, and opens each letter to read it.
 
-This screen does not export or send anything yet. Printing (PDFs), the recipient list and "Mark as sent" come with issue #26. Until then the screen shows no buttons for them.
+The editor can also export every categorized payment of the year to a spreadsheet (see "Export the year").
+
+This screen does not send anything yet. Printing (PDFs), the recipient list and "Mark as sent" come with issue #26. Until then the screen shows no buttons for them.
 
 ## Layout
 
 From top to bottom:
 
-1. Title "Year-end letters for 2026", with the year menu beside it when more than one tax year holds payments.
-2. The line "One letter for each donor, with their contribution total for 2026. The letters are built from the payments you have categorized."
-3. The rule, as one line: "Who gets a letter: every donor whose 2026 contribution total is more than $0.00." There is no setting for it (D54, D72).
-4. Two columns: "Before you send" on the left, the letter list on the right. In a narrow window the checklist comes first.
+1. Title "Year-end letters for 2026", with the year menu beside it when more than one tax year holds payments. On the right: the button "Export the year".
+2. The line: "Export the year" saves every categorized payment of 2026 as an Excel file (.xlsx). It has money in and money out, PayPal and checks, one row per split line.
+3. The message after an export, when there is one.
+4. The line "One letter for each donor, with their contribution total for 2026. The letters are built from the payments you have categorized."
+5. The rule, as one line: "Who gets a letter: every donor whose 2026 contribution total is more than $0.00." There is no setting for it (D54, D72).
+6. Two columns: "Before you send" on the left, the letter list on the right. In a narrow window the checklist comes first.
 
 ## Tax year
 
@@ -121,6 +125,29 @@ Heading: "148 letters", or "1 letter". Under it: "Total of all letters: $12,345.
 
 Empty state, when no donor gets a letter: "No donor has a contribution in 2026 yet. Letters appear here when payments are categorized as contributions." With a link "Categorize payments".
 
+## Export the year
+
+Decision D79, example J1. The button exports the year shown in the year menu. It is there whatever the checklist says, and also when no donor gets a letter.
+
+- It opens the Mac's save dialog with the name `Payments 2026.xlsx`. The file goes where the editor chooses. Nothing is sent over the network.
+- One sheet, "Payments 2026", with plain cells. The first row holds the column names: Date, Source, Name, Account, Class, Amount, Fee, Check number.
+- One row for each split line of each confirmed payment of the tax year, PayPal and checks, money in and money out, in date order, then time, then the order of the lines.
+- Date: a real date cell, shown as `m/d/yyyy`. For a check, the date on the check.
+- Source: "PayPal" or "Check".
+- Name: the donor's name, or the payer's name from PayPal when there is no donor.
+- Account: the code and the name from Settings, `420 · Contributions- Individuals`.
+- Amount and Fee: number cells with two decimals. Money out and refunds are negative. The payment's fee is on its first line and 0.00 on the others, so the column adds up to the year's fees.
+- Check number: empty for PayPal.
+- The tax year is the one stored with each payment. A refund is in its own tax year here, not in the year of the payment it takes back as on the letters.
+- Payments not categorized yet, and payments marked as not income, are not in the file. The checklist counts the payments still to categorize.
+
+Messages:
+
+- After saving: "Saved Payments 2026.xlsx." Cancel in the dialog changes nothing and shows no message.
+- When the year has no categorized payment: "No payments from 2026 are categorized yet. There is nothing to export." No dialog opens.
+- When saving fails: "The file could not be saved. Choose another folder and try again."
+- The messages are in a live region (`role="status"`). The line under the title is linked to the button with `aria-describedby`.
+
 ## Loading and errors
 
 - While loading: "Loading the letters…"
@@ -153,6 +180,7 @@ Removed for simplicity on 11 December 2026, after the product owner's review:
 | A choice between "Everyone" and "Only a single gift of $250 or more" | One line with the rule and a link to the setting (D54: no minimum) |
 | "Review" under the payments item                                     | "Categorize payments", the screen name                             |
 | "Export PDFs for printing" and "Export recipient list (CSV)"         | Not shown until #26                                                |
+| No year export                                                       | "Export the year" beside the year menu (D79)                       |
 | Columns "Send by", "Goods value", statuses Ready and Sent            | Columns Version and Address. Status "Draft" only until #26         |
 | "Letter template and signer set" as a done item                      | Not an item: the template and the signer are seeded and always set |
 | No item for a payment with no plan                                   | The item, as above                                                 |
