@@ -13,7 +13,7 @@ Do all of these before the editor installs the app for the first time.
 - [x] Decide which Macs to build for: Apple silicon only, macOS 27 or later (D59). The editor's Mac runs macOS 27.0.1.
 - [ ] Sign with the Apple Developer ID and notarize.
 - [ ] Tag the release as `v` and a semantic version, such as `v1.0.0`, matching `version` in `tauri.conf.json`. From this tag on, migrations are frozen (decisions D19 and D56). Test builds use a pre-release tag, such as `v0.1.0-rc.1`, which does not freeze them. Before opening a newer test build, delete the database an older one made (D56 says where). Tags never use build metadata (`+build.1`).
-- [ ] Confirm the open questions in `SPEC.md` section 11 that change stored data: the PayPal Description values, the fee account, and the check date rule.
+- [x] Confirm the open questions in `SPEC.md` section 11 that change stored data: the PayPal Description values, the fee account, and the check date rule. Decided 12 December 2026 by the maintainer: `v0.1.0` freezes migrations with questions 4, 12 and 13 still open. An answer that changes stored data becomes a new migration.
 
 ## Making a release
 

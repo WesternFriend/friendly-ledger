@@ -1,7 +1,7 @@
 {
 	"$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
 	"productName": "Friendly Ledger",
-	"version": "0.1.0-rc.1",
+	"version": "0.1.0",
 	"identifier": "org.westernfriend.friendlyledger",
 	"build": {
 		"frontendDist": "../build",
@@ -41,6 +41,7 @@
 	},
 	"bundle": {
 		"active": true,
+		"createUpdaterArtifacts": true,
 		"targets": ["app", "dmg"],
 		"macOS": {
 			"minimumSystemVersion": "27.0"
@@ -58,7 +59,7 @@
 	},
 	"plugins": {
 		"updater": {
-			"pubkey": "REPLACE-WITH-THE-PUBLIC-UPDATE-KEY (issue #3, Part 1: the contents of friendly-ledger.key.pub)",
+			"pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDEyQkQxRDQzOEYzMUMwQ0MKUldUTXdER1BReDI5RXRhWjJ0MS81aDRNclJUZEdpeEF2a21TZ0V6NzNUYnIvOWQ2UkMzcXFGcksK",
 			"endpoints": [
 				"https://github.com/WesternFriend/friendly-ledger/releases/latest/download/latest.json"
 			]
