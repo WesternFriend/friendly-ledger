@@ -8,7 +8,7 @@ Route: `/settings`. Sidebar label: "Settings". The Price list at `/settings/pric
 
 Design: artboard `Settings` ("Settings: configuration"). Compared on 3 December 2026: the differences are listed at the end.
 
-Where it stands: Artboard behind: the keywords, the threshold and the payment-list checkbox are gone (D72). Not on the artboard: "Backups" (D74), and opening at Backups from Home's backup notice.
+Where it stands: Artboard behind: the keywords, the threshold and the payment-list checkbox are gone (D72). Not on the artboard: "Backups" (D74), opening at Backups from Home's backup notice, and "Updates" (D77).
 
 ## Settings
 
@@ -21,12 +21,13 @@ At the top, in order:
 3. **Letters:** the note "A letter uses these values until it is marked as sent. A sent letter does not change." Then signer and signer title as text fields.
 4. **Plans and prices:** how many plans there are, and "Open price list".
 5. **Backups:** the two backup folders and "Restore from a backup". See "Backups" below.
+6. **Updates:** the version she has and "Check for updates". See "Updates" below.
 
 Then one heading, "Advanced", which is closed until she opens it. Under it: "Set up once for Western Friend. You will rarely need to change these."
 
-6. **Chart of accounts:** the income accounts with code, name (text field), letter role (text) and default class (menu). The code and the letter role cannot be changed here (decision D51), and accounts cannot be added or removed. Under the table, three menus in this order: "A contribution from a person goes to", "A contribution from an organization goes to" and "PayPal fees go to". Then the classes as text. The two contribution menus offer only accounts whose letter role is a contribution, so a choice here cannot take contributions off the letters. Under them: "These menus only offer accounts that count as contributions on letters."
-7. **PayPal subscriptions:** each linked subscription ID with its donor, its plan and "Open in PayPal". Empty state: "No subscription is linked to a plan yet." It cannot be changed here.
-8. **PayPal types:** each Description value with its meaning (Income, Refund, Not money in) and the column "Seen in a real file": "Yes" or "Not yet (a guess)". It cannot be changed here.
+7. **Chart of accounts:** the income accounts with code, name (text field), letter role (text) and default class (menu). The code and the letter role cannot be changed here (decision D51), and accounts cannot be added or removed. Under the table, three menus in this order: "A contribution from a person goes to", "A contribution from an organization goes to" and "PayPal fees go to". Then the classes as text. The two contribution menus offer only accounts whose letter role is a contribution, so a choice here cannot take contributions off the letters. Under them: "These menus only offer accounts that count as contributions on letters."
+8. **PayPal subscriptions:** each linked subscription ID with its donor, its plan and "Open in PayPal". Empty state: "No subscription is linked to a plan yet." It cannot be changed here.
+9. **PayPal types:** each Description value with its meaning (Income, Refund, Not money in) and the column "Seen in a real file": "Yes" or "Not yet (a guess)". It cannot be changed here.
 
 ### Saving
 
@@ -107,6 +108,21 @@ Buttons "Restore and reopen" and "Cancel". After "Restore and reopen" the app co
 
 To undo a restore, restore the `-before-restore` copy. "Restore from a backup…" can open any folder.
 
+## Updates
+
+Decision D77. A section of Settings, under "Backups".
+
+- The line "You have version 0.1.0."
+- The button "Check for updates". While it checks, the button says "Checking…" and cannot be pressed.
+
+| Result                 | What she sees                                                                                  |
+| ---------------------- | ---------------------------------------------------------------------------------------------- |
+| A new version is ready | The message at the top of the window (`update.md`). The section says "Version 0.2.0 is ready." |
+| She has the newest one | "You have the newest version."                                                                 |
+| The check failed       | "The app could not check for updates. Check your internet connection and try again."           |
+
+The app checks only from this button and once at each start. The check asks the project's GitHub releases for the newest version and sends no personal data (`docs/privacy.md`).
+
 ## Price list
 
 The Price list has its own page: `price-list.md`.
@@ -119,6 +135,6 @@ Compared with the artboard `Settings` on 3 December 2026. The sections, their or
 - Time zone: the screen explains "PayPal reports Pacific time. A payment at 11 pm on December 31 counts in that year." The artboard says it decides the tax year and cannot be changed here.
 - Chart of accounts: the screen's column is "Letter role" and the role "Value, stated on the letter". The artboard says "On letters" and "Value, stated on letters". The intro is shorter on the artboard.
 - The intros of "PayPal subscriptions" and "PayPal types" are worded differently, and the first column of "PayPal types" is "Description in the PayPal file" on the screen.
-- Not on the artboard: the "Backups" section (D74).
+- Not on the artboard: the "Backups" section (D74) and the "Updates" section (D77).
 - Built, not on the artboard: the empty states, the loading state and the message when the database cannot be read.
 - Not built: adding or removing an account, a plan, a class or a PayPal type, changing an account code, a letter role or the time zone and picking a plan for a subscription ID. Not in v1 (decision D70): the settings file import and export, the letter wording editor, the signature image, the column mapping and the list of payments under the total. Removed (decision D72): the letter threshold setting and the organization keywords.

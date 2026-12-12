@@ -40,7 +40,7 @@ This page explains what Friendly Ledger stores, where, and who can see it. It is
 
 The app connects to the internet only for:
 
-1. **Checking for updates**, from the project's GitHub releases. This sends no personal data.
+1. **Checking for updates**, from the project's GitHub releases. This sends no personal data. The app asks `https://github.com/WesternFriend/friendly-ledger/releases/latest/download/latest.json` once when it starts and when the editor presses "Check for updates" in Settings (D77). Only when she presses "Install and restart" does it download the new version, from the same release on GitHub (GitHub sends the file from its own download servers). The request is made by the app's Rust side, not by the window, so the Content Security Policy below does not change.
 2. **Links the editor clicks**, such as "Open in PayPal". These open in her normal browser.
 
 There is no analytics, no crash reporting service, and no other network traffic. A new feature that needs the network must be added to this list first and agreed with Western Friend.

@@ -12,6 +12,8 @@
 	import { refreshTodo, todo } from '#lib/todo.svelte.ts';
 	import { getDb } from '#lib/db/client.ts';
 	import { openProblem, type OpenProblem } from '#lib/db/open-problem.ts';
+	import UpdateNotice from '#lib/components/UpdateNotice.svelte';
+	import { checkAtStart } from '#lib/updates.svelte.ts';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -29,6 +31,7 @@
 		});
 		void loadAppearance();
 		void refreshTodo();
+		void checkAtStart();
 	});
 
 	const categorize = resolve('/categorize');
@@ -74,6 +77,7 @@
 		</nav>
 	</aside>
 	<main>
+		<UpdateNotice />
 		{#if problem}
 			<section class="problem" aria-labelledby="problem-heading">
 				<h1 id="problem-heading">{problem.heading}</h1>

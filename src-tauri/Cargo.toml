@@ -33,3 +33,6 @@ chrono = { version = "0.4", default-features = false, features = ["clock"] }
 tauri-plugin-opener = "2"
 # The save dialog for exports (src/export.rs). Used from Rust only: the web side gets no dialog or file permissions.
 tauri-plugin-dialog = "2"
+# In-app updates (D77): the check and download, then the restart into the new version.
+tauri-plugin-updater = "2"
+tauri-plugin-process = "2"

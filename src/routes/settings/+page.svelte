@@ -17,6 +17,9 @@
 	} from '#lib/db/reference.ts';
 	import SaveResult from '#lib/components/SaveResult.svelte';
 	import { appSql } from '#lib/db/sql.ts';
+	import { getVersion } from '@tauri-apps/api/app';
+	import { checkForUpdate, update } from '#lib/updates.svelte.ts';
+	import { checkFailedLine, newestLine } from '#lib/domain/updates.ts';
 	import type { Appearance } from '#lib/domain/appearance.ts';
 	import {
 		backupStatus,
@@ -118,6 +121,24 @@
 		}
 	}
 
+	/** The version she has, and what the last "Check for updates" found (D77). */
+	let version = $state('');
+	let checking = $state(false);
+	let updateResult = $state<{ ok: boolean; text: string } | null>(null);
+
+	async function checkUpdates() {
+		checking = true;
+		updateResult = null;
+		try {
+			updateResult = (await checkForUpdate())
+				? { ok: true, text: `Version ${update.found?.version ?? ''} is ready.` }
+				: { ok: true, text: newestLine };
+		} catch {
+			updateResult = { ok: false, text: checkFailedLine };
+		}
+		checking = false;
+	}
+
 	// Kept out of the markup: the prose check reads addresses there as text for the editor.
 	const SUBSCRIPTION_URL = 'https://www.paypal.com/billing/subscriptions/';
 
@@ -135,6 +156,7 @@
 			document.getElementById('backups')?.scrollIntoView();
 		}
 		await refreshBackups();
+		version = await getVersion();
 	});
 
 	async function chooseAppearance(value: Appearance) {
@@ -397,6 +419,17 @@
 			</button>
 		{/if}
 		<SaveResult result={backupError ? { ok: false, text: backupError } : null} />
+	</section>
+
+	<section class="card" aria-labelledby="updates-heading">
+		<h2 id="updates-heading">Updates</h2>
+		{#if version}
+			<p>You have version {version}.</p>
+		{/if}
+		<button type="button" class="button secondary" disabled={checking} onclick={checkUpdates}>
+			{checking ? 'Checking…' : 'Check for updates'}
+		</button>
+		<SaveResult result={updateResult} />
 	</section>
 
 	<details class="advanced">

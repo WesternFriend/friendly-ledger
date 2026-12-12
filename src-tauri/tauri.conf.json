@@ -55,5 +55,13 @@
 		"android": {
 			"debugApplicationIdSuffix": ".debug"
 		}
+	},
+	"plugins": {
+		"updater": {
+			"pubkey": "REPLACE-WITH-THE-PUBLIC-UPDATE-KEY (issue #3, Part 1: the contents of friendly-ledger.key.pub)",
+			"endpoints": [
+				"https://github.com/WesternFriend/friendly-ledger/releases/latest/download/latest.json"
+			]
+		}
 	}
 }

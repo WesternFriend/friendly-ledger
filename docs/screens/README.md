@@ -29,4 +29,5 @@ Each spec page says where it stands in a line that starts with "Where it stands:
 - **Letter preview**: route `/letters/2026/12`, page `letter-preview.md`, artboard `LetterPreview`.
 - **Close month**: route `/close`, page `close-month.md`, artboard `CloseMonth`.
 - **First-time setup**: route `/setup`, no page yet, artboard `SetupImport`. Not in v1 (D71): the earlier months are categorized in the app. The route is a placeholder.
+- **A new version is ready**: no route (a message at the top of any screen), page `update.md`, no artboard yet.
 - **Records cannot be opened**: no route (it replaces any screen), page `database-problem.md`, no artboard yet.

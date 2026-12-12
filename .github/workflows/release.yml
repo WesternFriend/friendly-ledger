@@ -127,6 +127,9 @@ jobs:
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
           APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          # The update key (D77): signs the .app.tar.gz that installed copies download.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tauriScript: mise exec -- npx tauri
           args: --target aarch64-apple-darwin
@@ -135,7 +138,9 @@ jobs:
           releaseBody: Write the release notes here in plain language before publishing. The editor reads them.
           releaseDraft: true
           prerelease: ${{ contains(github.ref_name, '-') }}
-          # Updates come later (issue #3).
+          # latest.json, which installed copies check for updates (D77). Turn it on
+          # together with bundle.createUpdaterArtifacts in tauri.conf.json, once the
+          # update key is in the release environment (issue #3, Part 1).
           uploadUpdaterJson: false
 
       - name: Record build provenance
