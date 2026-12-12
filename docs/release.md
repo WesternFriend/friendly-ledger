@@ -25,13 +25,13 @@ For now, the developer builds, signs and notarizes each release on their own Mac
    ```bash
    git tag v1.0.0 && git push origin v1.0.0
    ```
-4. [ ] Build, sign and notarize on your Mac (see "Building on the developer's Mac" below):
+4. [ ] Write the release notes in a file outside the repository, such as `notes.md`, in plain language. The editor sees them in the update message in the app (D77), so write what changed for her, not for a developer. The script puts the same text in the GitHub release and in `latest.json`, and `latest.json` does not change after the upload. To change the notes, delete the draft and run the script again.
+5. [ ] Build, sign and notarize on your Mac (see "Building on the developer's Mac" below):
    ```bash
-   scripts/release-local.sh v1.0.0
+   scripts/release-local.sh v1.0.0 notes.md
    ```
-   The script runs every check, including those in "Checking a build", and asks before it uploads the `.dmg` and its checksum to a draft release.
-5. [ ] Open the draft release on GitHub. Download the `.dmg` and open it on a Mac. No security warning should appear.
-6. [ ] Write the release notes in the draft, in plain language. The editor sees them in the update message in the app (D77), so write what changed for her, not for a developer. Check that the release has `latest.json`, the `.app.tar.gz` and its `.sig` file. Without `latest.json` no installed copy finds the update. `scripts/release-local.sh` does not make or upload these files yet (issue #3).
+   The script runs every check, including those in "Checking a build", and asks before it uploads to a draft release: the `.dmg` and its checksum, and, once `bundle.createUpdaterArtifacts` is on, the `.app.tar.gz`, its `.sig` file and `latest.json`.
+6. [ ] Open the draft release on GitHub. Download the `.dmg` and open it on a Mac. No security warning should appear. Check that the release has `latest.json`, the `.app.tar.gz` and its `.sig` file. Without `latest.json` no installed copy finds the update.
 7. [ ] Publish the release. A test build is published as a pre-release.
 
 ### Building on the developer's Mac
@@ -39,6 +39,7 @@ For now, the developer builds, signs and notarizes each release on their own Mac
 One-time setup:
 
 - The Developer ID Application certificate and its private key are in your login keychain.
+- For updates (D77), the environment has `TAURI_SIGNING_PRIVATE_KEY` (the update key or its path) and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Take them from your password manager; never write them into `release.env` or the repository.
 - A folder next to the repository, `../friendly-ledger-certs` (or set `FRIENDLY_LEDGER_CERTS`), holds the notarization key `AuthKey_<KEY ID>.p8` and a file `release.env` with two lines:
   ```bash
   APPLE_SIGNING_IDENTITY=<SHA-1 hash of the certificate>

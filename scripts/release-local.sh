@@ -3,7 +3,11 @@
 # to a draft GitHub release (decision D60). The maintainer runs this; an agent
 # never does, because it uses the signing certificate and notarization key.
 #
-# Usage: scripts/release-local.sh v0.1.0-rc.1
+# Usage: scripts/release-local.sh v0.1.0-rc.1 notes.md
+#
+# notes.md holds the release notes, written in plain language before the build.
+# The same text goes into the GitHub release and into latest.json, which the
+# editor sees in the app's update message (D77).
 #
 # The tag must already be pushed, on a commit in origin/main. The build runs in
 # a clean worktree of that tag, outside this checkout, with its own Cargo build
@@ -30,6 +34,9 @@ tag="${1:-}"
 [[ "$tag" =~ ^v(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$ ]] ||
 	fail "give a release tag, such as v1.0.0 or v0.1.0-rc.1 (D56)."
 version="${tag#v}"
+notes="${2:-}"
+[[ -s "$notes" ]] || fail "give the release notes file, written before the build (docs/release.md)."
+notes="$(cd "$(dirname "$notes")" && pwd -P)/$(basename "$notes")"
 
 repo="$(git rev-parse --show-toplevel)"
 certs="${FRIENDLY_LEDGER_CERTS:-$repo/../friendly-ledger-certs}"
@@ -100,6 +107,14 @@ crate_version="$(grep -m1 '^version' src-tauri/Cargo.toml | sed -E 's/.*"(.*)".*
 [[ "$app_version" == "$version" && "$crate_version" == "$version" ]] ||
 	fail "tag $tag, tauri.conf.json $app_version and Cargo.toml $crate_version must agree."
 
+# The update key (D77). Needed once bundle.createUpdaterArtifacts is on in the tagged
+# tauri.conf.json.
+updater="$(mise exec -- node -p 'require("./src-tauri/tauri.conf.json").bundle.createUpdaterArtifacts === true')"
+if [[ "$updater" == "true" ]]; then
+	[[ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]] || fail "set TAURI_SIGNING_PRIVATE_KEY to the update key or its path."
+	[[ -n "${TAURI_SIGNING_PRIVATE_KEY_PASSWORD:-}" ]] || fail "set TAURI_SIGNING_PRIVATE_KEY_PASSWORD."
+fi
+
 say "Installing and checking (npm ci, build, hk check --all)"
 mise install --quiet
 mise exec -- npm ci --no-audit --no-fund
@@ -139,6 +154,28 @@ dmg="$out/Friendly.Ledger_${version}_aarch64.dmg"
 # There is no build provenance from GitHub Actions for a local build, so the
 # release carries the checksum instead.
 (cd "$out" && shasum -a 256 "$(basename "$dmg")") >"$dmg.sha256"
+# The update for installed copies (D77): the signed .app.tar.gz and latest.json,
+# which names it. The plugin reads the signature from latest.json.
+assets=("$dmg" "$dmg.sha256")
+if [[ "$updater" == "true" ]]; then
+	archive="$out/Friendly.Ledger_${version}_aarch64.app.tar.gz"
+	cp "$bundle/macos/Friendly Ledger.app.tar.gz" "$archive"
+	cp "$bundle/macos/Friendly Ledger.app.tar.gz.sig" "$archive.sig"
+	url="https://github.com/WesternFriend/friendly-ledger/releases/download/$tag/$(basename "$archive")"
+	VERSION="$version" NOTES="$notes" SIG="$archive.sig" URL="$url" mise exec -- node -e '
+		const fs = require("fs");
+		const e = process.env;
+		console.log(JSON.stringify({
+			version: e.VERSION,
+			notes: fs.readFileSync(e.NOTES, "utf8").trim(),
+			pub_date: new Date().toISOString(),
+			platforms: { "darwin-aarch64": { signature: fs.readFileSync(e.SIG, "utf8").trim(), url: e.URL } }
+		}, null, 2));
+	' >"$out/latest.json"
+	assets+=("$archive" "$archive.sig" "$out/latest.json")
+else
+	say "No update files: bundle.createUpdaterArtifacts is off, so installed copies will not see this release."
+fi
 say "Every check passed. The .dmg is in $out. SHA-256:"
 cat "$dmg.sha256"
 
@@ -149,6 +186,6 @@ read -r answer
 [[ "$answer" == "y" ]] || fail "not uploaded. Nothing was changed on GitHub."
 # shellcheck disable=SC2086 # Empty when not a pre-release.
 mise exec -- gh release create "$tag" --repo WesternFriend/friendly-ledger --draft $prerelease \
-	--verify-tag --title "Friendly Ledger $tag" --generate-notes \
-	"$dmg" "$dmg.sha256"
-say "Uploaded as a draft. Write the notes and publish it on GitHub (docs/release.md)."
+	--verify-tag --title "Friendly Ledger $tag" --notes-file "$notes" \
+	"${assets[@]}"
+say "Uploaded as a draft. Check it and publish it on GitHub (docs/release.md)."
