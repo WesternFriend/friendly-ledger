@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
+	import { backupStatus } from '#lib/backups.ts';
 	import { reopenMonth } from '#lib/db/close.ts';
 	import { loadHome, type HomeView } from '#lib/db/home.ts';
 	import { appSql } from '#lib/db/sql.ts';
@@ -17,9 +18,12 @@
 		type Step,
 		type StepKey
 	} from '#lib/domain/home.ts';
+	import { backupWarning, lastBackupLine, type FolderStatus } from '#lib/domain/backups.ts';
 
 	let home = $state.raw<HomeView | null>(null);
 	let failed = $state(false);
+	/** The backup folders (D74). null until read, or when they could not be read. */
+	let backups = $state.raw<FolderStatus[] | null>(null);
 	/** The month the editor chose in the row of months. null: the month she is working on. */
 	let chosen = $state<number | null>(null);
 
@@ -54,6 +58,7 @@
 		} catch {
 			failed = true;
 		}
+		backups = await backupStatus().catch(() => null);
 	});
 
 	/** "2026-11": a month of the tax year shown, for the Close month screen's address. */
@@ -98,6 +103,8 @@
 		return [nameOfMonth(month.month), state, monthLine(month)].filter(Boolean).join(', ');
 	}
 
+	const backupHelp = $derived(backups ? backupWarning(backups, new Date()) : null);
+
 	// Exceptions only: what the steps of a month do not cover.
 	const attention = $derived.by(() => {
 		if (!home) return [];
@@ -133,6 +140,13 @@
 				text: 'A missing check or a typing mistake is the usual cause.',
 				route: routes.checks,
 				action: 'Open checks'
+			},
+			{
+				count: backupHelp ? 1 : 0,
+				title: 'Backups need a look',
+				text: backupHelp ?? '',
+				route: '/settings' as const,
+				action: 'Open Settings'
 			}
 		].filter((row) => row.count > 0);
 	});
@@ -249,6 +263,10 @@
 			</ul>
 		{/if}
 	</section>
+
+	{#if backups}
+		<p class="muted backup-line">{lastBackupLine(backups)}</p>
+	{/if}
 {:else}
 	<h1>Home</h1>
 	<p class="muted">Loading…</p>
@@ -383,6 +401,10 @@
 
 	.steps .later {
 		color: var(--text-muted);
+	}
+
+	.backup-line {
+		margin-top: 16px;
 	}
 
 	.attention {

@@ -8,7 +8,7 @@ Route: `/`. Sidebar label: "Home".
 
 Design: artboard `Main` ("Home: month chips, current month, exceptions (dark)"). Compared on 3 December 2026: in step.
 
-Where it stands: Built. Artboard behind: "close and export" and "Reopen".
+Where it stands: Built. Artboard behind: "close and export", "Reopen", "Last backup" and "Backups need a look" (D74).
 
 ## Purpose
 
@@ -22,6 +22,7 @@ From top to bottom:
 2. The twelve months as one row of small chips.
 3. The panel of the chosen month, which gets most of the space. It holds the checklist and the next step button.
 4. "Needs your attention", for exceptions only.
+5. The line "Last backup: Dec 11, 2026, 4:05 pm", or "No backup yet." when no folder holds a copy. It is the newest copy in the backup folders chosen in Settings (D74).
 
 The tax year shown is the year of the earliest open month that holds payments. When there is no such month, it is this year.
 
@@ -76,6 +77,17 @@ Exceptions only: things the steps of a month do not cover. Payments to categoriz
 | "1 possible duplicate donor"                    | "Check whether they are the same person."                                                  | Donors with a "Possible match" that is not answered                           | "Compare"       |
 | "1 PayPal subscription is not linked to a plan" | "Its payment is confirmed, but two plans share the price. Choose the plan on the payment." | Subscription IDs with a confirmed payment in an open month and no plan        | "Open payments" |
 | "1 deposit does not match the bank statement"   | "A missing check or a typing mistake is the usual cause."                                  | Saved deposit batches whose checks do not add up to the bank statement amount | "Open checks"   |
+| "Backups need a look"                           | See below                                                                                  | One row, when one of the reasons below applies                                | "Open Settings" |
+
+The help of the backup row is the first reason that applies:
+
+| Reason                                                       | Help                                                                                      |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| No backup folder is chosen                                   | "No backup folder is chosen. Choose an external drive and an iCloud Drive folder."        |
+| The last copy failed in a folder that was found              | "The last backup to “Backup drive” failed. Close the app to try again."                   |
+| A chosen folder has no copy from the last 7 days, or no copy | "“Backup drive” has no copy from the last 7 days. Plug in the drive, then close the app." |
+
+The folder is named by its last part ("Backup drive"). A drive that is not plugged in is not a failure, so it shows only when its newest copy is more than 7 days old. While a folder cannot be found, its newest copy is the last one the app made there.
 
 A subscription whose payment is not confirmed yet is not listed: confirming the payment links it, so it needs no attention of its own.
 
@@ -87,4 +99,5 @@ Compared with the artboard `Main` on 3 December 2026: in step.
 
 - The artboard has the closed line, not the button "Reopen October", nor the next step "close and export".
 - The artboard shows one row under "Needs your attention" as a sample. The three kinds of rows and the empty state above stand.
+- Not on the artboard: the line "Last backup" and the row "Backups need a look" (D74).
 - Not on the artboard: the panel "No payments yet", the loading state and the message when the database cannot be read.

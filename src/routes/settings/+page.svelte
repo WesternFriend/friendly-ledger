@@ -18,6 +18,19 @@
 	import SaveResult from '#lib/components/SaveResult.svelte';
 	import { appSql } from '#lib/db/sql.ts';
 	import type { Appearance } from '#lib/domain/appearance.ts';
+	import {
+		backupStatus,
+		chooseBackup,
+		chooseBackupFolder,
+		removeBackupFolder,
+		restoreBackup
+	} from '#lib/backups.ts';
+	import {
+		folderLine,
+		formatStamp,
+		restoreMessage,
+		type FolderStatus
+	} from '#lib/domain/backups.ts';
 
 	let view = $state.raw<SettingsView | null>(null);
 	let failed = $state(false);
@@ -47,6 +60,64 @@
 		not_money_in: 'Not money in'
 	};
 
+	/** The backup folders (D74). null until read. */
+	let backups = $state.raw<FolderStatus[] | null>(null);
+	let backupError = $state('');
+	/** The time the backup picked for a restore was saved, while she confirms. */
+	let restoreFrom = $state<string | null>(null);
+	let restoring = $state(false);
+
+	async function refreshBackups() {
+		try {
+			backups = await backupStatus();
+		} catch {
+			backupError = 'The backup folders could not be read.';
+		}
+	}
+
+	async function chooseFolder(slot: number) {
+		backupError = '';
+		try {
+			if (await chooseBackupFolder(slot)) await refreshBackups();
+		} catch {
+			backupError = 'The folder could not be saved. Nothing was changed.';
+		}
+	}
+
+	async function removeFolder(slot: number) {
+		backupError = '';
+		try {
+			await removeBackupFolder(slot);
+			await refreshBackups();
+		} catch {
+			backupError = 'The folder could not be removed. Nothing was changed.';
+		}
+	}
+
+	async function pickBackup() {
+		backupError = '';
+		try {
+			restoreFrom = await chooseBackup();
+		} catch {
+			backupError = 'The backup could not be opened. Nothing was changed.';
+		}
+	}
+
+	async function restore() {
+		restoring = true;
+		backupError = '';
+		try {
+			await restoreBackup();
+			// A full load, so the database is opened again, on Home.
+			location.replace(resolve('/'));
+		} catch (error) {
+			backupError = restoreMessage(error);
+			restoreFrom = null;
+		} finally {
+			restoring = false;
+		}
+	}
+
 	// Kept out of the markup: the prose check reads addresses there as text for the editor.
 	const SUBSCRIPTION_URL = 'https://www.paypal.com/billing/subscriptions/';
 
@@ -56,6 +127,7 @@
 		} catch {
 			failed = true;
 		}
+		await refreshBackups();
 	});
 
 	async function chooseAppearance(value: Appearance) {
@@ -259,6 +331,65 @@
 			)}.
 		</p>
 		<a class="button secondary" href={resolve('/settings/prices')}>Open price list</a>
+	</section>
+
+	<section class="card" aria-labelledby="backups-heading">
+		<h2 id="backups-heading">Backups</h2>
+		<p class="muted">
+			A copy of your records is made before each import and when you close the app. Choose an
+			external drive and a folder in iCloud Drive, so your records survive a lost or broken laptop.
+		</p>
+		<dl>
+			{#each [1, 2] as slot (slot)}
+				{@const folder = backups?.find((folder) => folder.slot === slot)}
+				<dt>Backup folder {slot}</dt>
+				<dd class="folder">
+					<span>
+						{folder ? folder.path : 'Not chosen'}
+						{#if folder}
+							<span class="help muted">{folderLine(folder)}</span>
+						{/if}
+					</span>
+					<span class="actions">
+						<button type="button" class="button secondary" onclick={() => chooseFolder(slot)}>
+							Choose folder…
+						</button>
+						{#if folder}
+							<button type="button" class="button secondary" onclick={() => removeFolder(slot)}>
+								Remove
+							</button>
+						{/if}
+					</span>
+				</dd>
+			{/each}
+		</dl>
+		{#if restoreFrom}
+			<div class="notice">
+				<p>
+					Backup from {formatStamp(restoreFrom)} (the time the file was saved). Restoring replaces all
+					your records with the ones in this backup. Your records as they are now are kept as a backup
+					first.
+				</p>
+				<span class="actions">
+					<button type="button" class="button" disabled={restoring} onclick={restore}>
+						Restore and reopen
+					</button>
+					<button
+						type="button"
+						class="button secondary"
+						disabled={restoring}
+						onclick={() => (restoreFrom = null)}
+					>
+						Cancel
+					</button>
+				</span>
+			</div>
+		{:else}
+			<button type="button" class="button secondary" onclick={pickBackup}>
+				Restore from a backup…
+			</button>
+		{/if}
+		<SaveResult result={backupError ? { ok: false, text: backupError } : null} />
 	</section>
 
 	<details class="advanced">
@@ -496,6 +627,20 @@
 
 	input[type='radio'] {
 		accent-color: var(--accent);
+	}
+
+	.folder {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px 16px;
+		justify-content: space-between;
+		align-items: center;
+		overflow-wrap: anywhere;
+	}
+
+	.actions {
+		display: flex;
+		gap: 8px;
 	}
 
 	.status-error {

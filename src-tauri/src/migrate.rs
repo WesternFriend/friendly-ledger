@@ -98,7 +98,7 @@ fn existing_copy(database: &Path, schema: i64) -> Option<PathBuf> {
 
 /// Copies the database with SQLite's `VACUUM INTO`: one consistent file, written inside a read
 /// transaction, so recent changes still in the WAL file are included.
-async fn back_up(pool: &SqlitePool, target: &Path) -> Result<(), String> {
+pub(crate) async fn back_up(pool: &SqlitePool, target: &Path) -> Result<(), String> {
     let folder = target.parent().ok_or("The backup has no folder.")?;
     std::fs::create_dir_all(folder).map_err(|error| error.to_string())?;
     if target.exists() {

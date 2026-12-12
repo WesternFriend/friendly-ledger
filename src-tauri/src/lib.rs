@@ -1,9 +1,13 @@
+mod backup;
 mod export;
 
-use std::sync::LazyLock;
+use std::path::PathBuf;
+use std::sync::{LazyLock, Mutex};
 
 use serde_json::Value;
+
 use tauri::Manager;
+use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_sql::{DbInstances, DbPool, Migration, MigrationKind};
 
 mod migrate;
@@ -71,16 +75,182 @@ async fn migrate_database(
             "The database is not open.".into(),
         ));
     };
-    // The SQL plugin keeps the file in the app's config folder (its `path_mapper`).
+    let database = database_path(&app).map_err(migrate::MigrateError::Open)?;
+    migrate::migrate_with_backup(pool, &database, &migrations.0, &stamp())
+        .await
+        .map(|outcome| outcome.created)
+}
+
+/// The database file. The SQL plugin keeps it in the app's config folder (its `path_mapper`).
+fn database_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     let folder = app
         .path()
         .app_config_dir()
-        .map_err(|error| migrate::MigrateError::Open(error.to_string()))?;
-    let file = DATABASE_URL.trim_start_matches("sqlite:");
-    let stamp = chrono::Local::now().format("%Y-%m-%d-%H%M%S").to_string();
-    migrate::migrate_with_backup(pool, &folder.join(file), &migrations.0, &stamp)
+        .map_err(|error| error.to_string())?;
+    Ok(folder.join(DATABASE_URL.trim_start_matches("sqlite:")))
+}
+
+/// The local date and time that names a copy: `2026-12-11-160500`.
+fn stamp() -> String {
+    chrono::Local::now().format("%Y-%m-%d-%H%M%S").to_string()
+}
+
+/// The open database, or an error for the developer.
+async fn open_pool(instances: &DbInstances) -> Result<sqlx::SqlitePool, String> {
+    match instances.0.read().await.get(DATABASE_URL.as_str()) {
+        Some(DbPool::Sqlite(pool)) => Ok(pool.clone()),
+        _ => Err("The database is not open.".into()),
+    }
+}
+
+/// Copies the database to the folders chosen in Settings (D74). Called before each import.
+/// A failed copy is remembered for Home and does not stop the import.
+#[tauri::command]
+async fn back_up_now(
+    app: tauri::AppHandle,
+    instances: tauri::State<'_, DbInstances>,
+) -> Result<(), String> {
+    let pool = open_pool(&instances).await?;
+    backup::back_up_now(&pool, &database_path(&app)?, &stamp()).await
+}
+
+/// The chosen folders, with their newest copy, for Settings and Home.
+#[tauri::command]
+async fn backup_status(
+    app: tauri::AppHandle,
+    instances: tauri::State<'_, DbInstances>,
+) -> Result<Vec<backup::FolderStatus>, String> {
+    let pool = open_pool(&instances).await?;
+    backup::status(&pool, &database_path(&app)?).await
+}
+
+/// Shows the Mac's folder dialog and saves the folder as backup folder 1 or 2. Returns false
+/// when the editor cancels. Rust shows the dialog, so the web side never names a path (D67).
+#[tauri::command]
+async fn choose_backup_folder(
+    app: tauri::AppHandle,
+    instances: tauri::State<'_, DbInstances>,
+    slot: usize,
+) -> Result<bool, String> {
+    let key = slot_key(slot)?;
+    let Some(chosen) = app.dialog().file().blocking_pick_folder() else {
+        return Ok(false);
+    };
+    let path = chosen.into_path().map_err(|error| error.to_string())?;
+    let pool = open_pool(&instances).await?;
+    backup::set_folder(&pool, key, &path.to_string_lossy())
         .await
-        .map(|outcome| outcome.created)
+        .map_err(|error| error.to_string())?;
+    Ok(true)
+}
+
+#[tauri::command]
+async fn remove_backup_folder(
+    instances: tauri::State<'_, DbInstances>,
+    slot: usize,
+) -> Result<(), String> {
+    let pool = open_pool(&instances).await?;
+    backup::remove_folder(&pool, slot_key(slot)?)
+        .await
+        .map_err(|error| error.to_string())
+}
+
+fn slot_key(slot: usize) -> Result<&'static str, String> {
+    slot.checked_sub(1)
+        .and_then(|index| backup::FOLDER_KEYS.get(index).copied())
+        .ok_or_else(|| format!("There is no backup folder {slot}."))
+}
+
+/// The backup the editor picked for a restore, held here so the web side never names a path.
+struct ChosenBackup(Mutex<Option<PathBuf>>);
+
+/// Shows the Mac's file dialog in backup folder 1. Returns the time the picked file was
+/// saved (`2026-12-11-160500`), or None when the editor cancels.
+#[tauri::command]
+async fn choose_backup(
+    app: tauri::AppHandle,
+    instances: tauri::State<'_, DbInstances>,
+    chosen: tauri::State<'_, ChosenBackup>,
+) -> Result<Option<String>, String> {
+    let mut dialog = app
+        .dialog()
+        .file()
+        .add_filter("Friendly Ledger backup", &["db"]);
+    let pool = open_pool(&instances).await?;
+    if let Some(folder) = backup::status(&pool, &database_path(&app)?)
+        .await?
+        .into_iter()
+        .find(|folder| folder.slot == 1 && folder.found)
+    {
+        dialog = dialog.set_directory(folder.path);
+    }
+    let Some(picked) = dialog.blocking_pick_file() else {
+        return Ok(None);
+    };
+    let path = picked.into_path().map_err(|error| error.to_string())?;
+    let saved = backup::modified_stamp(&path).map_err(|error| error.to_string())?;
+    *chosen.0.lock().map_err(|error| error.to_string())? = Some(path);
+    Ok(Some(saved))
+}
+
+/// Restores the backup picked with `choose_backup`. On success the database is closed, and
+/// the web side reloads the window, which opens and migrates it as at any start.
+#[tauri::command]
+async fn restore_backup(
+    app: tauri::AppHandle,
+    instances: tauri::State<'_, DbInstances>,
+    chosen: tauri::State<'_, ChosenBackup>,
+    migrations: tauri::State<'_, Migrations>,
+) -> Result<(), backup::RestoreError> {
+    let other = backup::RestoreError::Other;
+    let path = chosen
+        .0
+        .lock()
+        .map_err(|error| other(error.to_string()))?
+        .take()
+        .ok_or_else(|| other("No backup is chosen.".into()))?;
+    let latest = migrations
+        .0
+        .iter()
+        .map(|migration| migration.version)
+        .max()
+        .unwrap_or(0);
+    let database = database_path(&app).map_err(other)?;
+    let mut instances = instances.0.write().await;
+    let Some(DbPool::Sqlite(pool)) = instances.get(DATABASE_URL.as_str()) else {
+        return Err(other("The database is not open.".into()));
+    };
+    let pool = pool.clone();
+    let result = backup::restore(&pool, &database, &path, latest, &stamp()).await;
+    if pool.is_closed() {
+        // `Database.load` opens it again after the reload.
+        instances.remove(DATABASE_URL.as_str());
+    }
+    result.map(|_| ())
+}
+
+/// The copy made when the app closes (D74). A plugin, registered before the SQL plugin, so its
+/// `Exit` handler runs while the database is still open: the SQL plugin closes it on `Exit`.
+/// `Exit` comes both when the window is closed and on Cmd+Q, which sends no `ExitRequested`.
+/// Errors are remembered for Home by `back_up_now`.
+fn backup_on_close() -> tauri::plugin::TauriPlugin<tauri::Wry> {
+    tauri::plugin::Builder::new("backup-on-close")
+        .on_event(|app, event| {
+            if let tauri::RunEvent::Exit = event {
+                tauri::async_runtime::block_on(async {
+                    let Some(instances) = app.try_state::<DbInstances>() else {
+                        return;
+                    };
+                    let (Ok(pool), Ok(database)) =
+                        (open_pool(&instances).await, database_path(app))
+                    else {
+                        return;
+                    };
+                    let _ = backup::back_up_now(&pool, &database, &stamp()).await;
+                });
+            }
+        })
+        .build()
 }
 
 #[derive(serde::Deserialize)]
@@ -164,13 +334,21 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(backup_on_close())
         .plugin(tauri_plugin_sql::Builder::default().build())
         .manage(Migrations(migrate::migrator(migrations)))
+        .manage(ChosenBackup(Mutex::new(None)))
         .invoke_handler(tauri::generate_handler![
             database_url,
             migrate_database,
             run_transaction,
-            export::save_export
+            export::save_export,
+            back_up_now,
+            backup_status,
+            choose_backup_folder,
+            remove_backup_folder,
+            choose_backup,
+            restore_backup
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
