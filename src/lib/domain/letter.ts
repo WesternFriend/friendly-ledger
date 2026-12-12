@@ -369,3 +369,16 @@ export function buildLetter(input: {
 		incomplete: summary.missingDescriptions.length > 0
 	};
 }
+
+/**
+ * The copy of a letter stored when it is marked as sent (`letters.snapshot`, D76). A sent
+ * letter is shown, printed and listed only from this copy, so it never changes.
+ */
+export interface LetterSnapshot {
+	/** The donor's name on the day it was sent. */
+	name: string;
+	summary: LetterSummary;
+	letter: LetterDocument;
+	/** Every payment counted in the letter, refunds included. They become read-only. */
+	paymentIds: number[];
+}

@@ -1,18 +1,18 @@
 # Screen: Letter preview
 
-Status: built on 11 December 2026 for issue #25, without the parts that come with #26.
+Status: built on 11 December 2026 for issue #25. The PDF and sent letters added on 12 December 2026 for issue #26.
 
-Sources: `SPEC.md` sections 3.1, 4.4, 4.5 and 7 (screen 7), decisions D13, D21 and D24, examples E and F, and `glossary.md`. Where the canvas and the spec disagree, the spec wins. The differences are listed at the end.
+Sources: `SPEC.md` sections 3.1, 4.4, 4.5 and 7 (screen 7), decisions D13, D21, D24 and D76, examples E and F, and `glossary.md`. Where the canvas and the spec disagree, the spec wins. The differences are listed at the end.
 
 Route: `/letters/2026/12`, the tax year and the donor's ID. Opened from the letter list on the Year-end letters screen (`letters.md`). The sidebar keeps "Year-end letters" selected.
 
 Design: artboard `LetterPreview` ("Letter preview: contribution only vs. Patron"). Compared on 11 December 2026: the artboard is behind. See "Differences from the canvas".
 
-Where it stands: Built (#25). Artboard behind: see the spec page. PDFs and sending come with #26.
+Where it stands: Built (#25, #26). Artboard behind: see the spec page.
 
 ## Purpose
 
-The editor reads one donor's letter exactly as it will be printed, and sees which parts the app filled in.
+The editor reads one donor's letter as it will be printed, and sees which parts the app filled in. She can save this one letter as a PDF, for example to email it to the donor herself.
 
 ## Layout
 
@@ -26,23 +26,27 @@ From top to bottom:
 
 1. The link "Back to letters", to `/letters`. It opens the year shown at the start, not the year of this letter.
 2. Heading: the donor's name.
-3. The version, in one line:
+3. For a sent letter only: "Sent on Jan 12, 2027. This letter keeps the copy it was sent with. Changes to the donor or to Settings do not change it."
+4. The version, in one line:
    - "Version 1: contributions only."
    - "Version 2: includes a subscription. The letter says what the donor received for each payment that includes one."
-4. "Contribution total for 2026: $295.00".
-5. The payments counted, as a small table: date (`Nov 14, 2026`), paid, contribution. A refund is taken off the payment it belongs to, and that payment shows "Refunded in part or in full" under its date. A refund whose payment is not counted shows its own negative amounts and "Refund". Under the table: "Only categorized payments are counted."
-6. The checkbox "Highlight what the app fills in", on at the start.
-7. "Where each part comes from":
+5. "Contribution total for 2026: $295.00".
+6. The payments counted, as a small table: date (`Nov 14, 2026`), paid, contribution. A refund is taken off the payment it belongs to, and that payment shows "Refunded in part or in full" under its date. A refund whose payment is not counted shows its own negative amounts and "Refund". Under the table: "Only categorized payments are counted."
+7. The checkbox "Highlight what the app fills in", on at the start.
+8. "Where each part comes from":
    - "Donor: the name, the greeting, and the address when one was typed in."
    - "Categorized payments: the contribution total, and for version 2 each payment that includes a subscription."
    - "Settings: the heading, the organization's name and EIN, the closing paragraph and the signer."
    - "Price list: what the donor received, for version 2."
-8. For version 2 only, a note: "Check with the accountant: the wording for payments that include a subscription is new." (D13)
-9. "Previous letter" and "Next letter" buttons, in the order of the letter list. A button is disabled at the start or the end of the list.
+9. For version 2 only, a note: "Check with the accountant: the wording for payments that include a subscription is new." (D13)
+10. The button "Save PDF" (see "PDF").
+11. "Previous letter" and "Next letter" buttons, in the order of the letter list. A button is disabled at the start or the end of the list.
 
 ## The letter
 
-Built when it is shown, from the current settings (`settings.md`, "Letters"). Nothing is stored. Issue #26 stores a copy when a letter is marked as sent.
+A letter that is not sent is built when it is shown, from the current settings (`settings.md`, "Letters"). Nothing is stored.
+
+A sent letter is shown from the copy stored when it was marked as sent (`letters.snapshot`, D76): the same words, date, address, total and payments as on that day. The panel shows the totals and payments from that copy too. Nothing about it is built again.
 
 From top to bottom, as in `SPEC.md` 4.5:
 
@@ -76,7 +80,7 @@ A placeholder the app does not know stays as it is, so a typo in the wording sho
 
 ### Highlight
 
-With "Highlight what the app fills in" on, every filled-in value has a light yellow background: the date, the address block, the greeting, the year, the amounts, the payment dates and the descriptions. A screen reader hears the text without change. The highlight is for the screen only: the printed letter (#26) never has it.
+With "Highlight what the app fills in" on, every filled-in value has a light yellow background: the date, the address block, the greeting, the year, the amounts, the payment dates and the descriptions. A screen reader hears the text without change. The highlight is for the screen only: the PDF never has it.
 
 The highlight color is a paper token, the same in both themes.
 
@@ -88,6 +92,14 @@ When a payment that includes a subscription has no plan (see `letters.md`, "What
 
 When the donor gets no letter for the year (for example after a refund), the page says: "Pat Example gets no 2026 letter. Their contribution total is $0.00." with the link "Back to letters".
 
+## PDF
+
+"Save PDF" saves this one letter as a PDF, made on the Mac with no network, black on white, without the highlight. The suggested file name is the donor's name and the year: "Pat Example 2026 letter.pdf". It is the same page as in the PDF for printing (`letters.md`, "Printing and sending"), set in Times, so the line breaks can differ from the screen.
+
+- A sent letter's PDF is made from its stored copy, at any time.
+- A letter that is not sent: the button is disabled while the Year-end letters checklist has an item that blocks printing, or while this letter is not complete. The line under it says: "You can save the PDF when the items marked To do on Year-end letters are done."
+- Saved: "Saved Pat Example 2026 letter.pdf." Failed: "The PDF could not be saved. Nothing was changed." A character Times cannot print: the same message as on Year-end letters.
+
 ## Loading and errors
 
 - While loading: "Loading the letter…"
@@ -95,7 +107,8 @@ When the donor gets no letter for the year (for example after a refund), the pag
 
 ## Not built here
 
-- "Export PDF" and "Edit wording": issue #26 and Settings.
+- "Edit wording": no wording editor in v1 (D70).
+- "Mark as sent" for one letter: the Year-end letters screen marks them all.
 - The signature image: the space is left empty.
 
 ## Differences from the canvas
@@ -106,5 +119,5 @@ When the donor gets no letter for the year (for example after a refund), the pag
 | "your Patron subscription payment"                          | "your subscription payment", from the template (D21)         |
 | The date "January 2027"                                     | Today's date in letter format                                |
 | "Contributions only (420)" and "400 + 420" under the donors | The version line, the total and the payments counted         |
-| "Edit wording" and "Export PDF" buttons                     | Not shown until they are built                               |
+| "Edit wording" and "Export PDF" buttons                     | "Save PDF" only. No wording editor (D70)                     |
 | "[Letterhead details to come: …]" under the heading         | Not shown: the heading is the setting (open question 2)      |

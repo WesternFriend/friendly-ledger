@@ -118,10 +118,14 @@
 			shown
 		);
 	});
-	const readOnly = $derived(
+	const closedText = $derived(
 		month?.closed
 			? `${monthName(monthKey)} is closed. Reopen it from Home to change a payment.`
 			: null
+	);
+	// A payment in a sent letter never changes (D76).
+	const readOnly = $derived(
+		closedText ?? (current?.inSentLetter ? 'This payment is in a letter that was sent.' : null)
 	);
 
 	function plural(count: number, one: string, many: string): string {
@@ -235,7 +239,8 @@
 
 	/** Why a row of the table cannot be ticked, or null when it can. */
 	function untickable(payment: PaymentView): string | null {
-		if (readOnly !== null) return 'the month is closed';
+		if (closedText !== null) return 'the month is closed';
+		if (payment.inSentLetter) return 'it is in a letter that was sent';
 		if (payment.status !== 'suggested') return 'only suggested payments can be confirmed together';
 		if (tickedKey !== null && similarKey(payment) !== tickedKey)
 			return 'it has another reason than the ticked payments';
