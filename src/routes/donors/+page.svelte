@@ -75,10 +75,10 @@
 								{#if donor.emails[0]}<div class="muted small">{donor.emails[0]}</div>{/if}
 							</td>
 							<td>
-								{#if donor.noAddress}<div><span aria-hidden="true">i</span> No address</div>{/if}
-								{#if donor.possibleMatch}<div>
-										<span aria-hidden="true">?</span> Possible match
-									</div>{/if}
+								<div class="flags">
+									{#if donor.noAddress}<span class="flag">No address</span>{/if}
+									{#if donor.possibleMatch}<span class="flag warn">Possible match</span>{/if}
+								</div>
 							</td>
 							<td class="amount">{formatCents(donor.totalCents)}</td>
 						</tr>
@@ -92,6 +92,25 @@
 <style>
 	.small {
 		font-size: 13px;
+	}
+	.flags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+	}
+	.flag {
+		padding: 2px 10px;
+		font-size: 13px;
+		white-space: nowrap;
+		color: var(--text-muted);
+		background: var(--surface-2);
+		border: 1px solid var(--border);
+		border-radius: 999px;
+	}
+	.flag.warn {
+		color: var(--warn-text);
+		background: var(--warn-bg);
+		border-color: transparent;
 	}
 	.search {
 		display: flex;

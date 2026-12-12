@@ -7,6 +7,7 @@ INSERT INTO classes (code, name, sort_order) VALUES
   ('books', 'Books', 3);
 
 -- Names keep the editor's spelling. default_class is set only where her coded sheet shows one.
+-- 610.2, 630.41 and 630.42 are her codes for payments out (issue #14, 12 December 2026).
 INSERT INTO accounts (code, name, kind, letter_role, default_class) VALUES
   ('400', 'Subscriptions', 'income', 'value', 'magazine'),
   ('410', 'Ad Revenue', 'income', 'none', NULL),
@@ -18,7 +19,10 @@ INSERT INTO accounts (code, name, kind, letter_role, default_class) VALUES
   ('430', 'YM Subsidies', 'income', 'none', NULL),
   ('450', 'Interest Inc.', 'income', 'none', NULL),
   ('465', 'Sales - Backlist', 'income', 'none', 'books'),
-  ('620.9', 'Online Sales Fees', 'expense', 'none', NULL);
+  ('610.2', 'Travel for Fellow', 'expense', 'none', NULL),
+  ('620.9', 'Online Sales Fees', 'expense', 'none', NULL),
+  ('630.41', 'Maintenance Technical/Web', 'expense', 'none', NULL),
+  ('630.42', 'misc online service fees', 'expense', 'none', NULL);
 
 INSERT INTO sheet_categories (category, account_code) VALUES
   ('400 - subscription', '400'),

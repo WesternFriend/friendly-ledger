@@ -100,13 +100,11 @@
 {:else}
 	<h1>{view.fields.name}</h1>
 	{#if view.fields.addressLine1 === ''}
-		<p>
-			<span aria-hidden="true">i</span> No address. The letter starts with the date and the greeting.
-		</p>
+		<p class="notice">No address. The letter starts with the date and the greeting.</p>
 	{/if}
 	{#if view.possibleMatch}
-		<p>
-			<span aria-hidden="true">?</span> Possible match:
+		<p class="notice warn">
+			Possible match:
 			<a href={resolve('/donors/[donor]', { donor: String(view.possibleMatch.id) })}>
 				{view.possibleMatch.name}
 			</a>
