@@ -25,6 +25,8 @@ pub enum MigrateError {
 pub struct Outcome {
     /// The copy made before migrating, if one was needed.
     pub backup: Option<PathBuf>,
+    /// True when no migration had been applied before: the database is new.
+    pub created: bool,
 }
 
 pub fn migrator(migrations: Vec<Migration>) -> Migrator {
@@ -153,7 +155,10 @@ pub async fn migrate_with_backup(
         .run(pool)
         .await
         .map_err(|error| MigrateError::Migration(error.to_string()))?;
-    Ok(Outcome { backup })
+    Ok(Outcome {
+        backup,
+        created: applied.is_empty(),
+    })
 }
 
 #[cfg(test)]
@@ -271,6 +276,7 @@ mod tests {
             .unwrap();
 
         assert_eq!(outcome.backup, None);
+        assert!(!outcome.created);
         assert_eq!(backups(&database), Vec::<String>::new());
         assert_eq!(versions(&pool).await, vec![1, 2]);
     }
@@ -285,6 +291,7 @@ mod tests {
             .unwrap();
 
         assert_eq!(outcome.backup, None);
+        assert!(outcome.created);
         assert_eq!(backups(&database), Vec::<String>::new());
         assert_eq!(versions(&pool).await, vec![1, 2]);
     }

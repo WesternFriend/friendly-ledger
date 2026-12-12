@@ -1,5 +1,7 @@
 mod export;
 
+use std::sync::LazyLock;
+
 use serde_json::Value;
 use tauri::Manager;
 use tauri_plugin_sql::{DbInstances, DbPool, Migration, MigrationKind};
@@ -7,24 +9,54 @@ use tauri_plugin_sql::{DbInstances, DbPool, Migration, MigrationKind};
 mod migrate;
 
 // Debug builds use their own database file, so `npm run db:reset` can never touch a real
-// database (docs/decisions/D20.md). This is the only place the file name is decided:
-// the web side asks for it with the `database_url` command.
-const DATABASE_URL: &str = if cfg!(debug_assertions) {
-    "sqlite:friendly-ledger-dev.db"
-} else {
-    "sqlite:friendly-ledger.db"
-};
+// database (docs/decisions/D20.md). Each checkout or worktree gets its own file, named after
+// its folder, so two branches with different migrations never share one (D75). This is the
+// only place the file name is decided: the web side asks for it with the `database_url`
+// command. `scripts/db-reset.js` works out the same name.
+static DATABASE_URL: LazyLock<String> = LazyLock::new(|| {
+    #[cfg(debug_assertions)]
+    {
+        format!("sqlite:{}", dev_file_name(env!("CARGO_MANIFEST_DIR")))
+    }
+    #[cfg(not(debug_assertions))]
+    {
+        "sqlite:friendly-ledger.db".to_string()
+    }
+});
+
+/// `friendly-ledger-dev-<folder>.db`, the folder being the checkout that holds `src-tauri`.
+/// Characters other than letters, digits, `-` and `_` become `-`.
+#[cfg(any(debug_assertions, test))]
+fn dev_file_name(manifest_dir: &str) -> String {
+    let folder = std::path::Path::new(manifest_dir)
+        .parent()
+        .and_then(|path| path.file_name())
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let folder: String = folder
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+                c
+            } else {
+                '-'
+            }
+        })
+        .collect();
+    format!("friendly-ledger-dev-{folder}.db")
+}
 
 #[tauri::command]
-fn database_url() -> &'static str {
-    DATABASE_URL
+fn database_url() -> String {
+    DATABASE_URL.clone()
 }
 
 /// The migrations, held until the web side asks for them to be applied.
 struct Migrations(sqlx::migrate::Migrator);
 
 /// Applies the pending migrations, after copying the database to `backups/` when it already
-/// holds records (decision D64). The web side calls this right after `Database.load`, which
+/// holds records (decision D64). Returns true when the database was new (no migration applied
+/// before), so a debug build can fill it with fake data (D75). The web side calls this right after `Database.load`, which
 /// opens the file but no longer migrates it. Calling it again does nothing once nothing is
 /// pending.
 #[tauri::command]
@@ -32,9 +64,9 @@ async fn migrate_database(
     app: tauri::AppHandle,
     instances: tauri::State<'_, DbInstances>,
     migrations: tauri::State<'_, Migrations>,
-) -> Result<(), migrate::MigrateError> {
+) -> Result<bool, migrate::MigrateError> {
     let instances = instances.0.read().await;
-    let Some(DbPool::Sqlite(pool)) = instances.get(DATABASE_URL) else {
+    let Some(DbPool::Sqlite(pool)) = instances.get(DATABASE_URL.as_str()) else {
         return Err(migrate::MigrateError::Open(
             "The database is not open.".into(),
         ));
@@ -48,7 +80,7 @@ async fn migrate_database(
     let stamp = chrono::Local::now().format("%Y-%m-%d-%H%M%S").to_string();
     migrate::migrate_with_backup(pool, &folder.join(file), &migrations.0, &stamp)
         .await
-        .map(|_| ())
+        .map(|outcome| outcome.created)
 }
 
 #[derive(serde::Deserialize)]
@@ -68,7 +100,7 @@ async fn run_transaction(
     statements: Vec<Statement>,
 ) -> Result<(), String> {
     let instances = instances.0.read().await;
-    let Some(DbPool::Sqlite(pool)) = instances.get(DATABASE_URL) else {
+    let Some(DbPool::Sqlite(pool)) = instances.get(DATABASE_URL.as_str()) else {
         return Err("The database is not open.".into());
     };
     run_statements(pool, statements).await
@@ -154,6 +186,18 @@ mod tests {
             sql: sql.into(),
             params,
         }
+    }
+
+    #[test]
+    fn each_checkout_gets_its_own_dev_database() {
+        assert_eq!(
+            dev_file_name("/code/friendly-ledger/src-tauri"),
+            "friendly-ledger-dev-friendly-ledger.db"
+        );
+        assert_eq!(
+            dev_file_name("/code/friendly-ledger/.claude/worktrees/donors list/src-tauri"),
+            "friendly-ledger-dev-donors-list.db"
+        );
     }
 
     async fn pool() -> sqlx::SqlitePool {

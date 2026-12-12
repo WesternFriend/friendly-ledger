@@ -50,7 +50,7 @@ mise exec -- npm run db:reset    # only before the first release, after editing 
 (cd src-tauri && mise exec -- cargo check)
 ```
 
-`db:reset` deletes only `friendly-ledger-dev.db`, the debug build's database. It never touches `friendly-ledger.db`. Close the app first.
+`db:reset` deletes only this checkout's `friendly-ledger-dev-<folder>.db`, the debug build's database (D75). The next start builds it again with fake data. It never touches `friendly-ledger.db`. Close the app first.
 
 ## 6. Say it in your report
 
