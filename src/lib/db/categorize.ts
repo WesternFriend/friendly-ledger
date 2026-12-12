@@ -41,6 +41,8 @@ export interface PaymentView {
 	timeZone: string;
 	/** The year whose letter this payment belongs to. */
 	taxYear: number;
+	/** True when the payment is counted in a letter that was sent: it cannot be changed (D76). */
+	inSentLetter: boolean;
 	/**
 	 * The donor's contribution total for the tax year from their other confirmed payments.
 	 * 0 for a payment with no donor.
@@ -163,6 +165,7 @@ export async function loadChoices(sql: Sql): Promise<Choices> {
 
 interface PaymentRow {
 	id: number;
+	in_sent_letter: number;
 	source: 'paypal' | 'check';
 	check_number: string | null;
 	date_local: string;
@@ -204,6 +207,15 @@ interface LineRow {
 	source: LineSource;
 }
 
+/**
+ * The IDs of the payments counted in a sent letter, from the letters' stored copies (D76).
+ * A copy that is not JSON counts as holding no payment.
+ */
+export const SENT_PAYMENT_IDS = `(
+	SELECT ids.value FROM letters,
+	  json_each(CASE WHEN json_valid(letters.snapshot) THEN letters.snapshot ELSE '{}' END, '$.paymentIds') AS ids
+	WHERE letters.status = 'sent')`;
+
 const PAYMENT_SELECT = `
 	SELECT payments.id, payments.source, payments.check_number, payments.date_local, payments.time_local, payments.time_zone,
 	       payments.description_raw, payments.gross_cents, payments.fee_cents, payments.currency,
@@ -211,6 +223,7 @@ const PAYMENT_SELECT = `
 	       payments.payer_email_raw, payments.status, payments.suggestion_code,
 	       payments.suggestion_params, payments.suggested_plan_id, payments.reference_txn_id,
 	       payments.import_batch_id, payments.tax_year,
+	       payments.id IN ${SENT_PAYMENT_IDS} AS in_sent_letter,
 	       (SELECT COALESCE(SUM(allocations.amount_cents), 0)
 	        FROM payments AS other
 	        JOIN allocations ON allocations.payment_id = other.id
@@ -252,6 +265,7 @@ function toView(
 	const reference = row.reference_txn_id;
 	return {
 		id: row.id,
+		inSentLetter: row.in_sent_letter === 1,
 		source: row.source,
 		checkNumber: row.check_number,
 		dateLocal: row.date_local,
@@ -348,6 +362,12 @@ async function assertOpen(sql: Sql, paymentIds: readonly number[]): Promise<void
 	);
 	if ((row?.closed ?? 0) > 0)
 		throw new Error('This month is closed. Reopen it to change a payment.');
+	const [sent] = await sql.select<{ n: number }>(
+		`SELECT COUNT(*) AS n FROM payments
+		 WHERE payments.id IN ${SENT_PAYMENT_IDS} AND payments.id IN (${placeholders(paymentIds.length)})`,
+		[...paymentIds]
+	);
+	if ((sent?.n ?? 0) > 0) throw new Error('This payment is in a letter that was sent.');
 }
 
 function replaceLines(paymentId: number, lines: readonly PaymentLine[]): Statement[] {

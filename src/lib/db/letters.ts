@@ -1,17 +1,19 @@
-// What the Year-end letters and Letter preview screens read (docs/screens/letters.md and
-// letter-preview.md). The rules are in src/lib/domain/letter.ts. Nothing here writes a letter:
-// storing letters, PDFs and "Mark as sent" come with issue #26.
+// What the Year-end letters and Letter preview screens read, and "Mark as sent", which stores
+// a copy of each letter (docs/screens/letters.md and letter-preview.md, decision D76). The
+// rules are in src/lib/domain/letter.ts. A sent letter is read only from its stored copy.
 
 import {
 	buildLetter,
 	summarizeLetter,
 	type LetterDocument,
 	type LetterDonor,
+	type LetterSnapshot,
 	type LetterSummary,
 	type LetterTemplates,
 	type YearPayment
 } from '../domain/letter.ts';
-import { placeholders, type Sql } from './sql.ts';
+import type { Recipient } from '../domain/recipients.ts';
+import { placeholders, type Sql, type Statement } from './sql.ts';
 
 interface DonorRow {
 	id: number;
@@ -31,6 +33,8 @@ export interface LetterRow {
 	totalCents: number;
 	version: 1 | 2;
 	hasAddress: boolean;
+	/** The day the letter was marked as sent (YYYY-MM-DD), or null for a draft. */
+	sentAt: string | null;
 }
 
 export interface MissingDescription {
@@ -170,32 +174,77 @@ function byName(a: { name: string }, b: { name: string }): number {
 	return a.name.localeCompare(b.name, 'en', { sensitivity: 'base' });
 }
 
+interface SentLetter {
+	sentAt: string;
+	snapshot: LetterSnapshot;
+}
+
+/** The sent letters of a tax year by donor, from their stored copies. */
+async function loadSentLetters(sql: Sql, year: number): Promise<Map<number, SentLetter>> {
+	const rows = await sql.select<{ donor_id: number; sent_at: string | null; snapshot: string }>(
+		`SELECT donor_id, sent_at, snapshot FROM letters
+		 WHERE tax_year = ? AND status = 'sent' AND json_valid(snapshot) ORDER BY id`,
+		[year]
+	);
+	return new Map(
+		rows.map((row) => [
+			row.donor_id,
+			{
+				sentAt: (row.sent_at ?? '').slice(0, 10),
+				snapshot: JSON.parse(row.snapshot) as LetterSnapshot
+			}
+		])
+	);
+}
+
 interface YearLetters {
+	/** The confirmed payments of the year by donor. */
+	payments: Map<number, YearPayment[]>;
 	summaries: Map<number, LetterSummary>;
+	sent: Map<number, SentLetter>;
 	donors: Map<number, DonorRow>;
-	/** Donors who get a letter, sorted by name. */
+	/** Donors who get a letter, sorted by name. A sent letter comes from its stored copy. */
 	letters: LetterRow[];
 }
 
 async function loadYearLetters(sql: Sql, year: number): Promise<YearLetters> {
-	const payments = await loadYearPayments(sql, year);
+	const [payments, sent] = await Promise.all([
+		loadYearPayments(sql, year),
+		loadSentLetters(sql, year)
+	]);
 	const summaries = new Map<number, LetterSummary>();
 	for (const [donorId, list] of payments) summaries.set(donorId, summarizeLetter(list));
 	const donors = await loadDonors(sql, [...summaries.keys()]);
 	const letters: LetterRow[] = [];
+	for (const [donorId, { sentAt, snapshot }] of sent) {
+		letters.push({
+			donorId,
+			name: snapshot.name,
+			totalCents: snapshot.summary.totalCents,
+			version: snapshot.summary.version,
+			hasAddress: snapshot.letter.address !== null,
+			sentAt
+		});
+	}
 	for (const [donorId, summary] of summaries) {
 		const donor = donors.get(donorId);
-		if (!summary.getsLetter || donor === undefined) continue;
+		if (!summary.getsLetter || donor === undefined || sent.has(donorId)) continue;
 		letters.push({
 			donorId,
 			name: donor.display_name,
 			totalCents: summary.totalCents,
 			version: summary.version,
-			hasAddress: hasAddress(donor)
+			hasAddress: hasAddress(donor),
+			sentAt: null
 		});
 	}
 	letters.sort((a, b) => byName(a, b) || a.donorId - b.donorId);
-	return { summaries, donors, letters };
+	return { payments, summaries, sent, donors, letters };
+}
+
+/** True while an item that blocks printing is open (letters.md, "Before you send"). */
+export function printingBlocked(checklist: LettersChecklist): boolean {
+	return checklist.toCategorize > 0 || checklist.missingDescriptions.length > 0;
 }
 
 async function loadPossibleMatches(
@@ -212,10 +261,11 @@ async function loadPossibleMatches(
 		.sort((a, b) => byName(a, b) || a.donorId - b.donorId);
 }
 
-/** Everything the Year-end letters screen shows for one tax year. */
-export async function loadLetters(sql: Sql, year: number): Promise<LettersView> {
-	const [years, yearLetters, todo] = await Promise.all([
-		listTaxYears(sql),
+async function loadYear(
+	sql: Sql,
+	year: number
+): Promise<YearLetters & { checklist: LettersChecklist }> {
+	const [yearLetters, todo] = await Promise.all([
 		loadYearLetters(sql, year),
 		sql.select<{ n: number }>(
 			// The same year rule as the totals: a refund counts in its payment's year (D68).
@@ -232,7 +282,8 @@ export async function loadLetters(sql: Sql, year: number): Promise<LettersView> 
 	const missingDescriptions: MissingDescription[] = [];
 	for (const [donorId, summary] of summaries) {
 		const name = donors.get(donorId)?.display_name ?? '';
-		if (!summary.getsLetter) continue;
+		// A sent letter is not printed again, so its payments no longer block printing.
+		if (!summary.getsLetter || yearLetters.sent.has(donorId)) continue;
 		for (const payment of summary.missingDescriptions) {
 			missingDescriptions.push({
 				id: payment.id,
@@ -246,16 +297,28 @@ export async function loadLetters(sql: Sql, year: number): Promise<LettersView> 
 	missingDescriptions.sort((a, b) => byName(a, b) || a.dateLocal.localeCompare(b.dateLocal));
 
 	return {
-		year,
-		years,
-		letters,
-		totalCents: letters.reduce((sum, letter) => sum + letter.totalCents, 0),
+		...yearLetters,
 		checklist: {
 			toCategorize: todo[0]?.n ?? 0,
 			missingDescriptions,
 			possibleMatches: await loadPossibleMatches(sql, letterDonors),
 			noAddress: letters.filter((letter) => !letter.hasAddress).length
 		}
+	};
+}
+
+/** Everything the Year-end letters screen shows for one tax year. */
+export async function loadLetters(sql: Sql, year: number): Promise<LettersView> {
+	const [years, { letters, checklist }] = await Promise.all([
+		listTaxYears(sql),
+		loadYear(sql, year)
+	]);
+	return {
+		year,
+		years,
+		letters,
+		totalCents: letters.reduce((sum, letter) => sum + letter.totalCents, 0),
+		checklist
 	};
 }
 
@@ -295,6 +358,10 @@ export interface LetterView {
 	summary: LetterSummary;
 	/** null when the donor gets no letter for the year. */
 	letter: LetterDocument | null;
+	/** The day the letter was marked as sent, or null. A sent letter is its stored copy. */
+	sentAt: string | null;
+	/** True when the PDF of a letter that is not sent must wait for the checklist. */
+	blocked: boolean;
 	/** The donors before and after this one in the letter list. */
 	previousDonorId: number | null;
 	nextDonorId: number | null;
@@ -307,14 +374,47 @@ export async function loadLetter(
 	donorId: number,
 	today: string
 ): Promise<LetterView | null> {
-	const [{ letters, summaries, donors }, templates] = await Promise.all([
-		loadYearLetters(sql, year),
+	const [{ letters, summaries, donors, sent, checklist }, templates] = await Promise.all([
+		loadYear(sql, year),
 		loadTemplates(sql)
 	]);
 	const donor = donors.get(donorId) ?? (await loadDonors(sql, [donorId])).get(donorId);
 	if (donor === undefined) return null;
+	const index = letters.findIndex((letter) => letter.donorId === donorId);
+	const around = {
+		previousDonorId: index > 0 ? (letters[index - 1]?.donorId ?? null) : null,
+		nextDonorId: index === -1 ? null : (letters[index + 1]?.donorId ?? null)
+	};
+	const stored = sent.get(donorId);
+	if (stored !== undefined) {
+		const { snapshot } = stored;
+		return {
+			year,
+			donorId,
+			name: snapshot.name,
+			summary: snapshot.summary,
+			letter: snapshot.letter,
+			sentAt: stored.sentAt,
+			blocked: false,
+			...around
+		};
+	}
 	const summary = summaries.get(donorId) ?? summarizeLetter([]);
-	const letterDonor: LetterDonor = {
+	const letter = summary.getsLetter ? draftLetter(templates, donor, year, today, summary) : null;
+	return {
+		year,
+		donorId,
+		name: donor.display_name,
+		summary,
+		letter,
+		sentAt: null,
+		blocked: printingBlocked(checklist) || (letter?.incomplete ?? false),
+		...around
+	};
+}
+
+function letterDonor(donor: DonorRow): LetterDonor {
+	return {
 		name: donor.display_name,
 		greeting: donor.greeting,
 		address: hasAddress(donor)
@@ -328,16 +428,105 @@ export async function loadLetter(
 				}
 			: null
 	};
-	const index = letters.findIndex((letter) => letter.donorId === donorId);
-	return {
-		year,
-		donorId,
-		name: donor.display_name,
-		summary,
-		letter: summary.getsLetter
-			? buildLetter({ templates, donor: letterDonor, year, today, summary })
-			: null,
-		previousDonorId: index > 0 ? (letters[index - 1]?.donorId ?? null) : null,
-		nextDonorId: index === -1 ? null : (letters[index + 1]?.donorId ?? null)
-	};
+}
+
+function draftLetter(
+	templates: LetterTemplates,
+	donor: DonorRow,
+	year: number,
+	today: string,
+	summary: LetterSummary
+): LetterDocument {
+	return buildLetter({ templates, donor: letterDonor(donor), year, today, summary });
+}
+
+/** A letter not sent yet, with what its stored copy would hold. */
+interface DraftLetter {
+	donorId: number;
+	snapshot: LetterSnapshot;
+}
+
+/**
+ * The letters of the year that are not sent yet, in the order of the list, built for `today`.
+ * Refused while an item that blocks printing is open.
+ */
+async function draftLetters(sql: Sql, year: number, today: string): Promise<DraftLetter[]> {
+	const [{ letters, summaries, donors, payments, checklist }, templates] = await Promise.all([
+		loadYear(sql, year),
+		loadTemplates(sql)
+	]);
+	if (printingBlocked(checklist)) {
+		throw new Error('Printing waits until the items marked To do are done.');
+	}
+	const drafts: DraftLetter[] = [];
+	for (const row of letters) {
+		const donor = donors.get(row.donorId);
+		const summary = summaries.get(row.donorId);
+		if (row.sentAt !== null || donor === undefined || summary === undefined) continue;
+		drafts.push({
+			donorId: row.donorId,
+			snapshot: {
+				name: donor.display_name,
+				summary,
+				letter: draftLetter(templates, donor, year, today, summary),
+				paymentIds: (payments.get(row.donorId) ?? []).map((payment) => payment.id)
+			}
+		});
+	}
+	return drafts;
+}
+
+/** The letters for the PDF for printing: every letter not sent yet, in the order of the list. */
+export async function lettersToPrint(
+	sql: Sql,
+	year: number,
+	today: string
+): Promise<{ name: string; letter: LetterDocument }[]> {
+	const drafts = await draftLetters(sql, year, today);
+	return drafts.map(({ snapshot }) => ({ name: snapshot.name, letter: snapshot.letter }));
+}
+
+/**
+ * "Mark as sent": stores a copy of every letter of the year that is not sent yet, dated
+ * `today`, and locks it (D76). Returns how many letters were marked. A donor whose letter is
+ * already sent is never given a second one.
+ */
+export async function markLettersSent(sql: Sql, year: number, today: string): Promise<number> {
+	const drafts = await draftLetters(sql, year, today);
+	const statements: Statement[] = drafts.map(({ donorId, snapshot }) => ({
+		sql: `INSERT INTO letters (donor_id, tax_year, version, status, sent_at, method, snapshot)
+		      SELECT ?, ?, ?, 'sent', ?, 'paper', ?
+		      WHERE NOT EXISTS (SELECT 1 FROM letters
+		                        WHERE donor_id = ? AND tax_year = ? AND status = 'sent')`,
+		params: [
+			donorId,
+			year,
+			snapshot.summary.version,
+			today,
+			JSON.stringify(snapshot),
+			donorId,
+			year
+		]
+	}));
+	if (statements.length > 0) await sql.transaction(statements);
+	return statements.length;
+}
+
+/** The recipient list: every donor who gets a letter, sent or not, in the order of the list. */
+export async function loadRecipients(sql: Sql, year: number): Promise<Recipient[]> {
+	const { letters } = await loadYearLetters(sql, year);
+	const rows = await sql.select<{ donor_id: number; email: string }>(
+		`SELECT COALESCE(donors.merged_into_id, donors.id) AS donor_id, donor_emails.email
+		 FROM donor_emails JOIN donors ON donors.id = donor_emails.donor_id
+		 ORDER BY donor_emails.id`
+	);
+	const emails = new Map<number, string[]>();
+	for (const row of rows)
+		emails.set(row.donor_id, [...(emails.get(row.donor_id) ?? []), row.email]);
+	return letters.map((letter) => ({
+		name: letter.name,
+		emails: emails.get(letter.donorId) ?? [],
+		totalCents: letter.totalCents,
+		version: letter.version
+	}));
 }

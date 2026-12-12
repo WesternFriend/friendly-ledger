@@ -2,14 +2,31 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
-	import { listTaxYears, loadLetters, startYear, type LettersView } from '#lib/db/letters.ts';
+	import {
+		listTaxYears,
+		lettersToPrint,
+		loadLetters,
+		loadRecipients,
+		markLettersSent,
+		printingBlocked,
+		startYear,
+		type LettersView
+	} from '#lib/db/letters.ts';
 	import ChecklistMark from '#lib/components/ChecklistMark.svelte';
 	import { appSql } from '#lib/db/sql.ts';
 	import { formatDate } from '#lib/domain/import-plan.ts';
+	import { letterDate } from '#lib/domain/letter.ts';
 	import { formatCents } from '#lib/domain/money.ts';
+	import { recipientsCsv, versionName } from '#lib/domain/recipients.ts';
+	import { saveExport } from '#lib/save-export.ts';
+	import { saveLettersPdf, type SaveMessage } from '#lib/save-letters.ts';
 
 	let view = $state.raw<LettersView | null>(null);
 	let failed = $state(false);
+	let busy = $state(false);
+	/** The message after the last save or "Mark as sent". */
+	let message = $state<SaveMessage | null>(null);
+	let sendDialog = $state<HTMLDialogElement>();
 
 	function today(): string {
 		const now = new Date();
@@ -35,9 +52,61 @@
 	}
 
 	const checklist = $derived(view?.checklist ?? null);
-	const blocked = $derived(
-		checklist !== null && (checklist.toCategorize > 0 || checklist.missingDescriptions.length > 0)
-	);
+	const blocked = $derived(checklist !== null && printingBlocked(checklist));
+	const drafts = $derived(view?.letters.filter((letter) => letter.sentAt === null).length ?? 0);
+
+	/** Runs one save or change, and shows its message. */
+	async function act(work: () => Promise<SaveMessage | null>) {
+		busy = true;
+		message = null;
+		message = await work();
+		busy = false;
+	}
+
+	function savePdf(year: number) {
+		return act(async () => {
+			try {
+				const letters = await lettersToPrint(appSql, year, today());
+				return await saveLettersPdf(`Letters ${year}.pdf`, letters);
+			} catch {
+				return { kind: 'error', text: 'The PDF could not be saved. Nothing was changed.' };
+			}
+		});
+	}
+
+	function saveRecipients(year: number) {
+		return act(async () => {
+			try {
+				const csv = recipientsCsv(await loadRecipients(appSql, year));
+				const saved = await saveExport(
+					`Letter recipients ${year}.csv`,
+					new TextEncoder().encode(csv)
+				);
+				return saved === null ? null : { kind: 'ok', text: `Saved ${saved}.` };
+			} catch {
+				return {
+					kind: 'error',
+					text: 'The recipient list could not be saved. Nothing was changed.'
+				};
+			}
+		});
+	}
+
+	function markSent(year: number) {
+		sendDialog?.close();
+		return act(async () => {
+			try {
+				const n = await markLettersSent(appSql, year, today());
+				await load(year);
+				return { kind: 'ok', text: `${count(n, 'letter is', 'letters are')} marked as sent.` };
+			} catch {
+				return {
+					kind: 'error',
+					text: 'The letters could not be marked as sent. Nothing was changed.'
+				};
+			}
+		});
+	}
 </script>
 
 {#if failed}
@@ -56,6 +125,7 @@
 				<select
 					value={view.year}
 					onchange={(event) => {
+						message = null;
 						void load(Number(event.currentTarget.value));
 					}}
 				>
@@ -174,6 +244,41 @@
 			{:else}
 				<h2 id="letters-heading">{count(view.letters.length, 'letter', 'letters')}</h2>
 				<p class="muted">Total of all letters: {formatCents(view.totalCents)}</p>
+				{@const year = view.year}
+				<div class="actions">
+					<button
+						type="button"
+						class="button"
+						disabled={busy || blocked || drafts === 0}
+						onclick={() => savePdf(year)}
+					>
+						Save letters for printing (PDF)
+					</button>
+					<button
+						type="button"
+						class="button secondary"
+						disabled={busy}
+						onclick={() => saveRecipients(year)}
+					>
+						Save recipient list (CSV)
+					</button>
+					<button
+						type="button"
+						class="button secondary"
+						disabled={busy || blocked || drafts === 0}
+						onclick={() => sendDialog?.showModal()}
+					>
+						Mark as sent…
+					</button>
+				</div>
+				{#if drafts === 0}
+					<p class="muted">Every {year} letter is sent.</p>
+				{/if}
+				{#if message}
+					<p class={['notice', message.kind]} role={message.kind === 'error' ? 'alert' : 'status'}>
+						{message.text}
+					</p>
+				{/if}
 				<table class="list">
 					<thead>
 						<tr>
@@ -198,9 +303,9 @@
 									</a>
 								</td>
 								<td class="amount">{formatCents(letter.totalCents)}</td>
-								<td>{letter.version === 2 ? 'Includes a subscription' : 'Contributions only'}</td>
+								<td>{versionName(letter.version)}</td>
 								<td>{letter.hasAddress ? 'Yes' : 'None'}</td>
-								<td>Draft</td>
+								<td>{letter.sentAt === null ? 'Draft' : `Sent on ${formatDate(letter.sentAt)}`}</td>
 							</tr>
 						{/each}
 					</tbody>
@@ -209,6 +314,28 @@
 			{/if}
 		</section>
 	</div>
+
+	<dialog bind:this={sendDialog} aria-labelledby="send-heading">
+		<h2 id="send-heading">Mark {count(drafts, 'letter', 'letters')} as sent?</h2>
+		<p>
+			Each letter keeps the copy it has now, dated today, {letterDate(today())}. A sent letter never
+			changes, and its payments can no longer be changed on Categorize payments. This cannot be
+			undone.
+		</p>
+		<div class="actions">
+			<button
+				type="button"
+				class="button"
+				disabled={busy}
+				onclick={() => markSent(view?.year ?? 0)}
+			>
+				Mark as sent
+			</button>
+			<button type="button" class="button secondary" onclick={() => sendDialog?.close()}>
+				Cancel
+			</button>
+		</div>
+	</dialog>
 {/if}
 
 <style>
@@ -252,6 +379,13 @@
 		display: flex;
 		gap: 10px;
 		padding: 8px 0;
+	}
+
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin: 12px 0;
 	}
 
 	.names {

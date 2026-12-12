@@ -8,7 +8,7 @@ Route: `/donors/12`, the donor's ID. The page has no tax year: it shows all of t
 
 Design: none yet. `SPEC.md` 7 lists the screen as "Not designed yet". There is no artboard.
 
-Where it stands: Built (#23). No artboard yet.
+Where it stands: Built (#23). Sent letters added with #26. No artboard yet.
 
 ## Purpose
 
@@ -62,15 +62,13 @@ Each year ends with "Contribution total for 2026: $250.00." This is the amount o
 
 ## Letters
 
-The donor's stored letters, newest year first. Each shows the year, the version and the status. The version is "Contributions only" or "Includes a subscription". The status is "Draft", "Ready" or "Sent on Jan 12, 2027".
+The donor's sent letters, newest year first. A letter is stored only when it is marked as sent on Year-end letters (D76). Each shows the year, the version and "Sent on Jan 12, 2027", with the link "Open letter" to the letter preview, which shows the stored copy. The version is "Contributions only" or "Includes a subscription".
 
 A sent letter shows the line: "This letter keeps the copy it was sent with. Changes to the donor or to Settings do not change it."
 
 The donor may get a letter for the year the Year-end letters screen starts on (`letters.md`, "Tax year") that is not stored yet. Then the list shows "2026: not sent yet." with the link "Open letter" to the letter preview. Other years get no such line.
 
 When there is neither: "No letters yet."
-
-Letters are stored and marked as sent with issue #26. Until then the list shows only "not sent yet" lines.
 
 ## Loading and errors
 
