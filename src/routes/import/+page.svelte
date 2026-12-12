@@ -17,7 +17,6 @@
 		formatDate,
 		type ImportPlan
 	} from '#lib/domain/import-plan.ts';
-	import { formatCents } from '#lib/domain/money.ts';
 	import { OTHER_CURRENCY_REASON } from '#lib/domain/suggestions.ts';
 
 	// docs/screens/import.md. Nothing is saved until "Import".
@@ -403,13 +402,6 @@
 					: `${noId(plan)} payments have no PayPal transaction ID. They go to Needs your decision.`}
 			</p>
 		{/if}
-		{#each plan.unknownNegative as row (row.rowNumber)}
-			<p class="notice warn">
-				Not imported, please check: "{row.description}" (row {row.rowNumber}, {formatCents(
-					row.grossCents
-				)}).
-			</p>
-		{/each}
 		{#each plan.unreadable as row (row.rowNumber)}
 			<p class="notice warn">Row {row.rowNumber} was not imported: {row.reason}</p>
 		{/each}

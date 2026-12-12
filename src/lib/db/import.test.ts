@@ -92,8 +92,8 @@ describe('saveImport', () => {
 		const prepared = await plan(statement);
 		const batchId = await saveImport(sql, 'paypal-statement.csv', prepared);
 
-		expect(count('payments')).toBe(34);
-		expect(count('payments', `import_batch_id = ${batchId}`)).toBe(34);
+		expect(count('payments')).toBe(36);
+		expect(count('payments', `import_batch_id = ${batchId}`)).toBe(36);
 		expect(count('donors')).toBe(prepared.newDonors.length);
 		expect(count('payments', 'month_id IS NULL')).toBe(0);
 		expect(count('months')).toBe(4);
@@ -112,6 +112,26 @@ describe('saveImport', () => {
 				     OR (payments.status <> 'suggested' AND COUNT(allocations.id) > 0)`
 			)
 		).toEqual([]);
+	});
+
+	it('A14: stores a payment out with no donor and no lines, and creates no donor', async () => {
+		await saveImport(sql, 'paypal-statement.csv', await plan(statement));
+		expect(
+			sql.all(
+				`SELECT gross_cents, donor_id, is_payment_out, status, suggestion_code
+				 FROM payments WHERE external_id = 'FAKE0000000000042'`
+			)
+		).toEqual([
+			{
+				gross_cents: -4900,
+				donor_id: null,
+				is_payment_out: 1,
+				status: 'needs_decision',
+				suggestion_code: 'payment_out'
+			}
+		]);
+		expect(count('payments', 'is_payment_out = 1')).toBe(2);
+		expect(count('donors', "display_name = 'Sample Web Hosting'")).toBe(0);
 	});
 
 	it('stores what the Categorize screen needs for a payment', async () => {
@@ -182,7 +202,7 @@ describe('saveImport', () => {
 		await saveImport(sql, 'paypal-statement.csv', await plan(statement));
 		const again = await plan(statement);
 		expect(again.payments).toHaveLength(0);
-		expect(again.duplicates).toHaveLength(34);
+		expect(again.duplicates).toHaveLength(36);
 		expect(again.newDonors).toHaveLength(0);
 	});
 
@@ -190,7 +210,7 @@ describe('saveImport', () => {
 		await saveImport(sql, 'paypal-statement.csv', await plan(statement));
 		const again = await plan(excelStatement);
 		expect(again.payments).toHaveLength(0);
-		expect(again.duplicates).toHaveLength(33);
+		expect(again.duplicates).toHaveLength(35);
 		expect(again.unreadable).toHaveLength(1);
 	});
 
@@ -204,7 +224,7 @@ describe('saveImport', () => {
 		sql.run("UPDATE months SET status = 'open' WHERE year = 2026 AND month = 10");
 		const second = await plan(statement);
 		expect(second.payments).toHaveLength(12);
-		expect(second.duplicates).toHaveLength(22);
+		expect(second.duplicates).toHaveLength(24);
 	});
 
 	it('saves nothing when one statement fails', async () => {
@@ -245,9 +265,9 @@ describe('listImports and undoImport', () => {
 				fileName: 'paypal-statement.csv',
 				dateFrom: '2026-10-01',
 				dateTo: '2027-01-01',
-				newPayments: 34,
+				newPayments: 36,
 				duplicates: 0,
-				paymentCount: 34,
+				paymentCount: 36,
 				confirmedCount: 0,
 				undoBlocked: null
 			}
@@ -296,7 +316,7 @@ describe('listImports and undoImport', () => {
 			'This import has payments in a closed month.'
 		);
 		await expect(undoImport(sql, batchId)).rejects.toThrow('closed month');
-		expect(count('payments')).toBe(34);
+		expect(count('payments')).toBe(36);
 	});
 });
 

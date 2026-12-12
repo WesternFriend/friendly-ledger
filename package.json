@@ -18,7 +18,7 @@
 		"format": "prettier --write .",
 		"test:unit": "vitest",
 		"test": "npm run test:unit -- --run",
-		"tauri": "tauri",
+		"tauri": "node scripts/tauri.js",
 		"db:reset": "node scripts/db-reset.js",
 		"fake:paypal": "node scripts/fake-paypal-csv.ts"
 	},

@@ -136,6 +136,14 @@ describe('schema rules', () => {
 		expect(all('SELECT COUNT(*) AS n FROM payments')).toEqual([{ n: 1 }]);
 	});
 
+	it('mark a payment as money in unless it is a payment out, and accept only 0 or 1 (D78)', () => {
+		insertPayment('FAKE0000000000003');
+		expect(one('SELECT is_payment_out FROM payments').is_payment_out).toBe(0);
+		expect(() => {
+			db.exec('UPDATE payments SET is_payment_out = 2');
+		}).toThrow();
+	});
+
 	it('start a payment as "needs decision" and delete its split lines with it', () => {
 		insertPayment('FAKE0000000000002');
 		const payment = one('SELECT id, status FROM payments');

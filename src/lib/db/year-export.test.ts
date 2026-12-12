@@ -20,8 +20,8 @@ interface Line {
 /** A payment with its split lines. Fake names only. */
 function payment(fields: {
 	name: string;
-	/** No donor: the name is only the payer's name from PayPal. */
-	noDonor?: boolean;
+	/** A payment out (D78): no donor, the payee's name from PayPal. */
+	paymentOut?: boolean;
 	date: string;
 	taxYear?: number;
 	gross: number;
@@ -32,13 +32,13 @@ function payment(fields: {
 	lines?: Line[];
 }): void {
 	const id = nextId++;
-	if (!fields.noDonor) {
+	if (!fields.paymentOut) {
 		sql.run('INSERT INTO donors (id, display_name) VALUES (?, ?)', [id, fields.name]);
 	}
 	sql.run(
 		`INSERT INTO payments (id, source, external_id, date_local, time_local, time_zone, tax_year,
-		   gross_cents, fee_cents, payer_name_raw, donor_id, status, check_number)
-		 VALUES (?, ?, ?, ?, '10:00:00', 'America/Los_Angeles', ?, ?, ?, ?, ?, ?, ?)`,
+		   gross_cents, fee_cents, payer_name_raw, donor_id, status, check_number, is_payment_out)
+		 VALUES (?, ?, ?, ?, '10:00:00', 'America/Los_Angeles', ?, ?, ?, ?, ?, ?, ?, ?)`,
 		[
 			id,
 			fields.source ?? 'paypal',
@@ -48,9 +48,10 @@ function payment(fields: {
 			fields.gross,
 			fields.fee ?? 0,
 			fields.name,
-			fields.noDonor ? null : id,
+			fields.paymentOut ? null : id,
 			fields.status ?? 'confirmed',
-			fields.checkNumber ?? null
+			fields.checkNumber ?? null,
+			fields.paymentOut ? 1 : 0
 		]
 	);
 	for (const [index, line] of (fields.lines ?? []).entries()) {
@@ -87,7 +88,7 @@ function fixtureYear(): void {
 	});
 	payment({
 		name: 'Fake Hosting Co',
-		noDonor: true,
+		paymentOut: true,
 		date: '2026-06-10',
 		gross: -2500,
 		lines: [{ account: '630.42', class: 'web', cents: -2500 }]

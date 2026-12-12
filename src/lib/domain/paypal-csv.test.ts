@@ -23,6 +23,7 @@ const ROLES: [string, DescriptionRole][] = [
 	['Donation Payment', 'income'],
 	['Website Payment', 'income'],
 	['Mobile Payment', 'income'],
+	['Express Checkout Payment', 'income'],
 	['Payment Refund', 'refund'],
 	['Chargeback', 'refund'],
 	['General Withdrawal', 'not_money_in'],
@@ -263,12 +264,23 @@ describe('rows', () => {
 			row({ Description: 'Mystery Debit', Gross: '-10.00', Fee: '0.00' })
 		]);
 		expect(rows[0]).toMatchObject({ kind: 'payment', role: 'unknown' });
-		expect(rows[1]).toEqual({
-			kind: 'unknown_negative',
-			rowNumber: 3,
-			description: 'Mystery Debit',
-			grossCents: -1000
+		expect(rows[1]).toMatchObject({
+			kind: 'payment',
+			role: 'payment_out',
+			payment: { rowNumber: 3, description: 'Mystery Debit', grossCents: -1000 }
 		});
+	});
+
+	it('reads any other negative row as a payment out (examples A14, D78)', () => {
+		const rows = read([
+			row({ Description: 'Express Checkout Payment', Gross: '-49.00', Fee: '0.00' }),
+			row({ Description: 'Payment Refund', Gross: '-49.00', 'Reference Txn ID': 'FAKE1' }),
+			row({ Description: 'General Withdrawal', Gross: '-49.00' }),
+			row({ Description: 'Express Checkout Payment', Gross: '-49.00', 'Bank Name': 'Fake Bank' })
+		]);
+		expect(
+			rows.map((outcome) => (outcome.kind === 'payment' ? outcome.role : outcome.kind))
+		).toEqual(['payment_out', 'refund', 'not_money_in', 'not_money_in']);
 	});
 });
 
@@ -284,14 +296,14 @@ function count(rows: RowOutcome[]): Record<string, number> {
 describe('fixture: paypal-statement.csv (as downloaded from PayPal)', () => {
 	const rows = rowsOf(readPayPalCsv(fixture('paypal-statement.csv'), ROLES));
 
-	it('sorts all 41 rows into the right group', () => {
-		expect(rows).toHaveLength(41);
+	it('sorts all 42 rows into the right group', () => {
+		expect(rows).toHaveLength(42);
 		expect(count(rows)).toEqual({
 			'payment:income': 31,
 			'payment:refund': 2,
 			'payment:unknown': 1,
-			not_money_in: 6,
-			unknown_negative: 1
+			'payment:payment_out': 2,
+			not_money_in: 6
 		});
 	});
 
@@ -325,7 +337,7 @@ describe('fixture: paypal-statement-excel.csv (saved again by Excel, examples A1
 	const rows = rowsOf(readPayPalCsv(fixture('paypal-statement-excel.csv'), ROLES));
 
 	it('skips the 30 empty rows and stops the row whose ID Excel changed', () => {
-		expect(rows).toHaveLength(41);
+		expect(rows).toHaveLength(42);
 		expect(rows.filter((outcome) => outcome.kind === 'unreadable')).toEqual([
 			{
 				kind: 'unreadable',
