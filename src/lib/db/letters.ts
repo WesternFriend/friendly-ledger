@@ -95,7 +95,10 @@ interface LineRow {
  * of the payment it takes back (D28). A merged donor counts as the donor it was merged into.
  * The tax year is the one stored with the payment (D16, D29): it is never worked out again.
  */
-async function loadYearPayments(sql: Sql, year: number): Promise<Map<number, YearPayment[]>> {
+export async function loadYearPayments(
+	sql: Sql,
+	year: number
+): Promise<Map<number, YearPayment[]>> {
 	const rows = await sql.select<LineRow>(
 		`SELECT payments.id AS payment_id,
 		        COALESCE(donors.merged_into_id, donors.id) AS donor_id,
