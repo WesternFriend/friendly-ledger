@@ -340,11 +340,11 @@ The schema is in `src-tauri/migrations/0002_schema.sql`, and the seed data (sect
 See the design canvas for layouts. Each screen below exists there.
 
 1. **Home:** months of the tax year (closed / in progress / not started), the current month's checklist (import, checks, categorize, close and export), "Needs your attention" list, totals by account, backup status.
-2. **Import PayPal:** choose file, header check, preview (new, duplicates skipped, not money in, suggestions by type, new subscriptions), confirm. Import history with undo.
+2. **Import PayPal:** choose file, header check, preview (new, duplicates skipped, not money in, suggestions by type, new subscriptions), confirm. Earlier imports with undo.
 3. **Categorize payments:** one at a time (default) and table view. Payment details with Open in PayPal links, donor match, suggestion with reason, split editor with account + class + amount + letter role, quick choices, live "effect on the letter" preview, blocking error when lines do not add up. Offer to apply the same split to similar payments.
 4. **Record checks:** deposit batch, fast keyboard entry, running total vs bank statement.
 5. **Close month and export:** totals by account, export preview in the coded-sheet format, export .xlsx, close/reopen month.
-6. **Year-end letters:** who gets a letter, pre-flight checklist (uncoded payments, possible duplicate donors; missing addresses are information only, not a blocker), letter list with status, export PDFs for print, export recipient list (CSV), mark as sent (locks the letter).
+6. **Year-end letters:** who gets a letter, pre-flight checklist (uncoded payments, possible duplicate donors; missing addresses are information only, not a blocker), letter list with status, "Export the year" (every categorized payment of the year as .xlsx, D79), export PDFs for print, export recipient list (CSV), mark as sent (locks the letter).
 7. **Letter preview:** both versions, highlight of filled-in fields.
 8. **Settings:** organization (legal name, publication name, EIN, return address, time zone), letters (signer, who gets a letter), chart of accounts with letter roles, plans and prices (link to price list), PayPal subscription links, PayPal report format, backups.
 9. **Price list:** per year, editable value per product, computed contribution.
@@ -408,7 +408,7 @@ An "Until answered" line is a placeholder, not a decision. Do not build more on 
 20. Examples C1 (the refund's donor) and C5 were worded by the coding agent, not by the editor. They are unconfirmed.
 21. Answered 11 December 2026: "Deposit on bank statement" is a field she types from the bank statement, so the app can compare it with the checks. The note came from taking it for a total the app works out. A "?" beside the field now explains it (`docs/screens/checks.md`). Later the same day the field became optional (decision D63): a deposit without it is saved and not compared.
 22. From the same check-in: payments out (negative amounts) are to be categorized too. They never appear on letters. Answered 12 December 2026: the codes arrived, and payments out are built (4.1, decision D78, issue #14). Which Description values they carry is still question 13.
-23. From the same check-in: every categorized payment, money in and out, should be exportable as Excel or CSV. The planned export is the coded PayPal sheet (4.2, build step 6). Which columns, and is it one file for PayPal and checks? Tracked in issue #15.
+23. Answered 12 December 2026, on the product owner's behalf, for review (decision D79): "Export the year" on Year-end letters saves every categorized payment of a tax year, PayPal and checks, money in and out, as one `.xlsx` file, one row per split line. Columns: date, source, name, account, class, amount, fee, check number. The coded PayPal sheet (4.2) stays as it is. Tracked in issue #15.
 24. From the same check-in: on Categorize she wants to go back to payments she categorized or skipped, to compare or correct them. Built as "‹ Back" and "Forward ›" over the payments seen (`docs/screens/categorize.md`). To confirm with the editor.
 
 ### MVP boundary

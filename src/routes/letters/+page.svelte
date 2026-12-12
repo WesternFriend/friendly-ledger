@@ -18,14 +18,20 @@
 	import { letterDate } from '#lib/domain/letter.ts';
 	import { formatCents } from '#lib/domain/money.ts';
 	import { recipientsCsv, versionName } from '#lib/domain/recipients.ts';
+	import { writeXlsx } from '#lib/domain/xlsx.ts';
+	import { yearSheetData, yearTitle } from '#lib/domain/year-export.ts';
+	import { loadYearExport } from '#lib/db/year-export.ts';
 	import { saveExport } from '#lib/save-export.ts';
 	import { saveLettersPdf, type SaveMessage } from '#lib/save-letters.ts';
 
 	let view = $state.raw<LettersView | null>(null);
 	let failed = $state(false);
+	let exporting = $state(false);
+	/** The message after the last export. */
+	let message = $state<{ text: string; kind: 'ok' | 'warn' | 'error' } | null>(null);
 	let busy = $state(false);
-	/** The message after the last save or "Mark as sent". */
-	let message = $state<SaveMessage | null>(null);
+	/** The message after the last letter save or "Mark as sent". */
+	let letterMessage = $state<SaveMessage | null>(null);
 	let sendDialog = $state<HTMLDialogElement>();
 
 	function today(): string {
@@ -36,6 +42,7 @@
 
 	async function load(year: number | null = view?.year ?? null) {
 		failed = false;
+		message = null;
 		try {
 			view = await loadLetters(appSql, year ?? startYear(await listTaxYears(appSql), today()));
 		} catch {
@@ -46,6 +53,33 @@
 	onMount(() => {
 		void load();
 	});
+
+	/** Saves every categorized payment of the year where the editor chooses (D79). */
+	async function exportYear(year: number) {
+		exporting = true;
+		message = null;
+		try {
+			const rows = await loadYearExport(appSql, year);
+			if (rows.length === 0) {
+				message = {
+					text: `No payments from ${year} are categorized yet. There is nothing to export.`,
+					kind: 'warn'
+				};
+			} else {
+				const saved = await saveExport(
+					`${yearTitle(year)}.xlsx`,
+					writeXlsx(yearSheetData(year, rows))
+				);
+				if (saved !== null) message = { text: `Saved ${saved}.`, kind: 'ok' };
+			}
+		} catch {
+			message = {
+				text: 'The file could not be saved. Choose another folder and try again.',
+				kind: 'error'
+			};
+		}
+		exporting = false;
+	}
 
 	function count(n: number, one: string, many: string): string {
 		return `${n} ${n === 1 ? one : many}`;
@@ -58,8 +92,8 @@
 	/** Runs one save or change, and shows its message. */
 	async function act(work: () => Promise<SaveMessage | null>) {
 		busy = true;
-		message = null;
-		message = await work();
+		letterMessage = null;
+		letterMessage = await work();
 		busy = false;
 	}
 
@@ -126,6 +160,7 @@
 					value={view.year}
 					onchange={(event) => {
 						message = null;
+						letterMessage = null;
 						void load(Number(event.currentTarget.value));
 					}}
 				>
@@ -134,6 +169,24 @@
 					{/each}
 				</select>
 			</label>
+		{/if}
+		<button
+			type="button"
+			class="button secondary export"
+			disabled={exporting}
+			aria-describedby="export-help"
+			onclick={() => view && exportYear(view.year)}
+		>
+			Export the year
+		</button>
+	</div>
+	<p class="muted" id="export-help">
+		"Export the year" saves every categorized payment of {view.year} as an Excel file (.xlsx). It has
+		money in and money out, PayPal and checks, one row per split line.
+	</p>
+	<div role="status">
+		{#if message}
+			<p class={['notice', message.kind]}>{message.text}</p>
 		{/if}
 	</div>
 	<p class="muted">
@@ -274,9 +327,12 @@
 				{#if drafts === 0}
 					<p class="muted">Every {year} letter is sent.</p>
 				{/if}
-				{#if message}
-					<p class={['notice', message.kind]} role={message.kind === 'error' ? 'alert' : 'status'}>
-						{message.text}
+				{#if letterMessage}
+					<p
+						class={['notice', letterMessage.kind]}
+						role={letterMessage.kind === 'error' ? 'alert' : 'status'}
+					>
+						{letterMessage.text}
 					</p>
 				{/if}
 				<table class="list">
@@ -344,6 +400,10 @@
 		flex-wrap: wrap;
 		gap: 12px;
 		align-items: baseline;
+	}
+
+	.export {
+		margin-left: auto;
 	}
 
 	.columns {
