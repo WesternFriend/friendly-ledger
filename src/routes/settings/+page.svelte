@@ -127,13 +127,14 @@
 		} catch {
 			failed = true;
 		}
-		await refreshBackups();
 		// "Open Settings" on Home's backup notice links to #backups. The section only exists once
 		// the settings are loaded, after the browser's own jump to the anchor, so scroll here.
+		// Before the backup status is read, so a slow read never moves her after she scrolled.
 		if (location.hash === '#backups') {
 			await tick();
 			document.getElementById('backups')?.scrollIntoView();
 		}
+		await refreshBackups();
 	});
 
 	async function chooseAppearance(value: Appearance) {

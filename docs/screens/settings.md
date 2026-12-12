@@ -8,7 +8,7 @@ Route: `/settings`. Sidebar label: "Settings". The Price list at `/settings/pric
 
 Design: artboard `Settings` ("Settings: configuration"). Compared on 3 December 2026: the differences are listed at the end.
 
-Where it stands: Artboard behind: the keywords, the threshold and the payment-list checkbox are gone (D72). Not on the artboard: "Backups" (D74).
+Where it stands: Artboard behind: the keywords, the threshold and the payment-list checkbox are gone (D72). Not on the artboard: "Backups" (D74), and opening at Backups from Home's backup notice.
 
 ## Settings
 
