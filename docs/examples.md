@@ -560,3 +560,35 @@ Expected: the 2026 price is unchanged (price $90.00, value $45.00, the same acco
 
 "Patron print" costs $90.00 since January 1, 2026. The editor sets "Changes start on" to January 1, 2026 and enters the price 96.
 Expected: that price is corrected in place, with no new price added.
+
+---
+
+## J. Year export
+
+### J1. A year of PayPal, checks and a payment out
+
+The 2026 tax year holds:
+
+- PayPal, 11/14/2026, Margaret Example, $90.00, fee -$2.28, confirmed: 400 / magazine $45.00 and 420 / magazine $45.00 (G1).
+- A check dated 3/2/2026, Jordan Example, check number 1042, $120.00, confirmed: 400 / magazine $45.00 and 420 / magazine $75.00.
+- PayPal, 6/10/2026, a payment out to Fake Hosting Co, -$25.00, fee $0.00, confirmed: 630.42 / web -$25.00.
+- PayPal, 11/25/2026, a refund of a $15.00 payment from Casey Example, -$15.00, fee $0.00, confirmed: 420 / web -$15.00.
+- PayPal, 7/1/2026, Ash Example, $40.00, fee -$1.46, marked as not income.
+- PayPal, 8/1/2026, Robin Example, $30.00, fee -$1.17, suggested, not confirmed yet.
+
+The 2025 tax year holds one confirmed PayPal payment from Sam Sample on 12/31/2025, $50.00, 420 / web.
+
+"Export the year" for 2026 saves `Payments 2026.xlsx` with one sheet, "Payments 2026":
+
+| Date       | Source | Name             | Account                           | Class    | Amount | Fee   | Check number |
+| ---------- | ------ | ---------------- | --------------------------------- | -------- | ------ | ----- | ------------ |
+| 3/2/2026   | Check  | Jordan Example   | 400 · Subscriptions               | magazine | 45.00  | 0.00  | 1042         |
+| 3/2/2026   | Check  | Jordan Example   | 420 · Contributions- Individuals  | magazine | 75.00  | 0.00  | 1042         |
+| 6/10/2026  | PayPal | Fake Hosting Co  | 630.42 · misc online service fees | web      | -25.00 | 0.00  |              |
+| 11/14/2026 | PayPal | Margaret Example | 400 · Subscriptions               | magazine | 45.00  | -2.28 |              |
+| 11/14/2026 | PayPal | Margaret Example | 420 · Contributions- Individuals  | magazine | 45.00  | 0.00  |              |
+| 11/25/2026 | PayPal | Casey Example    | 420 · Contributions- Individuals  | web      | -15.00 | 0.00  |              |
+
+Totals: amount $170.00, fee -$2.28.
+
+Why: only confirmed payments are in the file. The payment marked as not income has no split lines, and the suggested one is not categorized yet. The 2025 payment is in the 2025 export. The fee is on a payment's first line only, so the Fee column adds up to the year's fees (D79).
