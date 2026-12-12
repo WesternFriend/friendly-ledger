@@ -9,7 +9,7 @@
 Do all of these before the editor installs the app for the first time.
 
 - [x] Backup before migration: the app copies the database file before it applies migrations (`SPEC.md` section 9, decisions D10 and D64). Done 11 December 2026 (#17): the copies go to `backups/` next to the database.
-- [x] Move the repository to the Western Friend GitHub organization (done 9 December 2026). Update `repository` in `src-tauri/Cargo.toml` (done) and the updater URL (when the updater is added).
+- [x] Move the repository to the Western Friend GitHub organization (done 9 December 2026). Update `repository` in `src-tauri/Cargo.toml` (done) and the updater URL (done 12 December 2026, D77).
 - [x] Decide which Macs to build for: Apple silicon only, macOS 27 or later (D59). The editor's Mac runs macOS 27.0.1.
 - [ ] Sign with the Apple Developer ID and notarize.
 - [ ] Tag the release as `v` and a semantic version, such as `v1.0.0`, matching `version` in `tauri.conf.json`. From this tag on, migrations are frozen (decisions D19 and D56). Test builds use a pre-release tag, such as `v0.1.0-rc.1`, which does not freeze them. Before opening a newer test build, delete the database an older one made (D56 says where). Tags never use build metadata (`+build.1`).
@@ -31,7 +31,7 @@ For now, the developer builds, signs and notarizes each release on their own Mac
    ```
    The script runs every check, including those in "Checking a build", and asks before it uploads the `.dmg` and its checksum to a draft release.
 5. [ ] Open the draft release on GitHub. Download the `.dmg` and open it on a Mac. No security warning should appear.
-6. [ ] Write the release notes in the draft, in plain language. The editor reads them.
+6. [ ] Write the release notes in the draft, in plain language. The editor sees them in the update message in the app (D77), so write what changed for her, not for a developer. Check that the release has `latest.json`, the `.app.tar.gz` and its `.sig` file. Without `latest.json` no installed copy finds the update. `scripts/release-local.sh` does not make or upload these files yet (issue #3).
 7. [ ] Publish the release. A test build is published as a pre-release.
 
 ### Building on the developer's Mac

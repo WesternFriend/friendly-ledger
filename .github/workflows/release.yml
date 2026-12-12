@@ -48,10 +48,13 @@ jobs:
           APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
           APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           missing=0
           for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY \
-                      APPLE_API_KEY APPLE_API_ISSUER APPLE_API_PRIVATE_KEY; do
+                      APPLE_API_KEY APPLE_API_ISSUER APPLE_API_PRIVATE_KEY \
+                      TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD; do
             if [ -z "${!name}" ]; then
               echo "::error::The secret ${name} is not set in the release environment."
               missing=1
@@ -127,6 +130,9 @@ jobs:
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
           APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          # The update key (D77): signs the .app.tar.gz that installed copies download.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tauriScript: mise exec -- npx tauri
           args: --target aarch64-apple-darwin
@@ -135,8 +141,9 @@ jobs:
           releaseBody: Write the release notes here in plain language before publishing. The editor reads them.
           releaseDraft: true
           prerelease: ${{ contains(github.ref_name, '-') }}
-          # Updates come later (issue #3).
-          uploadUpdaterJson: false
+          # latest.json, which installed copies check for updates (D77). Needs
+          # bundle.createUpdaterArtifacts in tauri.conf.json.
+          uploadUpdaterJson: true
 
       - name: Record build provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2

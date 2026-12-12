@@ -334,6 +334,10 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        // In-app updates, always after the editor says yes (D77). The check and the download
+        // run here in Rust, so the window's network rules do not change.
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .plugin(backup_on_close())
         .plugin(tauri_plugin_sql::Builder::default().build())
         .manage(Migrations(migrate::migrator(migrations)))
