@@ -9,6 +9,7 @@ import { devPort } from './dev-port.js';
 
 const args = process.argv.slice(2);
 // Adds a --config to the CLI's own options: before a `--`, after which arguments go to the runner.
+/** @param {Record<string, unknown>} config */
 function addConfig(config) {
 	const end = args.indexOf('--');
 	args.splice(end === -1 ? args.length : end, 0, '--config', JSON.stringify(config));
