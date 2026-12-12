@@ -39,11 +39,12 @@ For now, the developer builds, signs and notarizes each release on their own Mac
 One-time setup:
 
 - The Developer ID Application certificate and its private key are in your login keychain.
-- For updates (D77), the environment has `TAURI_SIGNING_PRIVATE_KEY` (the update key or its path) and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Take them from your password manager; never write them into `release.env` or the repository.
-- A folder next to the repository, `../friendly-ledger-certs` (or set `FRIENDLY_LEDGER_CERTS`), holds the notarization key `AuthKey_<KEY ID>.p8` and a file `release.env` with two lines:
+- For updates (D77), the update key file is on your Mac, such as `~/.tauri/friendly-ledger.key`, and its password is in your password manager. The script asks for the password when it starts and checks it before the long build; paste it from the password manager. Never write the password into `release.env` or the repository.
+- A folder next to the repository, `../friendly-ledger-certs` (or set `FRIENDLY_LEDGER_CERTS`), holds the notarization key `AuthKey_<KEY ID>.p8` and a file `release.env` with three lines:
   ```bash
   APPLE_SIGNING_IDENTITY=<SHA-1 hash of the certificate>
   APPLE_API_ISSUER=<Issuer ID from App Store Connect>
+  TAURI_SIGNING_PRIVATE_KEY=<absolute path of the update key, such as /Users/you/.tauri/friendly-ledger.key>
   ```
   Use the hash, not the name: two certificates can share a name. `security find-identity -v -p codesigning` lists the hashes. Keep the folder readable only by you (`chmod 700`, and `chmod 600` for the files). Never put it in the repository.
 

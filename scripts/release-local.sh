@@ -19,6 +19,10 @@
 #
 #   APPLE_SIGNING_IDENTITY=<SHA-1 hash of the Developer ID Application certificate>
 #   APPLE_API_ISSUER=<Issuer ID from App Store Connect, Users and Access, Integrations>
+#   TAURI_SIGNING_PRIVATE_KEY=<absolute path of the update key file (D77)>
+#
+# The update key's password is asked for when the script starts, unless
+# TAURI_SIGNING_PRIVATE_KEY_PASSWORD is already set.
 #
 # The notarization key is the one AuthKey_<KEY ID>.p8 file in that folder.
 # The certificate itself must be in your login keychain.
@@ -111,8 +115,17 @@ crate_version="$(grep -m1 '^version' src-tauri/Cargo.toml | sed -E 's/.*"(.*)".*
 # tauri.conf.json.
 updater="$(mise exec -- node -p 'require("./src-tauri/tauri.conf.json").bundle.createUpdaterArtifacts === true')"
 if [[ "$updater" == "true" ]]; then
-	[[ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]] || fail "set TAURI_SIGNING_PRIVATE_KEY to the update key or its path."
-	[[ -n "${TAURI_SIGNING_PRIVATE_KEY_PASSWORD:-}" ]] || fail "set TAURI_SIGNING_PRIVATE_KEY_PASSWORD."
+	[[ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]] ||
+		fail "set TAURI_SIGNING_PRIVATE_KEY to the update key's path, in release.env or the environment."
+	[[ "$TAURI_SIGNING_PRIVATE_KEY" != /* || -f "$TAURI_SIGNING_PRIVATE_KEY" ]] ||
+		fail "no update key at $TAURI_SIGNING_PRIVATE_KEY."
+	# The password is a secret, so it is never in release.env: paste it from the password manager.
+	if [[ -z "${TAURI_SIGNING_PRIVATE_KEY_PASSWORD:-}" ]]; then
+		read -rsp "Update key password (from the password manager): " TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+		echo
+	fi
+	[[ -n "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD" ]] || fail "no update key password given."
+	export TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD
 fi
 
 say "Installing and checking (npm ci, build, hk check --all)"
@@ -120,6 +133,20 @@ mise install --quiet
 mise exec -- npm ci --no-audit --no-fund
 mise exec -- npm run build
 mise exec -- hk check --all
+
+if [[ "$updater" == "true" ]]; then
+	say "Checking the update key and its password"
+	# Sign a scratch file now, so a wrong password stops here and not after notarization.
+	echo "key check" >"$work/key-check.txt"
+	# `signer sign` reads TAURI_SIGNING_PRIVATE_KEY as the key itself, while `tauri build` also
+	# takes a path. So a path is passed with -f.
+	if [[ "$TAURI_SIGNING_PRIVATE_KEY" == /* ]]; then
+		key_ok() { env -u TAURI_SIGNING_PRIVATE_KEY mise exec -- npx tauri signer sign -f "$TAURI_SIGNING_PRIVATE_KEY" "$1"; }
+	else
+		key_ok() { mise exec -- npx tauri signer sign "$1"; }
+	fi
+	key_ok "$work/key-check.txt" >/dev/null 2>&1 || fail "the update key or its password is wrong."
+fi
 
 say "Building, signing and notarizing (Apple's notarization can take several minutes)"
 mise exec -- npx tauri build --target aarch64-apple-darwin
