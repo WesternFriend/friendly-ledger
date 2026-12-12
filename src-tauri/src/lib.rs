@@ -28,16 +28,21 @@ static DATABASE_URL: LazyLock<String> = LazyLock::new(|| {
     }
 });
 
+/// The name of the checkout's folder, the one that holds `src-tauri`.
+#[cfg(any(debug_assertions, test))]
+fn checkout_folder(manifest_dir: &str) -> String {
+    std::path::Path::new(manifest_dir)
+        .parent()
+        .and_then(|path| path.file_name())
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}
+
 /// `friendly-ledger-dev-<folder>.db`, the folder being the checkout that holds `src-tauri`.
 /// Characters other than letters, digits, `-` and `_` become `-`.
 #[cfg(any(debug_assertions, test))]
 fn dev_file_name(manifest_dir: &str) -> String {
-    let folder = std::path::Path::new(manifest_dir)
-        .parent()
-        .and_then(|path| path.file_name())
-        .map(|name| name.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    let folder: String = folder
+    let folder: String = checkout_folder(manifest_dir)
         .chars()
         .map(|c| {
             if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
@@ -48,6 +53,17 @@ fn dev_file_name(manifest_dir: &str) -> String {
         })
         .collect();
     format!("friendly-ledger-dev-{folder}.db")
+}
+
+/// The window title of a debug build: the checkout's folder and its dev port (D81), so a
+/// person running several worktrees can tell the windows apart (issue #52).
+#[cfg(any(debug_assertions, test))]
+fn dev_window_title(title: &str, manifest_dir: &str, dev_port: Option<u16>) -> String {
+    let folder = checkout_folder(manifest_dir);
+    match dev_port {
+        Some(port) => format!("{title} · {folder} · :{port}"),
+        None => format!("{title} · {folder}"),
+    }
 }
 
 #[tauri::command]
@@ -332,6 +348,25 @@ pub fn run() {
     // The migrations are not given to the SQL plugin: it would apply them inside
     // `Database.load`, before the database could be copied. `migrate_database` applies them.
     tauri::Builder::default()
+        .setup(|_app| {
+            // Release builds keep the plain title.
+            #[cfg(debug_assertions)]
+            {
+                use tauri::Manager;
+                let port = _app
+                    .config()
+                    .build
+                    .dev_url
+                    .as_ref()
+                    .and_then(|url| url.port());
+                for window in _app.webview_windows().values() {
+                    let title =
+                        dev_window_title(&window.title()?, env!("CARGO_MANIFEST_DIR"), port);
+                    window.set_title(&title)?;
+                }
+            }
+            Ok(())
+        })
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(backup_on_close())
@@ -375,6 +410,22 @@ mod tests {
         assert_eq!(
             dev_file_name("/code/friendly-ledger/.claude/worktrees/donors list/src-tauri"),
             "friendly-ledger-dev-donors-list.db"
+        );
+    }
+
+    #[test]
+    fn a_dev_window_names_its_checkout_and_port() {
+        assert_eq!(
+            dev_window_title(
+                "Friendly Ledger",
+                "/code/import-copy-18/src-tauri",
+                Some(1423)
+            ),
+            "Friendly Ledger · import-copy-18 · :1423"
+        );
+        assert_eq!(
+            dev_window_title("Friendly Ledger", "/code/friendly-ledger/src-tauri", None),
+            "Friendly Ledger · friendly-ledger"
         );
     }
 
