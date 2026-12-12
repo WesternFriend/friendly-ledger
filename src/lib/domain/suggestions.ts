@@ -43,8 +43,11 @@ export interface PaymentToSuggest {
 	currency: string;
 	/** null when the file had no Transaction ID for the row (examples A7). */
 	transactionId: string | null;
-	/** "unknown" means the PayPal Description value is not in the list (examples A9). */
-	role: 'income' | 'unknown';
+	/**
+	 * "unknown" means the PayPal Description value is not in the list (examples A9).
+	 * "payment_out" is money that left the balance (D78, examples A14).
+	 */
+	role: 'income' | 'unknown' | 'payment_out';
 	/** The I-... ID of a recurring payment, or null for a one-time payment. */
 	subscriptionId: string | null;
 	/** The plan this subscription ID is linked to, or null when it is not linked yet. */
@@ -68,7 +71,8 @@ export type SuggestionCode =
 	| 'unknown_description'
 	| 'no_transaction_id'
 	| 'other_currency'
-	| 'not_money_in';
+	| 'not_money_in'
+	| 'payment_out';
 
 export interface SuggestedLine {
 	accountCode: string;
@@ -249,6 +253,8 @@ export function splitTotalCents(payment: { currency: string; grossCents: number 
 
 /** The rules for a payment in US dollars, in the order of SPEC section 5.1. */
 function suggestByRules(payment: PaymentToSuggest, rules: SuggestionRules): Suggestion {
+	// Nothing in a statement row says which expense it was, so the editor picks (D78).
+	if (payment.role === 'payment_out') return needsDecision('payment_out');
 	if (payment.grossCents <= 0) {
 		return needsDecision('not_money_in');
 	}

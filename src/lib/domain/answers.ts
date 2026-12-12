@@ -24,6 +24,8 @@ export interface Answer {
 export interface AnswerAccount {
 	code: string;
 	name: string;
+	/** Expense accounts are the answers for a payment out, and only for one (D78). */
+	kind?: 'income' | 'expense';
 	letterRole: string;
 	defaultClass: string | null;
 }
@@ -33,6 +35,8 @@ export interface AnswerInput {
 	totalCents: number;
 	dateLocal: string;
 	suggestionCode: string | null;
+	/** Money that left the PayPal balance (D78). Its answers are the expense accounts. */
+	paymentOut?: boolean;
 	/** The lines suggested for a refund, taken from the payment it takes back. */
 	refundLines: readonly AnswerLine[] | null;
 	accounts: readonly AnswerAccount[];
@@ -93,6 +97,14 @@ export function answersFor(input: AnswerInput): Answer[] {
 		if (!list.some((answer) => sameLines(answer.lines, lines))) list.push({ id, title, lines });
 	}
 	const whole = (accountCode: string) => [{ accountCode, amountCents: totalCents }];
+
+	if (input.paymentOut === true) {
+		for (const account of input.accounts) {
+			if (account.kind === 'expense')
+				add(`expense-${account.code}`, account.name, whole(account.code));
+		}
+		return list;
+	}
 
 	if (input.refundLines !== null && input.refundLines.length > 0) {
 		list.push({
@@ -172,6 +184,7 @@ export interface HeadingInput {
 	grossCents: number;
 	currency: string;
 	suggestionCode: string | null;
+	paymentOut?: boolean;
 	refundOf: { dateLocal: string; grossCents: number; currency: string } | null;
 	/** The short name of the plan the suggestion comes from, when it names one plan. */
 	planShortName: string | null;
@@ -198,6 +211,9 @@ export function questionHeading(input: HeadingInput): string {
 	if (input.status === 'excluded') return `This ${amount} is marked as not income`;
 	if (input.status === 'confirmed') return `You categorized this ${amount}`;
 	if (input.status === 'suggested') return suggestedHeading(input, amount);
+	if (input.paymentOut === true) {
+		return `What was this payment out of ${formatAmount(Math.abs(input.grossCents), input.currency)} for?`;
+	}
 	const isRefund = input.refundOf !== null || (input.suggestionCode ?? '').startsWith('refund');
 	return isRefund
 		? `What does this refund of ${formatAmount(Math.abs(input.grossCents), input.currency)} take back?`
@@ -211,10 +227,12 @@ export function paymentKind(payment: {
 	subscriptionId: string | null;
 	suggestionCode: string | null;
 	refundOf: object | null;
+	paymentOut?: boolean;
 }): string {
 	if (payment.source === 'check') {
 		return payment.checkNumber ? `Check no. ${payment.checkNumber}` : 'Check';
 	}
+	if (payment.paymentOut === true) return 'Payment out';
 	if (payment.refundOf !== null || (payment.suggestionCode ?? '').startsWith('refund')) {
 		return 'Refund';
 	}

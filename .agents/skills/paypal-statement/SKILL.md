@@ -60,7 +60,7 @@ The role of each Description value is data, in the `paypal_descriptions` table: 
 - `refund`: stored as its own payment in its own month, linked to the original.
 - `not_money_in`: counted in the preview, never stored.
 - Unknown value, positive amount: stored as Needs your decision, "PayPal type not recognized." (example A9).
-- Unknown value, negative amount: not stored, listed as "Not imported, please check".
+- Any other row with a negative amount, whatever its value (income or unknown): a **payment out** (D78, example A14). Stored with `is_payment_out = 1`, no donor, Needs your decision. The refund and not-money-in roles and the Bank Name rule come first.
 
 Only "Subscription Payment" has been seen in the editor's file. PayPal does not document a statement's Description values, so the other seeded values are guesses with `confirmed = 0`. Do not treat them as facts, and do not hard-code a Description value in code.
 

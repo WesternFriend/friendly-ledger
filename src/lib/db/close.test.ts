@@ -165,6 +165,44 @@ describe('loadClose', () => {
 		expect(view.rows).toHaveLength(4);
 	});
 
+	it('A14: a payment out is a negative row on its expense account, under the payee name (D78)', async () => {
+		const payOut = (status: string) => {
+			const id = nextId++;
+			sql.run(
+				`INSERT INTO payments (id, source, external_id, date_local, time_local, time_zone, tax_year,
+				   gross_cents, payer_name_raw, is_payment_out, status, month_id)
+				 VALUES (?, 'paypal', ?, '2026-11-18', '09:20:00', 'America/Los_Angeles', 2026, -4900,
+				   'Sample Web Hosting', 1, ?, 1)`,
+				[id, `FAKE${String(id).padStart(13, '0')}`, status]
+			);
+			return id;
+		};
+		const open = payOut('needs_decision');
+		expect((await loadClose(sql, 2026, 11)).reasons).toEqual([
+			'1 payment still needs to be categorized.'
+		]);
+		sql.run('DELETE FROM payments WHERE id = ?', [open]);
+
+		const id = payOut('confirmed');
+		sql.run(
+			`INSERT INTO allocations (payment_id, account_code, class, amount_cents, source, sort_order)
+			 VALUES (?, '630.41', 'web', -4900, 'user', 0)`,
+			[id]
+		);
+		const view = await loadClose(sql, 2026, 11);
+		expect(view.rows.map((row) => previewRow(row))).toEqual([
+			[
+				'11/18/2026',
+				'Sample Web Hosting',
+				'630.41 · Maintenance Technical/Web',
+				'web',
+				'-49.00',
+				'0.00'
+			]
+		]);
+		expect(view.totals.accounts).toEqual([{ accountCode: '630.41', cents: -4900 }]);
+	});
+
 	it('G7: a month with no payments cannot be closed', async () => {
 		expect((await loadClose(sql, 2026, 10)).reasons).toEqual(['October 2026 has no payments yet.']);
 		expect((await loadClose(sql, 2026, 11)).reasons).toEqual([
