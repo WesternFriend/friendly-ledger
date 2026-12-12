@@ -13,7 +13,7 @@ Also in `docs/`:
 - `privacy.md`: what data may be stored and when the network may be used. Check new features against it.
 - `eslint.md`: why each lint rule exists. `eslint.config.js` is the source of truth.
 
-Project skills in `.agents/skills/` hold the steps for common jobs: `add-migration`, `example-to-test`, `fake-data`, `ui-copy`, `paypal-statement` and `release-prep`. Load the one that fits before you start.
+Project skills in `.agents/skills/` hold the steps for common jobs: `add-migration`, `example-to-test`, `fake-data`, `ui-copy`, `ux-review`, `paypal-statement` and `release-prep`. Load the one that fits before you start.
 
 Key rules:
 
