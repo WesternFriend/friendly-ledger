@@ -348,15 +348,24 @@ pub fn run() {
     // The migrations are not given to the SQL plugin: it would apply them inside
     // `Database.load`, before the database could be copied. `migrate_database` applies them.
     tauri::Builder::default()
-        .setup(|_app| {
+        .setup(|app| {
+            // A database from a test build is set aside before the SQL plugin opens it (D82).
+            // If that fails, the app goes on, and opening the database reports the problem.
+            if let Ok(database) = database_path(app.handle()) {
+                let migrations = app.state::<Migrations>();
+                let _ = tauri::async_runtime::block_on(migrate::set_aside_test_build(
+                    &database,
+                    &migrations.0,
+                    &stamp(),
+                ));
+            }
             // Release builds keep the plain title.
             #[cfg(debug_assertions)]
             {
-                use tauri::Manager;
                 // Only `tauri dev` loads the window from the dev server. A debug app bundle
                 // (`tauri build --debug`) serves its own files, so it has no port to show.
                 let port = if tauri::is_dev() {
-                    _app.config()
+                    app.config()
                         .build
                         .dev_url
                         .as_ref()
@@ -364,7 +373,7 @@ pub fn run() {
                 } else {
                     None
                 };
-                for window in _app.webview_windows().values() {
+                for window in app.webview_windows().values() {
                     let title =
                         dev_window_title(&window.title()?, env!("CARGO_MANIFEST_DIR"), port);
                     window.set_title(&title)?;

@@ -119,6 +119,74 @@ pub(crate) async fn back_up(pool: &SqlitePool, target: &Path) -> Result<(), Stri
     Ok(())
 }
 
+/// True when the database holds an applied migration whose SQL has changed since. Migrations never
+/// change after the first release tag (D56), so only a database made by an earlier test build,
+/// such as `v0.1.0-rc.1`, does this. The migrator would refuse it.
+async fn has_edited_migration(pool: &SqlitePool, migrator: &Migrator) -> Result<bool, sqlx::Error> {
+    if applied_versions(pool).await?.is_empty() {
+        return Ok(false);
+    }
+    let applied: Vec<(i64, Vec<u8>)> =
+        sqlx::query_as("SELECT version, checksum FROM _sqlx_migrations WHERE success")
+            .fetch_all(pool)
+            .await?;
+    Ok(applied.iter().any(|(version, checksum)| {
+        migrator
+            .iter()
+            .find(|migration| migration.version == *version)
+            .is_some_and(|migration| migration.checksum.as_ref() != checksum.as_slice())
+    }))
+}
+
+/// Sets aside a database made by a test build (D82), so the app starts with a new one instead of
+/// refusing to open. The database is copied to `backups/` as
+/// `friendly-ledger-2026-12-11-143005-test-build.db`, then the file and its `-wal` and `-shm`
+/// files are removed. Any other database, or none, is left as it is. Run before the SQL plugin
+/// opens the file. Returns the copy, if one was made.
+pub async fn set_aside_test_build(
+    database: &Path,
+    migrator: &Migrator,
+    stamp: &str,
+) -> Result<Option<PathBuf>, String> {
+    if !database.exists() {
+        return Ok(None);
+    }
+    let pool = sqlx::sqlite::SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect_with(sqlx::sqlite::SqliteConnectOptions::new().filename(database))
+        .await
+        .map_err(|error| error.to_string())?;
+    let edited = has_edited_migration(&pool, migrator).await;
+    let copy = match edited {
+        Ok(true) => {
+            let stem = database
+                .file_stem()
+                .and_then(|stem| stem.to_str())
+                .unwrap_or("database");
+            let target = backup_path(database, "", 0)
+                .with_file_name(format!("{stem}-{stamp}-test-build.db"));
+            back_up(&pool, &target).await.map(|()| Some(target))
+        }
+        Ok(false) => Ok(None),
+        Err(error) => Err(error.to_string()),
+    };
+    pool.close().await;
+    let copy = copy?;
+    if copy.is_some() {
+        for suffix in ["", "-wal", "-shm"] {
+            let mut file = database.as_os_str().to_owned();
+            file.push(suffix);
+            match std::fs::remove_file(&file) {
+                Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
+                    return Err(error.to_string());
+                }
+                _ => {}
+            }
+        }
+    }
+    Ok(copy)
+}
+
 /// Applies the pending migrations. When the database already holds applied migrations and one
 /// is pending, it is copied to `backups/` first, and if the copy fails nothing is migrated.
 /// A new database has nothing to protect, so it is not copied. When `backups/` already holds a
@@ -397,6 +465,79 @@ mod tests {
             "{result:?}"
         );
         assert_eq!(backups(&database), Vec::<String>::new());
+    }
+
+    #[tokio::test]
+    async fn a_test_build_database_is_copied_and_removed() {
+        let database = folder("test-build").join("friendly-ledger-dev.db");
+        let pool = open(&database).await;
+        migrate_with_backup(&pool, &database, &migrator(first()), STAMP)
+            .await
+            .unwrap();
+        pool.close().await;
+        // The released version of migration 1 differs from the one the test build applied.
+        let released = migrator(vec![migration(
+            1,
+            "CREATE TABLE donors (id INTEGER PRIMARY KEY, name TEXT);",
+        )]);
+
+        let copy = set_aside_test_build(&database, &released, STAMP)
+            .await
+            .unwrap();
+
+        let expected = database
+            .parent()
+            .unwrap()
+            .join("backups/friendly-ledger-dev-2026-12-11-143005-test-build.db");
+        assert_eq!(copy, Some(expected.clone()));
+        assert!(!database.exists());
+        for suffix in ["-wal", "-shm"] {
+            assert!(!database.with_extension(format!("db{suffix}")).exists());
+        }
+        // The copy keeps the test build's rows.
+        let copy = open(&expected).await;
+        let names: Vec<String> = sqlx::query_scalar("SELECT name FROM donors")
+            .fetch_all(&copy)
+            .await
+            .unwrap();
+        assert_eq!(names, vec!["Alex Sample"]);
+        // A new database then migrates.
+        let pool = open(&database).await;
+        let outcome = migrate_with_backup(&pool, &database, &released, STAMP)
+            .await
+            .unwrap();
+        assert!(outcome.created);
+    }
+
+    #[tokio::test]
+    async fn a_released_database_is_left_alone() {
+        let database = folder("released").join("friendly-ledger-dev.db");
+        let pool = open(&database).await;
+        migrate_with_backup(&pool, &database, &migrator(first()), STAMP)
+            .await
+            .unwrap();
+        pool.close().await;
+
+        // Also when a newer release has a migration this database has not applied yet.
+        let copy = set_aside_test_build(&database, &migrator(first_two()), STAMP)
+            .await
+            .unwrap();
+
+        assert_eq!(copy, None);
+        assert!(database.exists());
+        assert_eq!(backups(&database), Vec::<String>::new());
+    }
+
+    #[tokio::test]
+    async fn no_database_is_left_alone() {
+        let database = folder("missing").join("friendly-ledger-dev.db");
+
+        let copy = set_aside_test_build(&database, &migrator(first()), STAMP)
+            .await
+            .unwrap();
+
+        assert_eq!(copy, None);
+        assert!(!database.exists());
     }
 
     #[test]
