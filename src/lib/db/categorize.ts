@@ -429,6 +429,17 @@ async function refundStatements(
 	});
 }
 
+/** A payment out goes to expense accounts only (D78). */
+function assertAccountsFit(
+	payment: PaymentView,
+	lines: readonly PaymentLine[],
+	expenseCodes: ReadonlySet<string>
+): void {
+	if (payment.paymentOut && !lines.every((line) => expenseCodes.has(line.accountCode))) {
+		throw new Error('A payment out goes to an expense account. Choose one of those.');
+	}
+}
+
 function assertAddsUp(payment: PaymentView, lines: readonly PaymentLine[]): void {
 	const total = splitTotalCents(payment);
 	if (total === null) throw new Error(OTHER_CURRENCY_REASON);
@@ -470,10 +481,7 @@ export async function confirmPayments(
 		const payment = byId.get(paymentId);
 		if (!payment) throw new Error('This payment is not in the app any more.');
 		assertAddsUp(payment, lines);
-		const isExpense = (line: PaymentLine) => expenseCodes.has(line.accountCode);
-		if (payment.paymentOut && !lines.every(isExpense)) {
-			throw new Error('A payment out goes to an expense account. Choose one of those.');
-		}
+		assertAccountsFit(payment, lines, expenseCodes);
 
 		const subscription = payment.subscriptionId;
 		const createsLink =
