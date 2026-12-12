@@ -188,10 +188,12 @@ CREATE TABLE check_batches (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
--- One incoming amount: a PayPal transaction or one check.
+-- One amount: a PayPal transaction or one check. Money in, except a payment out (D78).
 -- date_local and tax_year are in the payment's own time zone, never converted to UTC.
 -- external_id is the PayPal Transaction ID; it is what makes a second import skip duplicates.
 -- Refunds have a negative gross_cents and point at the original payment.
+-- is_payment_out = 1 marks money that left the PayPal balance (a purchase, a service fee):
+-- negative gross_cents, no donor, lines on expense accounts only. Never on a letter.
 -- For a check, date_local is the date written on the check, and tax_year comes from it.
 -- The deposit date is on the check batch.
 -- suggestion_code, suggestion_params and suggested_plan_id record why the app suggested a
@@ -218,6 +220,7 @@ CREATE TABLE payments (
   check_batch_id INTEGER REFERENCES check_batches (id),
   refund_of_payment_id INTEGER REFERENCES payments (id),
   donor_id INTEGER REFERENCES donors (id),
+  is_payment_out INTEGER NOT NULL DEFAULT 0 CHECK (is_payment_out IN (0, 1)),
   status TEXT NOT NULL DEFAULT 'needs_decision' CHECK (
     status IN ('needs_decision', 'suggested', 'confirmed', 'excluded')
   ),

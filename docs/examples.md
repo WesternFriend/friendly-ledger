@@ -67,7 +67,7 @@ A file with one `General Withdrawal` row (gross -$1,500.00) and one `Subscriptio
 ### A9. Description value the app does not know
 
 - `Mystery Credit`, gross $30.00: stored with status **Needs your decision** and the reason "PayPal type not recognized." The preview names `Mystery Credit` as a new value.
-- `Mystery Debit`, gross -$10.00: not stored. The preview lists it under "Not imported, please check".
+- `Mystery Debit`, gross -$10.00: a payment out (example A14). Stored with status **Needs your decision**, no donor.
 
 ### A10. Reference Txn ID
 
@@ -109,6 +109,24 @@ A batch of 10 payments created 6 donors. 4 payments are confirmed, and confirmin
 Undo: the dialog says "4 payments are confirmed. Their categorization will be lost." After undo, the 10 payments, 5 donors and 2 subscription links are gone. The donor with the earlier payment stays.
 
 If one of the 10 payments is in a closed month, undo is not offered: "This import has payments in a closed month.
+
+### A14. A payment out
+
+A row `Express Checkout Payment`, gross -$49.00, fee $0.00, name "Sample Web Hosting", email `billing@samplewebhosting.example.com`, dated Dec 18, 2026. "Express Checkout Payment" has the role income, but the amount is negative (decision D78).
+
+Expected at import:
+
+- Stored as a payment out: gross -4900 cents, no donor, status **Needs your decision**, reason "Payment out of the PayPal balance. Choose the expense account." No donor is created for "Sample Web Hosting".
+- The preview counts it among the new payments, and lists it under "Needs your decision" as "Payment out".
+
+Expected on Categorize:
+
+- The heading reads "What was this payment out of $49.00 for?" The answers are the active expense accounts, one card each, for example "Maintenance Technical/Web" with the accounts line "630.41 Maintenance Technical/Web -$49.00" and "Not on a letter". The split editor lists only expense accounts.
+- Confirming "Maintenance Technical/Web" stores one line: 630.41, -4900 cents. Confirming with an income account, such as 420, is refused.
+
+Expected on letters: nothing changes. No donor has this payment, and no contribution total includes it.
+
+Not payments out: a refund or chargeback (section C), and a row that is not money in, such as `General Withdrawal` (A8) or a row with Bank Name filled in (A11a).
 
 ---
 

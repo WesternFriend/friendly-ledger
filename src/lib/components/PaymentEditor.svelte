@@ -94,6 +94,7 @@
 			totalCents: total ?? 0,
 			dateLocal: payment.dateLocal,
 			suggestionCode: payment.suggestionCode,
+			paymentOut: payment.paymentOut,
 			refundLines: isRefund && payment.status === 'suggested' ? payment.lines : null,
 			accounts: choices.accounts,
 			plans: choices.plans,
@@ -173,6 +174,10 @@
 	function account(code: string) {
 		return choices.accounts.find((entry) => entry.code === code);
 	}
+	/** The accounts of the split editor: expense accounts for a payment out, income otherwise. */
+	const menuAccounts = $derived(
+		choices.accounts.filter((entry) => entry.kind === (payment.paymentOut ? 'expense' : 'income'))
+	);
 
 	const firstName = $derived((payment.donor?.displayName ?? '').split(' ')[0] ?? '');
 	const effect = $derived(
@@ -197,6 +202,7 @@
 			grossCents: payment.grossCents,
 			currency: payment.currency,
 			suggestionCode: payment.suggestionCode,
+			paymentOut: payment.paymentOut,
 			refundOf: payment.refundOf,
 			planShortName:
 				choices.plans.find((plan) => plan.id === (payment.linkedPlanId ?? payment.suggestedPlanId))
@@ -205,7 +211,7 @@
 	);
 
 	function addLine() {
-		const code = choices.contributionAccount;
+		const code = payment.paymentOut ? (menuAccounts[0]?.code ?? '') : choices.contributionAccount;
 		lines.push(
 			draft(
 				{
@@ -419,7 +425,7 @@
 											changeAccount(line);
 										}}
 									>
-										{#each choices.accounts as entry (entry.code)}
+										{#each menuAccounts as entry (entry.code)}
 											<option value={entry.code}>{entry.code} · {entry.name}</option>
 										{/each}
 									</select>

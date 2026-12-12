@@ -55,6 +55,8 @@ export interface PaymentView {
 	transactionId: string | null;
 	payerName: string | null;
 	payerEmail: string | null;
+	/** Money that left the PayPal balance (D78). Its lines go to expense accounts only. */
+	paymentOut: boolean;
 	status: PaymentStatus;
 	suggestionCode: string | null;
 	suggestionReason: string | null;
@@ -78,7 +80,14 @@ export interface MonthSummary {
 }
 
 export interface Choices {
-	accounts: { code: string; name: string; letterRole: string; defaultClass: string | null }[];
+	/** Active accounts. "expense" accounts are offered only for a payment out (D78). */
+	accounts: {
+		code: string;
+		name: string;
+		kind: 'income' | 'expense';
+		letterRole: string;
+		defaultClass: string | null;
+	}[];
 	classes: { code: string; name: string }[];
 	/** `name` is PayPal's name of the plan. `shortName` is the name in headings and answers. */
 	plans: { id: number; name: string; shortName: string; letterDescription: string | null }[];
@@ -124,9 +133,15 @@ export async function countTodo(sql: Sql): Promise<number> {
 
 export async function loadChoices(sql: Sql): Promise<Choices> {
 	const [accounts, classes, plans, rules, templates] = await Promise.all([
-		sql.select<{ code: string; name: string; letter_role: string; default_class: string | null }>(
-			`SELECT code, name, letter_role, default_class FROM accounts
-			 WHERE active = 1 AND kind = 'income' ORDER BY code`
+		sql.select<{
+			code: string;
+			name: string;
+			kind: 'income' | 'expense';
+			letter_role: string;
+			default_class: string | null;
+		}>(
+			`SELECT code, name, kind, letter_role, default_class FROM accounts
+			 WHERE active = 1 ORDER BY code`
 		),
 		sql.select<{ code: string; name: string }>(
 			'SELECT code, name FROM classes WHERE active = 1 ORDER BY sort_order'
@@ -146,6 +161,7 @@ export async function loadChoices(sql: Sql): Promise<Choices> {
 		accounts: accounts.map((row) => ({
 			code: row.code,
 			name: row.name,
+			kind: row.kind,
 			letterRole: row.letter_role,
 			defaultClass: row.default_class
 		})),
@@ -180,6 +196,7 @@ interface PaymentRow {
 	external_id: string | null;
 	payer_name_raw: string | null;
 	payer_email_raw: string | null;
+	is_payment_out: number;
 	status: PaymentStatus;
 	suggestion_code: string | null;
 	suggestion_params: string | null;
@@ -220,7 +237,7 @@ const PAYMENT_SELECT = `
 	SELECT payments.id, payments.source, payments.check_number, payments.date_local, payments.time_local, payments.time_zone,
 	       payments.description_raw, payments.gross_cents, payments.fee_cents, payments.currency,
 	       payments.external_id, payments.payer_name_raw,
-	       payments.payer_email_raw, payments.status, payments.suggestion_code,
+	       payments.payer_email_raw, payments.is_payment_out, payments.status, payments.suggestion_code,
 	       payments.suggestion_params, payments.suggested_plan_id, payments.reference_txn_id,
 	       payments.import_batch_id, payments.tax_year,
 	       payments.id IN ${SENT_PAYMENT_IDS} AS in_sent_letter,
@@ -280,6 +297,7 @@ function toView(
 		transactionId: row.external_id,
 		payerName: row.payer_name_raw,
 		payerEmail: row.payer_email_raw,
+		paymentOut: row.is_payment_out === 1,
 		status: row.status,
 		suggestionCode: row.suggestion_code,
 		suggestionReason:
@@ -431,6 +449,17 @@ async function refundStatements(
 	});
 }
 
+/** A payment out goes to expense accounts only (D78). */
+function assertAccountsFit(
+	payment: PaymentView,
+	lines: readonly PaymentLine[],
+	expenseCodes: ReadonlySet<string>
+): void {
+	if (payment.paymentOut && !lines.every((line) => expenseCodes.has(line.accountCode))) {
+		throw new Error('A payment out goes to an expense account. Choose one of those.');
+	}
+}
+
 function assertAddsUp(payment: PaymentView, lines: readonly PaymentLine[]): void {
 	const total = splitTotalCents(payment);
 	if (total === null) throw new Error(OTHER_CURRENCY_REASON);
@@ -458,6 +487,10 @@ export async function confirmPayments(
 	await assertOpen(sql, ids);
 	const current = await loadViews(sql, `payments.id IN (${placeholders(ids.length)})`, ids);
 	const byId = new Map(current.map((payment) => [payment.id, payment]));
+	const expense = await sql.select<{ code: string }>(
+		"SELECT code FROM accounts WHERE kind = 'expense'"
+	);
+	const expenseCodes = new Set(expense.map((row) => row.code));
 
 	const statements: Statement[] = [];
 	const undo: ConfirmUndo[] = [];
@@ -468,6 +501,7 @@ export async function confirmPayments(
 		const payment = byId.get(paymentId);
 		if (!payment) throw new Error('This payment is not in the app any more.');
 		assertAddsUp(payment, lines);
+		assertAccountsFit(payment, lines, expenseCodes);
 
 		const subscription = payment.subscriptionId;
 		const createsLink =

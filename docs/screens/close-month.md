@@ -8,7 +8,7 @@ Route: `/close?month=2026-11`. No sidebar entry: Home's next step button leads h
 
 Design: artboard `CloseMonth` ("Close month and export for the workbook"). Compared on 11 December 2026: the differences are listed at the end.
 
-Where it stands: Built. Artboard behind: five differences in the spec page.
+Where it stands: Built, payments out included (D78, 12 December 2026). Artboard behind: five differences in the spec page.
 
 ## Purpose
 
@@ -77,10 +77,10 @@ Rules in decision D65 and examples G1 to G5:
 - One row for each split line of each confirmed PayPal payment of the month, in date order, then time, then the order of the lines.
 - The first line of a payment carries its PayPal fee. Each further line starts with ":: split :: " before the name, and its fee is 0.
 - date: a real date cell, shown as `m/d/yyyy` (D30).
-- from / (TO): the donor's name.
+- from / (TO): the donor's name. A payment out has no donor, so it shows the name PayPal gives for the payee (D78).
 - category: the category text that maps to the line's account in the coded-sheet mapping (`SPEC.md` 4.2). An account with no category text gets the code and the name, `420.31 · Special Giving- Major Gifts`.
 - class: the line's class, such as `magazine`.
-- amount and PayPal fee: number cells shown with two decimals. A refund has negative amounts.
+- amount and PayPal fee: number cells shown with two decimals. A refund and a payment out have negative amounts. A payment out is on its expense account, for example `630.41 · Maintenance Technical/Web` (example A14).
 - Checks are never in the sheet (G2).
 
 "Export .xlsx" opens the Mac's save dialog with the name `PayPal November 2026.xlsx`. The file goes where the editor chooses. Nothing is sent over the network.
@@ -103,7 +103,7 @@ Home links here (see `home.md`):
 
 ## Open questions for the product owner
 
-- Rows that are not money in today: the column name "from / (TO)" suggests the editor writes money going out with "(TO)". Refunds are written with the donor's name and negative amounts until she says how she writes them.
+- Money going out: the column name "from / (TO)" suggests the editor writes it with "(TO)". Refunds and payments out (D78) are written with the name only and negative amounts until she says how she writes them. The export work (issue #15) may change this.
 - Payments marked as not income are left out of the sheet. Does the bookkeeper need them?
 - Which category text to use for the accounts that have none yet (410, 420.31, 420.32, 420.33, 430, 450).
 

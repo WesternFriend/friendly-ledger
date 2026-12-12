@@ -128,6 +128,62 @@ describe('answersFor: the answers offered for a payment', () => {
 	});
 });
 
+describe('A14: the answers for a payment out', () => {
+	const accounts = [
+		...ACCOUNTS,
+		{
+			code: '610.2',
+			name: 'Travel for Fellow',
+			kind: 'expense' as const,
+			letterRole: 'none',
+			defaultClass: null
+		},
+		{
+			code: '630.41',
+			name: 'Maintenance Technical/Web',
+			kind: 'expense' as const,
+			letterRole: 'none',
+			defaultClass: 'web'
+		}
+	];
+	const answers = answersFor({ ...BASE, totalCents: -4900, paymentOut: true, accounts });
+
+	it('offers one answer for each expense account, and nothing else', () => {
+		expect(answers).toEqual([
+			{
+				id: 'expense-610.2',
+				title: 'Travel for Fellow',
+				lines: [{ accountCode: '610.2', classCode: null, amountCents: -4900 }]
+			},
+			{
+				id: 'expense-630.41',
+				title: 'Maintenance Technical/Web',
+				lines: [{ accountCode: '630.41', classCode: 'web', amountCents: -4900 }]
+			}
+		]);
+	});
+
+	it('says what the answer is and that it is not on a letter', () => {
+		const lines = answers[1]?.lines ?? [];
+		expect(accountsText(lines, accounts)).toBe('630.41 Maintenance Technical/Web -$49.00');
+		expect(letterText(lines, accounts, 'Sample')).toBe('Not on a letter');
+	});
+
+	it('asks what the payment out was for', () => {
+		expect(
+			questionHeading({
+				status: 'needs_decision',
+				grossCents: -4900,
+				currency: 'USD',
+				suggestionCode: 'payment_out',
+				paymentOut: true,
+				refundOf: null,
+				planShortName: null
+			})
+		).toBe('What was this payment out of $49.00 for?');
+	});
+});
+
 describe('chosenAnswer', () => {
 	const answers = answersFor(BASE);
 
@@ -228,6 +284,7 @@ describe('paymentKind', () => {
 	it('names the kind of payment in plain words', () => {
 		expect(paymentKind(paypal)).toBe('One-time PayPal payment');
 		expect(paymentKind({ ...paypal, subscriptionId: 'I-FAKE' })).toBe('Subscription renewal');
+		expect(paymentKind({ ...paypal, paymentOut: true })).toBe('Payment out');
 		expect(paymentKind({ ...paypal, suggestionCode: 'refund_original_missing' })).toBe('Refund');
 		expect(paymentKind({ ...paypal, source: 'check', checkNumber: '902' })).toBe('Check no. 902');
 	});
