@@ -318,6 +318,23 @@ describe('listImports and undoImport', () => {
 		await expect(undoImport(sql, batchId)).rejects.toThrow('closed month');
 		expect(count('payments')).toBe(36);
 	});
+
+	it('undo is not offered when a payment of the import is in a sent letter (D76)', async () => {
+		const batchId = await saveImport(sql, 'paypal-statement.csv', await plan(statement));
+		const [payment] = sql.all<{ id: number; donor_id: number }>(
+			'SELECT id, donor_id FROM payments WHERE donor_id IS NOT NULL ORDER BY id LIMIT 1'
+		);
+		sql.run(
+			`INSERT INTO letters (donor_id, tax_year, version, status, sent_at, method, snapshot)
+			 VALUES (?, 2026, 1, 'sent', '2027-01-12', 'paper', ?)`,
+			[payment?.donor_id ?? 0, JSON.stringify({ paymentIds: [payment?.id] })]
+		);
+		expect((await listImports(sql))[0]?.undoBlocked).toBe(
+			'This import has payments in a letter that was sent.'
+		);
+		await expect(undoImport(sql, batchId)).rejects.toThrow('letter that was sent');
+		expect(count('payments')).toBe(36);
+	});
 });
 
 describe('undo restores the earlier state (SPEC 5.6)', () => {

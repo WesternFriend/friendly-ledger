@@ -11,6 +11,7 @@ import {
 	type PlannedPayment
 } from '#lib/domain/import-plan.ts';
 import { fallbackKey, readPayPalCsv, type RowOutcome } from '#lib/domain/paypal-csv.ts';
+import { SENT_PAYMENT_IDS } from './categorize.ts';
 import { loadDescriptionRoles, loadRules } from './rules.ts';
 import { placeholders, type Param, type Sql, type Statement } from './sql.ts';
 
@@ -339,6 +340,7 @@ interface BatchRow {
 	payment_count: number;
 	confirmed_count: number;
 	closed_count: number;
+	sent_count: number;
 }
 
 function readCounts(json: string): Record<string, unknown> {
@@ -353,7 +355,8 @@ export async function listImports(sql: Sql): Promise<ImportSummary[]> {
 		        import_batches.row_counts,
 		        COUNT(payments.id) AS payment_count,
 		        COALESCE(SUM(payments.status = 'confirmed'), 0) AS confirmed_count,
-		        COALESCE(SUM(months.status = 'closed'), 0) AS closed_count
+		        COALESCE(SUM(months.status = 'closed'), 0) AS closed_count,
+		        COALESCE(SUM(payments.id IN ${SENT_PAYMENT_IDS}), 0) AS sent_count
 		 FROM import_batches
 		 LEFT JOIN payments ON payments.import_batch_id = import_batches.id
 		 LEFT JOIN months ON months.id = payments.month_id
@@ -375,9 +378,16 @@ export async function listImports(sql: Sql): Promise<ImportSummary[]> {
 			duplicates: count(counts.duplicates),
 			paymentCount: row.payment_count,
 			confirmedCount: row.confirmed_count,
-			undoBlocked: row.closed_count > 0 ? 'This import has payments in a closed month.' : null
+			undoBlocked: undoBlocked(row)
 		};
 	});
+}
+
+/** Why an import cannot be undone, or null when it can (SPEC.md 5.6, D76). */
+function undoBlocked(row: BatchRow): string | null {
+	if (row.closed_count > 0) return 'This import has payments in a closed month.';
+	if (row.sent_count > 0) return 'This import has payments in a letter that was sent.';
+	return null;
 }
 
 /**
