@@ -661,11 +661,6 @@
 		background: none;
 	}
 
-	th span {
-		display: block;
-		font-weight: 400;
-	}
-
 	.reasons {
 		margin: 4px 0 0;
 		padding-left: 18px;
