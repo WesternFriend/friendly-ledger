@@ -89,7 +89,7 @@ For a money app this is the most important lens.
 
 - **Contrast:** body text at least 4.5:1, large text and icons and field borders at least 3:1, in both dark and light mode. Muted grey text on a dark surface is the usual failure.
 - **Color is never the only signal:** a red amount also has a minus sign or a word; a warning badge also has words.
-- **Keyboard:** every action works with Tab, Shift+Tab, Return, Space and Escape. The order follows the visual order. Focus is always visible, never hidden behind a sticky header. Focus moves to a dialog when it opens and comes back when it closes.
+- **Keyboard:** Tab and Shift+Tab reach every control, in the visual order. Return or Space activates the focused button or link. Escape closes a dialog or menu. Check each key for its own purpose: Return not confirming while focus is in a field or menu is a safeguard (`docs/screens/categorize.md`), not a failure. Focus is always visible, never hidden behind a sticky header. Focus moves to a dialog when it opens and comes back when it closes.
 - **Names:** every field has a visible label tied to it; icon-only buttons have an accessible name; tables have header cells; live messages ("Saved.") are announced (`role="status"`).
 - **Targets:** at least 24 × 24 pixels, with room between them.
 - **Zoom and size:** at 200% text size nothing is cut off or overlaps. At the smallest window size nothing important needs horizontal scrolling.
@@ -102,7 +102,7 @@ A financial tool must feel careful.
 - Numbers she will copy elsewhere are exact, formatted the same everywhere, and easy to select.
 - The app explains every suggestion with a reason before she confirms (`SPEC.md`: "Suggest, never silently decide").
 - Nothing changes without her doing it. If a change ripples (a refund follows its payment), the app says so.
-- What is final looks final (a closed month, a sent letter): locked, with a short line on why and how to reopen.
+- What is final looks final (a closed month, a sent letter): locked, with a short line on why. A closed month also says how to reopen it. A sent letter cannot be reopened, so it only says that it keeps its sent copy.
 
 ## 12. Letters and printouts
 

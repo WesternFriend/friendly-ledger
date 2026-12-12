@@ -39,7 +39,7 @@ Each checkout has its own dev database, filled with fake data when it is new (D7
   4. Use the `app_*` tools. `app_screenshot` shows the window and lists its links, fields and buttons with their accessible names, which is also the accessibility check. `app_click` moves between screens. `app_key` with `tab` walks the keyboard order.
   5. Quit the app (`app_menu` "Friendly Ledger" > "Quit Friendly Ledger") when the review is done.
 
-- For more data: `npm run fake:paypal -- --months 3 --edge-cases` writes a fake statement to `fake-data/` to import on the Import screen.
+- For more data: `mise exec -- npm run fake:paypal -- --months 3 --edge-cases` writes a fake statement to `fake-data/` to import on the Import screen.
 - Review in **dark mode** (the default) and once in **light mode** (Settings), and at the **smallest window size** (1024 × 700) as well as a large one.
 
 ## 3. Walk every screen and every state
@@ -48,7 +48,7 @@ The screen list is `docs/screens/README.md`. For each screen, list its states fr
 
 | State              | How to reach it                                                   |
 | ------------------ | ----------------------------------------------------------------- |
-| First use / empty  | `db:reset`, then open the screen before any import                |
+| First use / empty  | Quit the app, `db:reset`, then open the debug bundle (not `tauri dev`, which seeds) |
 | Normal             | The seeded data                                                   |
 | Lots of data       | Import a few fake months                                          |
 | Needs attention    | Payments in "Needs your decision", a donor with "Possible match"  |
