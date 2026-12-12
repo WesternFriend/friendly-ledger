@@ -35,7 +35,7 @@ One row per donor, sorted by name. Donors that were merged into another donor ar
 | Column             | Shows                                                                                                                                            |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Donor              | The name, as a link to the donor. Under it, the first email in small muted text.                                                                 |
-| Notes              | The flags, as text with a mark: "i No address" and "? Possible match". Empty when neither applies.                                               |
+| Notes              | The flags, as small rounded badges: "No address" in grey and "Possible match" in amber. Empty when neither applies.                              |
 | 2026 contributions | The donor's contribution total for the year, the same amount as on the Year-end letters screen. `$0.00` when the donor has no contribution then. |
 
 The flags:

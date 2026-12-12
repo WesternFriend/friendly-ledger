@@ -19,7 +19,7 @@ The editor sees one donor's emails, payments and letters, and fixes the name, th
 From top to bottom:
 
 1. "Back to donors".
-2. The donor's name as the title. Under it, the flags from the Donors screen, each with a sentence:
+2. The donor's name as the title. Under it, the flags from the Donors screen, each as a notice panel with a sentence (No address in the blue info panel, Possible match in the amber warning panel):
    - No address: "No address. The letter starts with the date and the greeting."
    - Possible match: "Possible match: Robin Placeholder has the same name and another email. Answer it on Categorize payments." The other donor's name is a link to that donor.
 3. "Emails": every email of the donor, one per line. Read-only. "No email" when there is none (a donor from a check).
