@@ -8,6 +8,8 @@ Route: `/close?month=2026-11`. No sidebar entry: Home's next step button leads h
 
 Design: artboard `CloseMonth` ("Close month and export for the workbook"). Compared on 11 December 2026: the differences are listed at the end.
 
+Where it stands: Built. Artboard behind: five differences in the spec page.
+
 ## Purpose
 
 When a month is categorized, the editor exports the PayPal sheet she sends the bookkeeper, then closes the month. A closed month can be reopened.

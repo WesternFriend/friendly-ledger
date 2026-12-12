@@ -6,6 +6,8 @@ Sources: decisions D10 and D64, `SPEC.md` section 9.
 
 Design: no artboard yet.
 
+Where it stands: Built (D64). No artboard yet.
+
 Route: none. The message replaces whatever screen was open. The sidebar stays.
 
 ## Purpose

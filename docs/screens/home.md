@@ -8,6 +8,8 @@ Route: `/`. Sidebar label: "Home".
 
 Design: artboard `Main` ("Home: month chips, current month, exceptions (dark)"). Compared on 3 December 2026: in step.
 
+Where it stands: Built. Artboard behind: "close and export" and "Reopen".
+
 ## Purpose
 
 The editor sees where each month stands and what to do next.
