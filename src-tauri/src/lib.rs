@@ -107,7 +107,7 @@ async fn choose_backup_folder(
     };
     let path = chosen.into_path().map_err(|error| error.to_string())?;
     let pool = open_pool(&instances).await?;
-    backup::set_setting(&pool, key, &path.to_string_lossy())
+    backup::set_folder(&pool, key, &path.to_string_lossy())
         .await
         .map_err(|error| error.to_string())?;
     Ok(true)
@@ -119,7 +119,7 @@ async fn remove_backup_folder(
     slot: usize,
 ) -> Result<(), String> {
     let pool = open_pool(&instances).await?;
-    backup::delete_setting(&pool, slot_key(slot)?)
+    backup::remove_folder(&pool, slot_key(slot)?)
         .await
         .map_err(|error| error.to_string())
 }

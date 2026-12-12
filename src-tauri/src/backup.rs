@@ -140,36 +140,57 @@ pub async fn delete_setting(pool: &SqlitePool, key: &str) -> Result<(), sqlx::Er
         .map(|_| ())
 }
 
-/// The chosen folders, in order. A folder that is not chosen is left out.
-async fn chosen_folders(pool: &SqlitePool) -> Result<Vec<PathBuf>, sqlx::Error> {
+/// The setting that holds the stamp of the last copy made in a folder. Home reads it while the
+/// folder cannot be found, so an unplugged drive is not taken for one with no copy.
+fn newest_key(key: &str) -> String {
+    format!("{key}_newest")
+}
+
+/// Saves a chosen folder, and forgets the last copy made in the one it replaces.
+pub async fn set_folder(pool: &SqlitePool, key: &str, folder: &str) -> Result<(), sqlx::Error> {
+    delete_setting(pool, &newest_key(key)).await?;
+    set_setting(pool, key, folder).await
+}
+
+pub async fn remove_folder(pool: &SqlitePool, key: &str) -> Result<(), sqlx::Error> {
+    delete_setting(pool, &newest_key(key)).await?;
+    delete_setting(pool, key).await
+}
+
+/// The chosen folders with their setting, in order. A folder that is not chosen is left out.
+async fn chosen_folders(pool: &SqlitePool) -> Result<Vec<(&'static str, PathBuf)>, sqlx::Error> {
     let mut folders = Vec::new();
     for key in FOLDER_KEYS {
         if let Some(folder) = get_setting(pool, key)
             .await?
             .filter(|value| !value.is_empty())
         {
-            folders.push(PathBuf::from(folder));
+            folders.push((key, PathBuf::from(folder)));
         }
     }
     Ok(folders)
 }
 
-/// Makes a copy in each chosen folder and remembers which ones failed, for Home.
-/// Errors are text for the developer: a failed copy never stops the import or the closing.
+/// Makes a copy in each chosen folder and remembers the last copy and which ones failed, for
+/// Home. Errors are text for the developer: a failed copy never stops the import or the closing.
 pub async fn back_up_now(pool: &SqlitePool, database: &Path, stamp: &str) -> Result<(), String> {
-    let folders = chosen_folders(pool)
-        .await
-        .map_err(|error| error.to_string())?;
-    let results = copy_to_folders(pool, database, &folders, stamp).await;
-    let failed: Vec<String> = folders
-        .iter()
-        .zip(&results)
-        .filter(|(_, result)| matches!(result, FolderResult::Failed(_)))
-        .map(|(folder, _)| folder.to_string_lossy().into_owned())
-        .collect();
+    let text = |error: sqlx::Error| error.to_string();
+    let chosen = chosen_folders(pool).await.map_err(text)?;
+    let paths: Vec<PathBuf> = chosen.iter().map(|(_, path)| path.clone()).collect();
+    let results = copy_to_folders(pool, database, &paths, stamp).await;
+    let mut failed = Vec::new();
+    for ((key, path), result) in chosen.iter().zip(&results) {
+        match result {
+            FolderResult::Copied(_) => set_setting(pool, &newest_key(key), stamp)
+                .await
+                .map_err(text)?,
+            FolderResult::Failed(_) => failed.push(path.to_string_lossy().into_owned()),
+            FolderResult::NotFound => {}
+        }
+    }
     set_setting(pool, FAILED_KEY, &failed.join("\n"))
         .await
-        .map_err(|error| error.to_string())
+        .map_err(text)
 }
 
 /// One chosen folder, for Settings and Home.
@@ -203,16 +224,26 @@ pub async fn status(pool: &SqlitePool, database: &Path) -> Result<Vec<FolderStat
             continue;
         };
         let folder = PathBuf::from(&path);
+        let found = folder.is_dir();
+        // The folder's own newest copy, or the last one the app made there while it cannot be
+        // found (a drive not plugged in).
+        let newest = if found {
+            copies(&folder, stem_of(database))
+                .pop()
+                .map(|(stamp, _)| stamp)
+        } else {
+            get_setting(pool, &newest_key(key))
+                .await
+                .map_err(|error| error.to_string())?
+        };
         folders.push(FolderStatus {
             slot: index + 1,
             name: folder
                 .file_name()
                 .map(|name| name.to_string_lossy().into_owned())
                 .unwrap_or_else(|| path.clone()),
-            found: folder.is_dir(),
-            newest: copies(&folder, stem_of(database))
-                .pop()
-                .map(|(stamp, _)| stamp),
+            found,
+            newest,
             failed: failed.lines().any(|line| line == path),
             path,
         });
@@ -518,6 +549,39 @@ mod tests {
         assert_eq!(status[1].name, "Blocked");
         assert!(status[1].failed);
         assert_eq!(status[1].newest, None);
+    }
+
+    #[tokio::test]
+    async fn an_unplugged_drive_keeps_the_time_of_its_last_copy() {
+        let folder = folder("unplugged");
+        let (database, pool) = make_database(&folder.join("app"), 3, "Alex Sample").await;
+        let drive = folder.join("Backup drive");
+        std::fs::create_dir_all(&drive).unwrap();
+        set_folder(&pool, FOLDER_KEYS[0], drive.to_str().unwrap())
+            .await
+            .unwrap();
+        back_up_now(&pool, &database, STAMP).await.unwrap();
+
+        // The drive is unplugged: the folder is gone, and the next copy skips it.
+        std::fs::remove_dir_all(&drive).unwrap();
+        back_up_now(&pool, &database, "2026-12-12-090000")
+            .await
+            .unwrap();
+        let unplugged = status(&pool, &database).await.unwrap();
+
+        assert!(!unplugged[0].found);
+        assert!(!unplugged[0].failed);
+        assert_eq!(unplugged[0].newest, Some(STAMP.into()));
+
+        // Another folder starts with no copy.
+        set_folder(
+            &pool,
+            FOLDER_KEYS[0],
+            folder.join("Other").to_str().unwrap(),
+        )
+        .await
+        .unwrap();
+        assert_eq!(status(&pool, &database).await.unwrap()[0].newest, None);
     }
 
     #[tokio::test]
