@@ -8,15 +8,19 @@ import process from 'node:process';
 import { devPort } from './dev-port.js';
 
 const args = process.argv.slice(2);
+// Adds a --config to the CLI's own options: before a `--`, after which arguments go to the runner.
+function addConfig(config) {
+	const end = args.indexOf('--');
+	args.splice(end === -1 ? args.length : end, 0, '--config', JSON.stringify(config));
+}
 if (args[0] === 'dev') {
-	const devUrl = `http://localhost:${devPort(process.cwd())}`;
-	args.push('--config', JSON.stringify({ build: { devUrl } }));
+	addConfig({ build: { devUrl: `http://localhost:${devPort(process.cwd())}` } });
 }
 // Update files need the private update key (D77). Only scripts/release-local.sh, which runs the CLI
 // itself, builds them. Any other build, such as a debug bundle, leaves them out, so it works
 // without the key.
 if (args[0] === 'build' && !process.env.TAURI_SIGNING_PRIVATE_KEY) {
-	args.push('--config', JSON.stringify({ bundle: { createUpdaterArtifacts: false } }));
+	addConfig({ bundle: { createUpdaterArtifacts: false } });
 }
 // The CLI's own entry file, run with this Node, so nothing is looked up on PATH.
 const cli = createRequire(import.meta.url).resolve('@tauri-apps/cli/tauri.js');
