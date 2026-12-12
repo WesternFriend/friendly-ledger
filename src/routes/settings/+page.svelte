@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { openUrl } from '@tauri-apps/plugin-opener';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { appearance, saveAppearance } from '#lib/appearance.svelte.ts';
 	import {
@@ -150,6 +150,12 @@
 		}
 		await refreshBackups();
 		version = await getVersion();
+		// "Open Settings" on Home's backup notice links to #backups. The section only exists once
+		// the settings are loaded, after the browser's own jump to the anchor, so scroll here.
+		if (location.hash === '#backups') {
+			await tick();
+			document.getElementById('backups')?.scrollIntoView();
+		}
 	});
 
 	async function chooseAppearance(value: Appearance) {
@@ -355,7 +361,7 @@
 		<a class="button secondary" href={resolve('/settings/prices')}>Open price list</a>
 	</section>
 
-	<section class="card" aria-labelledby="backups-heading">
+	<section class="card" id="backups" aria-labelledby="backups-heading">
 		<h2 id="backups-heading">Backups</h2>
 		<p class="muted">
 			A copy of your records is made before each import and when you close the app. Choose an

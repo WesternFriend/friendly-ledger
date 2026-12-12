@@ -56,9 +56,11 @@ Decision D50. Tests in `src/lib/db/categorize.test.ts` hold the first three poin
 
 ### Letters
 
-Letters are built when they are shown, so a new signer, name or EIN changes every letter that is not sent yet. A letter that is marked as sent keeps its stored copy (`letters.snapshot`, `SPEC.md` section 6) and never changes. Sent letters come with issue #26. Then a test must show that a sent letter stays the same after a change in Settings.
+Letters are built when they are shown, so a new signer, name or EIN changes every letter that is not sent yet. A letter that is marked as sent keeps its stored copy (`letters.snapshot`, `SPEC.md` section 6) and never changes. A test shows that a sent letter stays the same after the signer changes (`src/lib/db/letters.test.ts`).
 
 ## Backups
+
+Home's "Backups need a look" row opens Settings scrolled to this section.
 
 Decision D74. A section of Settings, under "Plans and prices". Intro: "A copy of your records is made before each import and when you close the app. Choose an external drive and a folder in iCloud Drive, so your records survive a lost or broken laptop."
 

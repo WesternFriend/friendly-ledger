@@ -25,7 +25,7 @@
 		| { name: 'not-a-statement' }
 		| { name: 'missing-columns'; columns: string[] }
 		| { name: 'preview'; fileName: string; plan: ImportPlan }
-		| { name: 'done'; batchId: number; count: number };
+		| { name: 'done'; batchId: number; count: number; needsDecision: number };
 
 	let step = $state<Step>({ name: 'choose' });
 	let history = $state<ImportSummary[]>([]);
@@ -50,6 +50,23 @@
 
 	function plural(count: number, one: string, many: string): string {
 		return count === 1 ? `1 ${one}` : `${count} ${many}`;
+	}
+
+	function alsoInFileLine(donors: number, possibleMatches: number, subscriptions: number): string {
+		const parts: string[] = [];
+		if (donors > 0) {
+			const match =
+				possibleMatches > 0
+					? ` (${plural(possibleMatches, 'possible match', 'possible matches')})`
+					: '';
+			parts.push(`${plural(donors, 'new donor', 'new donors')}${match}`);
+		}
+		if (subscriptions > 0) {
+			parts.push(plural(subscriptions, 'new PayPal subscription', 'new PayPal subscriptions'));
+		}
+		if (parts.length === 0) return '';
+		const lookUp = subscriptions > 0 ? ' You look each subscription up in PayPal once.' : '';
+		return `Also in this file: ${parts.join(', and ')}.${lookUp}`;
 	}
 
 	function total(entries: readonly { count: number }[]): number {
@@ -99,7 +116,12 @@
 			// import: Home shows it.
 			await backUpNow().catch(() => null);
 			const batchId = await saveImport(appSql, fileName, plan);
-			step = { name: 'done', batchId, count: plan.payments.length };
+			step = {
+				name: 'done',
+				batchId,
+				count: plan.payments.length,
+				needsDecision: total(plan.summary.needsDecision)
+			};
 			await Promise.all([refreshHistory(), refreshTodo()]);
 		} catch {
 			error =
@@ -227,6 +249,11 @@
 	{@const plan = step.plan}
 	{@const fileName = step.fileName}
 	{@const newCount = plan.payments.length}
+	{@const alsoInFile = alsoInFileLine(
+		plan.newDonors.length,
+		plan.summary.possibleMatches,
+		plan.summary.newSubscriptions
+	)}
 	<section class="card" aria-labelledby="preview-heading">
 		<h2 id="preview-heading">Preview of {fileName}</h2>
 		<p class="muted">
@@ -407,7 +434,7 @@
 		{/each}
 
 		{#if newCount > 0}
-			<h3>What the app suggests for the new payments</h3>
+			<h3>What the app suggests for the {plural(newCount, 'new payment', 'new payments')}</h3>
 			<p class="muted">You confirm each one in Categorize payments.</p>
 			<table class="list">
 				<tbody>
@@ -440,27 +467,11 @@
 						</th>
 						<td class="amount">{total(plan.summary.needsDecision)}</td>
 					</tr>
-					<tr>
-						<th scope="row">
-							New subscriptions
-							<span class="muted">You look each one up in PayPal once.</span>
-						</th>
-						<td class="amount">{plan.summary.newSubscriptions}</td>
-					</tr>
-					<tr>
-						<th scope="row">
-							New donors
-							{#if plan.summary.possibleMatches > 0}
-								<span class="muted">
-									{plural(plan.summary.possibleMatches, 'possible match', 'possible matches')} with a
-									donor of the same name.
-								</span>
-							{/if}
-						</th>
-						<td class="amount">{plan.newDonors.length}</td>
-					</tr>
 				</tbody>
 			</table>
+			{#if alsoInFile}
+				<p class="muted">{alsoInFile}</p>
+			{/if}
 		{/if}
 
 		<div class="actions end">
@@ -481,6 +492,9 @@
 	{@const batchId = step.batchId}
 	<section class="card" aria-labelledby="done-heading">
 		<h2 id="done-heading">{plural(step.count, 'payment', 'payments')} imported.</h2>
+		<p>
+			{step.count - step.needsDecision} have a suggestion. {step.needsDecision} need your decision.
+		</p>
 		<div class="actions">
 			<a class="button" href={resolve('/categorize')}>Categorize payments</a>
 			<button type="button" class="button secondary" disabled={busy} onclick={openPicker}>
@@ -501,7 +515,7 @@
 {/if}
 
 <section aria-labelledby="history-heading">
-	<h2 id="history-heading">Import history</h2>
+	<h2 id="history-heading">Earlier imports</h2>
 	{#if !historyLoaded}
 		<p class="muted">Loading…</p>
 	{:else if history.length === 0}
@@ -637,11 +651,6 @@
 		font-weight: 500;
 		color: var(--text);
 		background: none;
-	}
-
-	th span {
-		display: block;
-		font-weight: 400;
 	}
 
 	.reasons {

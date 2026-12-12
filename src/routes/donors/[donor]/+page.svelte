@@ -236,6 +236,14 @@
 							: 'Contributions only'}.
 						{#if letter.status === 'sent'}
 							Sent{letter.sentAt ? ` on ${formatDate(letter.sentAt.slice(0, 10))}` : ''}.
+							<a
+								href={resolve('/letters/[year]/[donor]', {
+									year: String(letter.taxYear),
+									donor: String(view.id)
+								})}
+							>
+								Open letter
+							</a>
 							<div class="muted">
 								This letter keeps the copy it was sent with. Changes to the donor or to Settings do
 								not change it.

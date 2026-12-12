@@ -6,9 +6,9 @@ Sources: the design canvas (layout and flow), `SPEC.md` sections 4.1, 5.5 and 5.
 
 Route: `/import`. Sidebar label: "Import".
 
-Design: artboard `Import` ("Import PayPal: preview before saving"). Compared on 3 December 2026: in step with this page. The screen is behind: see the end.
+Design: artboard `Import` ("Import PayPal: preview before saving"). Compared on 3 December 2026: in step with this page. The app is in step too.
 
-Where it stands: Payments out (D78, 12 December 2026) replace the notice "Not imported, please check": spec page and app in step, artboard behind. Otherwise artboard and spec page in step. App behind: four changes wait for the work on the Import screen. See "Where the app is behind" at the end.
+Where it stands: Undo is refused for an import with a payment in a sent letter (D76, 12 December 2026): spec page and app in step, the artboard does not show this state. Payments out (D78, 12 December 2026) replace the notice "Not imported, please check": spec page and app in step, artboard behind. Otherwise artboard, spec page and app in step.
 
 ## Purpose
 
@@ -86,7 +86,7 @@ Empty rows at the end of the file are skipped without a message.
 A table under step 1, with the heading "Earlier imports": file name, date imported, date range, new payments, duplicates skipped, and "Undo".
 
 - Undo asks first: "Undo this import? Its 84 payments will be removed." If some are confirmed: "4 payments are confirmed. Their categorization will be lost." It also removes the donors and subscription links the import created (`SPEC.md` 5.6). An import never changes a payment of another import, so undo returns the app to the state before it.
-- Undo is not offered when a payment of the batch is in a closed month or a sent letter. The row says why: "This import has payments in a closed month."
+- Undo is not offered when a payment of the batch is in a closed month or a sent letter. The row says why: "This import has payments in a closed month." or "This import has payments in a letter that was sent." A payment is in a sent letter when that letter's stored copy counted it (D76).
 
 ## Rules the screen must keep
 
@@ -99,8 +99,6 @@ A table under step 1, with the heading "Earlier imports": file name, date import
 
 Compared with the artboard `Import` on 3 December 2026: the artboard and this page are in step.
 
-The screen is behind this page until the work on the Import screen is done. It still lists new subscriptions and new donors as two rows of the groups, has no count in the heading of the groups, has no line under "84 payments imported.", and names the history "Import history".
-
 Not on the artboard: choosing columns by hand, the file that is not a PayPal statement, the other notices, "Nothing new in this file." and an import that did not finish.
 
 ## Decided in the review
@@ -109,14 +107,3 @@ Not on the artboard: choosing columns by hand, the file that is not a PayPal sta
 2. ~~The mapping from step 2 is remembered as a setting, for the next import.~~ Dropped: no column mapping in v1 (decision D70).
 3. One file per import. A custom statement that covers several months is still one file.
 4. When backups are added, the line "A backup is made before every import." comes back (`release.md`).
-
-## Where the app is behind
-
-Compared on 3 December 2026. The artboard and the spec page agree. The app is behind in four places, which wait for the work on the Import screen:
-
-| The spec page and the artboard say                                                                                                    | The app still does                                                    |
-| ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| New donors and new PayPal subscriptions are one line under the groups: "Also in this file: …". The groups add up to the new payments. | Lists "New subscriptions" and "New donors" as two rows of the groups. |
-| The heading has the count: "What the app suggests for the 84 new payments".                                                           | "What the app suggests for the new payments".                         |
-| After the import: "75 have a suggestion. 9 need your decision."                                                                       | Only "84 payments imported."                                          |
-| The history has the heading "Earlier imports".                                                                                        | "Import history".                                                     |

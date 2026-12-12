@@ -7,11 +7,14 @@
 	import { appSql } from '#lib/db/sql.ts';
 	import { formatDate } from '#lib/domain/import-plan.ts';
 	import { formatCents } from '#lib/domain/money.ts';
+	import { saveLettersPdf, type SaveMessage } from '#lib/save-letters.ts';
 
 	let view = $state.raw<LetterView | null>(null);
 	let missing = $state(false);
 	let failed = $state(false);
 	let highlight = $state(true);
+	let busy = $state(false);
+	let message = $state<SaveMessage | null>(null);
 
 	const year = $derived(Number(page.params.year));
 	const donorId = $derived(Number(page.params.donor));
@@ -26,12 +29,23 @@
 		failed = false;
 		missing = false;
 		view = null;
+		message = null;
 		try {
 			view = await loadLetter(appSql, forYear, forDonor, today());
 			missing = view === null;
 		} catch {
 			failed = true;
 		}
+	}
+
+	async function savePdf(shown: LetterView) {
+		if (!shown.letter) return;
+		busy = true;
+		message = null;
+		message = await saveLettersPdf(`${shown.name} ${shown.year} letter.pdf`, [
+			{ name: shown.name, letter: shown.letter }
+		]);
+		busy = false;
 	}
 
 	// Loads again when "Previous letter" or "Next letter" changes the address.
@@ -65,6 +79,12 @@
 	<div class="layout">
 		<aside class="panel" aria-labelledby="donor-heading">
 			<h1 id="donor-heading">{view.name}</h1>
+			{#if view.sentAt}
+				<p class="notice ok">
+					Sent on {formatDate(view.sentAt)}. This letter keeps the copy it was sent with. Changes to
+					the donor or to Settings do not change it.
+				</p>
+			{/if}
 			{#if letter.incomplete}
 				{@const missing = view.summary.missingDescriptions}
 				<div class="notice error">
@@ -146,6 +166,27 @@
 					is new.
 				</p>
 			{/if}
+
+			<div class="pdf">
+				<button
+					type="button"
+					class="button"
+					disabled={busy || view.blocked}
+					onclick={() => view && savePdf(view)}
+				>
+					Save PDF
+				</button>
+				{#if view.blocked}
+					<p class="muted">
+						You can save the PDF when the items marked To do on Year-end letters are done.
+					</p>
+				{/if}
+				{#if message}
+					<p class={['notice', message.kind]} role={message.kind === 'error' ? 'alert' : 'status'}>
+						{message.text}
+					</p>
+				{/if}
+			</div>
 
 			<nav class="actions" aria-label="Other letters">
 				{#if view.previousDonorId === null}
@@ -250,7 +291,8 @@
 		margin-top: 16px;
 	}
 
-	.panel .actions {
+	.panel .actions,
+	.pdf {
 		margin-top: 16px;
 	}
 
