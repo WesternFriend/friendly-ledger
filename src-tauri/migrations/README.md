@@ -14,4 +14,4 @@ Notes:
 
 - Seed data for one organization goes in its own migration (`0003_seed_western_friend.sql`), separate from the schema.
 - `src/lib/db/migrations.test.ts` runs every file here against an in-memory database and checks that each one is registered in `lib.rs`. Run `npm run test` after adding a migration.
-- The app records a checksum of each migration it has applied. Editing an applied migration, even its whitespace, stops the app from starting on that database. Before the first release, `npm run db:reset` deletes the development database (`friendly-ledger-dev.db`, used by debug builds only) so the app can build it again.
+- The app records a checksum of each migration it has applied. Editing an applied migration, even its whitespace, stops the app from starting on that database. Before the first release, `npm run db:reset` deletes this checkout's development database (`friendly-ledger-dev-<folder>.db`, used by debug builds only, D75) so the app can build it again.

@@ -26,7 +26,7 @@ Run `npm install` once, then:
 - `npm run db:reset`: delete the development database, so the app builds it again from the migrations. Close the app first.
 - `npm run fake:paypal`: write a fake PayPal statement to `fake-data/` for trying the import screen by hand. Add `-- --help` to see the options (month, number of months, Excel form, edge cases).
 
-`npm run tauri dev` uses its own database file, `friendly-ledger-dev.db`. The built app uses `friendly-ledger.db`. The reset script only knows the first one.
+`npm run tauri dev` uses its own database file, `friendly-ledger-dev-<folder>.db`, named after the checkout's folder, so each worktree has its own. A new one is filled with the fake PayPal statement from `tests/fixtures/`, with its suggestions confirmed. The built app uses `friendly-ledger.db`. The reset script only knows the first one (D75).
 
 ## Layout
 
