@@ -96,10 +96,10 @@ mise exec -- hk check --all
 ```
 
 ```bash
-mise exec -- npx tauri build --target aarch64-apple-darwin
+mise exec -- npm run tauri build -- --target aarch64-apple-darwin
 ```
 
-The local build is not signed; CI signs it. Check what it made. The build folder is `src-tauri/target`, unless `CARGO_TARGET_DIR` or `~/.cargo/config.toml` moves it:
+The local build is not signed, and has no update files unless the update key is in the environment; `scripts/release-local.sh` makes both. Check what it made. The build folder is `src-tauri/target`, unless `CARGO_TARGET_DIR` or `~/.cargo/config.toml` moves it:
 
 - `bundle/dmg/` holds `Friendly Ledger_<version>_aarch64.dmg`.
 - In the app's `Contents/Info.plist`, `CFBundleShortVersionString` is the new version and `LSMinimumSystemVersion` is `27.0` (D59).
