@@ -3,7 +3,8 @@
 
 import { beforeEach, describe, expect, it } from 'vitest';
 import { paragraphText } from '../domain/letter.ts';
-import { confirmPayments } from './categorize.ts';
+import { confirmPayments, listPayments } from './categorize.ts';
+import { prepareImport, saveImport } from './import.ts';
 import { loadLetter, loadLetters, startYear } from './letters.ts';
 import { savePlanPrice } from './reference.ts';
 import { createTestSql, type TestSql } from './test-sql.ts';
@@ -300,6 +301,52 @@ describe('loadLetters', () => {
 			{ paidCents: 9000, valueCents: 4500, contributionCents: 4500 }
 		]);
 		expect(after?.letter?.body.map(paragraphText)).toEqual(before?.letter?.body.map(paragraphText));
+	});
+});
+
+describe('A14: a payment out never reaches a letter (D78)', () => {
+	const HEADER =
+		'Date,Time,Time Zone,Description,Currency,Gross,Fee,Net,Balance,Transaction ID,From Email Address,Name,Bank Name,Bank Account,Shipping and Handling Amount,Sales Tax,Invoice ID,Reference Txn ID';
+	// The editor pays back a Fellow's travel. The Fellow also gave a contribution, with the
+	// same email: the payment out must still not touch the Fellow's total or letter.
+	const STATEMENT = [
+		HEADER,
+		'03/03/2026,10:00:00,America/Los_Angeles,Donation Payment,USD,100.00,-2.48,97.52,"1,000.00",FAKEOUT000000001,fellow@example.com,Fellow Sample,,,0.00,0.00,,',
+		'04/10/2026,11:00:00,America/Los_Angeles,Express Checkout Payment,USD,-300.00,0.00,-300.00,700.00,FAKEOUT000000002,fellow@example.com,Fellow Sample,,,0.00,0.00,,'
+	].join('\n');
+
+	it('imports and confirms the payment out on an expense account, and the letter is unchanged', async () => {
+		const prepared = await prepareImport(sql, STATEMENT);
+		if (!prepared.ok) throw new Error('The statement was not read.');
+		await saveImport(sql, 'statement.csv', prepared.plan);
+		const [march] = await listPayments(sql, 2026, 3);
+		const [april] = await listPayments(sql, 2026, 4);
+		if (!march || !april) throw new Error('A payment is missing.');
+		expect(april).toMatchObject({ paymentOut: true, donor: null, grossCents: -30_000 });
+
+		await confirmPayments(sql, [
+			{
+				paymentId: march.id,
+				lines: [{ accountCode: '420', classCode: null, amountCents: 10_000, source: 'user' }],
+				linkPlanId: null
+			},
+			{
+				paymentId: april.id,
+				lines: [{ accountCode: '610.2', classCode: null, amountCents: -30_000, source: 'user' }],
+				linkPlanId: null
+			}
+		]);
+
+		const donors = sql.all<{ id: number }>('SELECT id FROM donors');
+		expect(donors).toHaveLength(1);
+		const view = await loadLetters(sql, 2026);
+		expect(view.letters).toMatchObject([{ name: 'Fellow Sample', totalCents: 10_000 }]);
+		expect(view.totalCents).toBe(10_000);
+		const letter = (await loadLetter(sql, 2026, donors[0]?.id ?? 0, '2027-01-12'))?.letter;
+		if (!letter) throw new Error('The Fellow gets a letter.');
+		const text = letter.body.map(paragraphText).join(' ');
+		expect(text).toContain('$100.00');
+		expect(text).not.toContain('300');
 	});
 });
 

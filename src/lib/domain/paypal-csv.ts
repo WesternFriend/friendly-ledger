@@ -54,8 +54,15 @@ export interface PayPalPayment {
 }
 
 export type RowOutcome =
-	/** A payment to store. role "unknown" means the Description value is not in the list. */
-	| { kind: 'payment'; role: 'income' | 'refund' | 'unknown'; payment: PayPalPayment }
+	/**
+	 * A payment to store. role "unknown" means the Description value is not in the list.
+	 * "payment_out" is money that left the balance: a negative row that is not a refund (D78).
+	 */
+	| {
+			kind: 'payment';
+			role: 'income' | 'refund' | 'unknown' | 'payment_out';
+			payment: PayPalPayment;
+	  }
 	/** Transfers, conversions and holds. Counted in the preview, never stored. */
 	| {
 			kind: 'not_money_in';
@@ -66,8 +73,6 @@ export type RowOutcome =
 			/** The payment this row belongs to, for example the payment a currency conversion is for. */
 			parentTransactionId: string | null;
 	  }
-	/** An unknown Description value with a negative amount. Listed as "not imported, please check". */
-	| { kind: 'unknown_negative'; rowNumber: number; description: string; grossCents: number }
 	| { kind: 'unreadable'; rowNumber: number; reason: string };
 
 export type PayPalCsvResult =
@@ -223,11 +228,12 @@ function classify(
 	};
 	const role = roles.get(description.toLowerCase());
 	if (role === 'not_money_in') return notMoneyIn;
-	if (role) return { kind: 'payment', role, payment };
+	if (role === 'refund') return { kind: 'payment', role, payment };
 	// A statement fills in the bank columns on transfers to the bank.
-	if (hasBankName) return notMoneyIn;
-	if (grossCents < 0) return { kind: 'unknown_negative', rowNumber, description, grossCents };
-	return { kind: 'payment', role: 'unknown', payment };
+	if (hasBankName && (!role || grossCents < 0)) return notMoneyIn;
+	// Any other negative row is money that left the balance, whatever its value (D78).
+	if (grossCents < 0) return { kind: 'payment', role: 'payment_out', payment };
+	return { kind: 'payment', role: role ?? 'unknown', payment };
 }
 
 function readRow(

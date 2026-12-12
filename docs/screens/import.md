@@ -8,7 +8,7 @@ Route: `/import`. Sidebar label: "Import".
 
 Design: artboard `Import` ("Import PayPal: preview before saving"). Compared on 3 December 2026: in step with this page. The app is in step too.
 
-Where it stands: Artboard, spec page and app in step.
+Where it stands: Payments out (D78, 12 December 2026) replace the notice "Not imported, please check": spec page and app in step, artboard behind. Otherwise artboard, spec page and app in step.
 
 ## Purpose
 
@@ -53,7 +53,6 @@ Notices, shown only when they apply:
 | When                                                          | Text                                                                                                                                            |
 | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | A Description value is not in the app's list, positive amount | "New PayPal type: "Mystery Credit" (1 payment). These go to Needs your decision. You can say what the type means in Settings."                  |
-| A Description value is not in the app's list, negative amount | "Not imported, please check: "Mystery Debit" (1 row, -$10.00)."                                                                                 |
 | Rows dated in a closed month                                  | "3 payments are in October, which is closed. Reopen October to import them." These rows are not imported and not counted as new (example A12a). |
 | A row is not in USD                                           | "1 payment is not in US dollars. It goes to Needs your decision. Payments in other currencies are not supported yet."                           |
 | A row has no Transaction ID                                   | "1 payment has no PayPal transaction ID. It goes to Needs your decision."                                                                       |
@@ -63,13 +62,13 @@ Notices, shown only when they apply:
 
 "What the app suggests for the 84 new payments" (with the real count), with the line "You confirm each one in Categorize payments." One row per group, with a count. The counts of the groups add up to the new payments:
 
-| Group                         | Meaning                                                                                          |
-| ----------------------------- | ------------------------------------------------------------------------------------------------ |
-| Contribution only             | One-time payments with nothing that contradicts a contribution, and recurring contribution plans |
-| Subscription only             | A subscription with no contribution part (Basic, Low-income, International)                      |
-| Subscription and contribution | Patron subscriptions, split from the price list                                                  |
-| Refunds                       | Linked to the original payment when it is found                                                  |
-| Needs your decision           | No safe suggestion. The most common reasons are listed with counts                               |
+| Group                         | Meaning                                                                                                                                                    |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Contribution only             | One-time payments with nothing that contradicts a contribution, and recurring contribution plans                                                           |
+| Subscription only             | A subscription with no contribution part (Basic, Low-income, International)                                                                                |
+| Subscription and contribution | Patron subscriptions, split from the price list                                                                                                            |
+| Refunds                       | Linked to the original payment when it is found                                                                                                            |
+| Needs your decision           | No safe suggestion. The most common reasons are listed with counts. A payment out (money that left the PayPal balance) is one of them: "Payment out" (D78) |
 
 Under the groups, one line for what else the file brings. It is not a group, because these payments are already counted above: "Also in this file: 6 new donors (1 possible match), and 3 new PayPal subscriptions. You look each subscription up in PayPal once." A part with a count of zero is left out, and the line is not shown when both are zero.
 

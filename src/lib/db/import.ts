@@ -184,9 +184,9 @@ function paymentStatements(
 			sql: `INSERT INTO payments (
 			        id, source, external_id, date_local, time_local, time_zone, tax_year, gross_cents,
 			        fee_cents, currency, payer_name_raw, payer_email_raw,
-			        description_raw, reference_txn_id, invoice_id, donor_id, status, suggestion_code,
-			        suggestion_params, suggested_plan_id, import_batch_id, month_id)
-			      VALUES (?, 'paypal', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+			        description_raw, reference_txn_id, invoice_id, donor_id, is_payment_out, status,
+			        suggestion_code, suggestion_params, suggested_plan_id, import_batch_id, month_id)
+			      VALUES (?, 'paypal', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
 			        (SELECT id FROM months WHERE year = ? AND month = ?))`,
 			params: [
 				id,
@@ -204,6 +204,7 @@ function paymentStatements(
 				payment.subscriptionId ?? payment.parentTransactionId,
 				payment.invoiceId,
 				donorId,
+				planned.paymentOut ? 1 : 0,
 				suggestion.status,
 				suggestion.code,
 				JSON.stringify(suggestion.params),

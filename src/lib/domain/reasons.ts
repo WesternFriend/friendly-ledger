@@ -93,6 +93,7 @@ const WRITERS: Record<string, Writer> = {
 	no_transaction_id: () => 'No PayPal transaction ID.',
 	other_currency: () => OTHER_CURRENCY_REASON,
 	not_money_in: () => 'This amount is not money in.',
+	payment_out: () => 'Payment out of the PayPal balance. Choose the expense account.',
 	check_split: () => SPLIT_REASON,
 	refund: (params) => `${refundOf(params)} It takes back the same accounts.`,
 	refund_original_missing: () => 'Refund of a payment that is not in the app.',

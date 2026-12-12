@@ -27,6 +27,7 @@ const ROLES: [string, DescriptionRole][] = [
 	['Donation Payment', 'income'],
 	['Website Payment', 'income'],
 	['Mobile Payment', 'income'],
+	['Express Checkout Payment', 'income'],
 	['Payment Refund', 'refund'],
 	['Chargeback', 'refund'],
 	['General Withdrawal', 'not_money_in'],
@@ -126,10 +127,10 @@ describe('duplicates (examples A5, A7)', () => {
 	const first = planImport(rows, context());
 
 	it('imports every payment of a new file', () => {
-		// 31 income, 2 refunds and 1 unknown type.
-		expect(first.payments).toHaveLength(34);
+		// 31 income, 2 refunds, 1 unknown type and 2 payments out.
+		expect(first.payments).toHaveLength(36);
 		expect(first.duplicates).toHaveLength(0);
-		expect(first.rowCount).toBe(41);
+		expect(first.rowCount).toBe(42);
 		expect(first.dateRange).toEqual({ from: '2026-10-01', to: '2027-01-01' });
 	});
 
@@ -153,7 +154,7 @@ describe('duplicates (examples A5, A7)', () => {
 			})
 		);
 		expect(again.payments).toHaveLength(0);
-		expect(again.duplicates).toHaveLength(34);
+		expect(again.duplicates).toHaveLength(36);
 		expect(again.newDonors).toHaveLength(0);
 	});
 
@@ -185,7 +186,6 @@ describe('duplicates (examples A5, A7)', () => {
 		expect(formatAmount(-4851, 'EUR')).toBe('-48.51 EUR');
 		expect(formatAmount(5410, 'USD')).toBe('$54.10');
 		expect(first.unknownTypes).toEqual([{ description: 'Mystery Credit', count: 1 }]);
-		expect(first.unknownNegative).toMatchObject([{ description: 'Fee Adjustment' }]);
 		expect(first.unreadable).toEqual([]);
 	});
 });
@@ -430,7 +430,9 @@ describe('refunds (examples section C)', () => {
 
 	it('links a refund to a stored payment, or to a row of the same file', () => {
 		const plan = planImport(fixtureRows('paypal-statement.csv'), context());
-		const refunds = plan.payments.filter((planned) => planned.payment.grossCents < 0);
+		const refunds = plan.payments.filter(
+			(planned) => planned.payment.grossCents < 0 && !planned.paymentOut
+		);
 		expect(refunds).toHaveLength(2);
 		for (const refund of refunds) {
 			expect(refund.refundOf).toHaveProperty('rowNumber');
@@ -453,6 +455,51 @@ describe('refunds (examples section C)', () => {
 		);
 		expect(stored.payments[0]?.refundOf).toEqual({ stored: 31 });
 		expect(stored.payments[0]?.suggestion.status).toBe('suggested');
+	});
+});
+
+describe('A14: a payment out', () => {
+	const row = incomeRow({
+		description: 'Express Checkout Payment',
+		grossCents: -4900,
+		feeCents: 0,
+		payerName: 'Sample Web Hosting',
+		payerEmail: 'billing@samplewebhosting.example.com'
+	});
+	const outRow: RowOutcome = row.kind === 'payment' ? { ...row, role: 'payment_out' } : row;
+	const plan = planImport([outRow], context());
+
+	it('is stored with no donor, needing a decision, and creates no donor', () => {
+		expect(plan.payments).toHaveLength(1);
+		expect(plan.payments[0]).toMatchObject({
+			paymentOut: true,
+			donorRef: null,
+			refundOf: null,
+			suggestion: {
+				status: 'needs_decision',
+				code: 'payment_out',
+				reason: 'Payment out of the PayPal balance. Choose the expense account.',
+				lines: []
+			}
+		});
+		expect(plan.newDonors).toEqual([]);
+	});
+
+	it('is listed under "Needs your decision" in the preview', () => {
+		expect(plan.summary.needsDecision).toEqual([
+			{ code: 'payment_out', label: 'Payment out', count: 1 }
+		]);
+	});
+
+	it('marks the two payments out of the fixture file', () => {
+		const out = planImport(fixtureRows('paypal-statement.csv'), context()).payments.filter(
+			(planned) => planned.paymentOut
+		);
+		expect(out.map((planned) => planned.payment.description)).toEqual([
+			'Fee Adjustment',
+			'Express Checkout Payment'
+		]);
+		expect(out.every((planned) => planned.donorRef === null)).toBe(true);
 	});
 });
 

@@ -8,7 +8,7 @@ Route: `/categorize`. Sidebar label: "Categorize payments", with the number of p
 
 Design: artboard `CategorizeV2` ("Categorize v2: one question, answers in plain words"). The artboard `Review` is the old design. It is on the Archive page of the canvas.
 
-Where it stands: Spec page and app in step. Artboard behind: "‹ Back" and "Forward ›" (11 December); the organization question is gone (D72). `Review` is archived.
+Where it stands: Spec page and app in step, payments out included (D78, 12 December 2026). Artboard behind: payments out (12 December), "‹ Back" and "Forward ›" (11 December); the organization question is gone (D72). `Review` is archived.
 
 ## Purpose
 
@@ -153,6 +153,7 @@ The reason gives the clue and never repeats the question. The exact texts:
 | Refund, original not found                                         | Needs your decision | "Refund of a payment that is not in the app."                                                                                                                                         |
 | Refund of an earlier year, letter sent                             | Needs your decision | "Refund of a 2025 payment. The 2025 letter was already sent."                                                                                                                         |
 | Partial refund of a split payment                                  | Needs your decision | "Partial refund of a split payment. Choose which line it reduces."                                                                                                                    |
+| Payment out (D78)                                                  | Needs your decision | "Payment out of the PayPal balance. Choose the expense account."                                                                                                                      |
 
 When confirming will link a subscription, the reason adds: "Confirming also links this subscription to Patron print subscription, so renewals match automatically." A link: "See price list".
 
@@ -166,16 +167,17 @@ Radio cards under the reason, one below the other. One can be chosen at a time. 
 
 The cards replace the quick-choice buttons and the separate "Effect on the letter" panel.
 
-| Card                                            | Shown when                                                                                  | On the letter                | Accounts                            |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------- | ----------------------------------- |
-| "Patron print subscription"                     | The amount equals a plan price. One card for each split, under the plan's short name.       | "$45.00 on Casey's letter"   | 400 $45.00 · 420 $45.00             |
-| "A recurring contribution"                      | A recurring payment that matches no plan price. Listed first, in place of "A contribution". | "$50.00 on Casey's letter"   | 420 $50.00                          |
-| "A contribution"                                | Unless one of the two cards that replace it is shown                                        | "$90.00 on Casey's letter"   | 420 $90.00                          |
-| "A contribution from a meeting or organization" | Always, right after "A contribution" (decision D72)                                         | "$90.00 on the letter"       | 420.2 $90.00                        |
-| "A subscription only"                           | Always                                                                                      | "Not on a letter"            | 400 $90.00                          |
-| "A book purchase"                               | Always                                                                                      | "Not on a letter"            | 465 $90.00                          |
-| "The same accounts, taken back"                 | A refund whose payment is in the app. Listed first.                                         | "-$100.00 on Casey's letter" | The payment's lines, negative       |
-| "Something else…"                               | Always, last                                                                                | Empty until she enters lines | "Split it across accounts yourself" |
+| Card                                                          | Shown when                                                                                  | On the letter                | Accounts                            |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------- | ----------------------------------- |
+| "Patron print subscription"                                   | The amount equals a plan price. One card for each split, under the plan's short name.       | "$45.00 on Casey's letter"   | 400 $45.00 · 420 $45.00             |
+| "A recurring contribution"                                    | A recurring payment that matches no plan price. Listed first, in place of "A contribution". | "$50.00 on Casey's letter"   | 420 $50.00                          |
+| "A contribution"                                              | Unless one of the two cards that replace it is shown                                        | "$90.00 on Casey's letter"   | 420 $90.00                          |
+| "A contribution from a meeting or organization"               | Always, right after "A contribution" (decision D72)                                         | "$90.00 on the letter"       | 420.2 $90.00                        |
+| "A subscription only"                                         | Always                                                                                      | "Not on a letter"            | 400 $90.00                          |
+| "A book purchase"                                             | Always                                                                                      | "Not on a letter"            | 465 $90.00                          |
+| "The same accounts, taken back"                               | A refund whose payment is in the app. Listed first.                                         | "-$100.00 on Casey's letter" | The payment's lines, negative       |
+| One card per active expense account, under the account's name | A payment out only, in place of every card above (D78)                                      | "Not on a letter"            | 630.41 -$49.00                      |
+| "Something else…"                                             | Always, last                                                                                | Empty until she enters lines | "Split it across accounts yourself" |
 
 Rules:
 
@@ -185,6 +187,7 @@ Rules:
 - A payment that needs a decision has no answer chosen, and "Confirm" is disabled until she chooses one.
 - The chosen card has a thicker border and a tinted background, as well as the filled radio button.
 - The words use the donor's first name and no "her" or "his": the app does not know the donor's pronouns. With no donor: "on the letter".
+- A payment out (money that left the PayPal balance, D78) has no donor. Its heading is "What was this payment out of $49.00 for?", its kind in the header is "Payment out", and its cards are the expense accounts. Confirm refuses an income account for it (example A14).
 - A payment whose lines fit none of the cards (a split she entered earlier, for example) opens with "Something else…" chosen and its lines shown.
 
 Under the cards, one small line for the chosen answer: "Casey's 2026 total with this payment: $45.00." The total counts the contributions of the donor's other confirmed payments of the tax year, plus this answer. It counts every contribution account, 420.2 included. It is not shown for a payment with no donor.
@@ -195,7 +198,7 @@ Choosing "Something else…" opens the split editor under the cards. It is not s
 
 **Split lines** table: Account, Class, Amount, On the letter.
 
-- Account: a menu of active accounts, shown as "420 · Contributions- Individuals".
+- Account: a menu of active income accounts, shown as "420 · Contributions- Individuals". For a payment out, the active expense accounts only.
 - Class: a menu of active classes. It starts with the account's default class.
 - Amount: typed as dollars. Parsed without floating-point numbers.
 - On the letter: read-only, from the account's letter role: "Contribution", "Subscription value", "Not on the letter", "Contribution from an organization".
