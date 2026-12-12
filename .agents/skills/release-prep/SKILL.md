@@ -121,7 +121,7 @@ Commit the five files with a message like "Set the version to 0.2.0", push the b
 - **Summary:** the version, the kind of release, and whether it freezes migrations.
 - **Release notes:** the draft from step 5, ready to paste into the GitHub release.
 - **After merging,** the maintainer's steps from "Making a release" in `docs/release.md`: tag the merge commit and push the tag, run `scripts/release-local.sh <tag>` on their Mac (D60), open the `.dmg` from the draft release, write the notes, publish.
-- For a test build: before opening it on a Mac that ran an older test build, delete that build's database (D56 says where).
+- A database made by a test build from before `v0.1.0` is set aside by the app when it starts (D82), so nobody deletes it by hand.
 - **Test plan:** the version check, `hk check --all`, and the local build with its `.dmg` name and Info.plist values.
 
 Report the pull request link and the maintainer's steps. The build starts only when the maintainer runs the script.
