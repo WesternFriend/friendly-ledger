@@ -150,16 +150,18 @@ A CSV file with one row for each donor who gets a letter, sent or not, in the or
 | Contribution total | `1250.00`: dollars and cents, no dollar sign or comma, so a spreadsheet can add it. |
 | Letter version     | "Contributions only" or "Includes a subscription".                                  |
 
-The first row holds the column names. A value with a comma, a quote or a line break is put in quotes, as CSV does. Saved messages: "Saved Letter recipients 2026.csv." and "The recipient list could not be saved. Nothing was changed."
+The file is UTF-8 and starts with a byte-order mark, so Excel on the Mac reads accented names correctly. The first row holds the column names. A value with a comma, a quote or a line break is put in quotes, as CSV does. Saved messages: "Saved Letter recipients 2026.csv." and "The recipient list could not be saved. Nothing was changed."
 
 ### Mark as sent
 
-"Mark as sent…" marks every letter of the year that is not sent yet. The editor uses it after she has printed the letters, on the day she mails them. It first asks:
+"Mark as sent…" marks every letter of the year that is not sent yet. The editor uses it after she has printed and mailed the letters. It first asks:
 
 > **Mark 148 letters as sent?**
 > Each letter keeps the copy it has now, dated today, December 12, 2026. A sent letter never changes, and its payments can no longer be changed on Categorize payments. This cannot be undone.
 >
 > [Mark as sent] [Cancel]
+
+The copy is dated the day the letters are marked as sent. A PDF printed earlier shows the day it was printed. That is fine: sending takes time after printing (decided by the product owner on 12 December 2026).
 
 Then, for each letter, the app stores its copy (`letters.snapshot`) with the date, the status `sent` and the method `paper`. The list shows "Sent on Dec 12, 2026". The message: "148 letters are marked as sent." When it fails: "The letters could not be marked as sent. Nothing was changed."
 

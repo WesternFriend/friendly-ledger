@@ -16,7 +16,7 @@ describe('recipientsCsv', () => {
 				{ name: 'Sample, Robin', emails: [], totalCents: 4505, version: 1 }
 			])
 		).toBe(
-			'Name,Email,Contribution total,Letter version\r\n' +
+			'\uFEFFName,Email,Contribution total,Letter version\r\n' +
 				'Casey Sample,casey@example.com; casey.s@example.org,1250.00,Includes a subscription\r\n' +
 				'"Sample, Robin",,45.05,Contributions only\r\n'
 		);

@@ -19,7 +19,10 @@ export function versionName(version: 1 | 2): string {
 	return version === 2 ? 'Includes a subscription' : 'Contributions only';
 }
 
-/** The whole file: a row of column names, then one row per recipient, lines ending in CRLF. */
+/**
+ * The whole file: a byte-order mark, so Excel on the Mac reads accented names as UTF-8, then a
+ * row of column names and one row per recipient, lines ending in CRLF.
+ */
 export function recipientsCsv(recipients: readonly Recipient[]): string {
 	const rows = [
 		['Name', 'Email', 'Contribution total', 'Letter version'],
@@ -30,5 +33,7 @@ export function recipientsCsv(recipients: readonly Recipient[]): string {
 			versionName(recipient.version)
 		])
 	];
-	return rows.map((row) => `${row.map((value) => csvField(value)).join(',')}\r\n`).join('');
+	return (
+		'\uFEFF' + rows.map((row) => `${row.map((value) => csvField(value)).join(',')}\r\n`).join('')
+	);
 }
