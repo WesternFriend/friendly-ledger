@@ -301,7 +301,7 @@ The rules are in `src/lib/domain/suggestions.ts`. Each result has a code (for ex
 
 ### 5.5 Donors at import
 
-- A donor is created at import, so the Categorize screen can show it.
+- A donor is created at the PayPal import when no donor matches, so the Categorize screen can show it. The contact import (4.4) also creates donors.
 - Match order: (1) email, exact and case-insensitive, against all of a donor's emails: automatic. (2) Same name with a different or missing email: shown as "Possible match" with Confirm / New donor. Never automatic.
 - One person with two emails: the editor merges the donors, and the donor keeps both emails. Later payments from either email then match automatically.
 - **Organizations:** the app does not guess from the payer's name, and a donor has no person or organization type (decision D72). For a Quaker meeting the editor picks the quick choice "A contribution from a meeting or organization", which uses 420.2. The account is a setting.

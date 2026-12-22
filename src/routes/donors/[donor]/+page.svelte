@@ -96,7 +96,7 @@
 				{/each}
 			</ul>
 		{/if}
-		<form onsubmit={addEmail}>
+		<form class="new-email" onsubmit={addEmail}>
 			<label>
 				New email
 				<input type="text" bind:value={screen.newEmail} aria-describedby="email-help" />
@@ -259,6 +259,9 @@
 	.crumb {
 		margin: 0 0 6px;
 		font-size: 13px;
+	}
+	.new-email {
+		margin-top: 16px;
 	}
 	.small {
 		font-size: 13px;
