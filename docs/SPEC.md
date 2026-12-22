@@ -244,6 +244,14 @@ The editor writes the closing ("Thanks again for your steady support…") hersel
 
 ### 5.1 Order of suggestions for a PayPal payment
 
+**First, a look at earlier payments (decision D88).** A magazine subscription renews once a year. So when the same `I-...` ID paid the same amount in one of the six calendar months before, the payment is not a yearly subscription. The app suggests a contribution (420) for the whole amount and links no plan.
+
+- This comes before steps 1 and 2, even when the ID is linked to a yearly plan. It does not apply when the linked plan, or a plan at that price, is a recurring contribution: the steps below handle those.
+- It compares payment dates, amounts and IDs only. The earlier payment does not need to be categorized. It is in the app already, or in the same file.
+- An earlier payment in the same calendar month does not count: it may be a double charge.
+
+Then, in this order:
+
 1. **Linked subscription:** `Reference Txn ID` is an `I-...` ID already linked to a plan. Split by the plan's price list entry. Highest confidence.
    - The price is the plan's price list entry valid on the payment date. Older entries stay in `plan_prices`, so past prices still match.
    - If the amount differs from that price: "Needs your decision", with the reason "The Patron print subscription costs $Y on this date, but this payment is $X."

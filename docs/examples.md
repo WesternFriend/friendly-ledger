@@ -190,6 +190,24 @@ If the linked plan has no price list entry on the payment date: **Needs your dec
 
 A payment dated in 2027, after a 2027 price of $96.00 was entered with the 2026 entry ended: $96.00 is suggested from the 2027 entry, and a late 2026-dated payment of $90.00 still matches the 2026 entry.
 
+### B5c. Monthly payments of one PayPal subscription
+
+Input: subscription payment of $20.00 on Oct 14, 2026, `I-TEST00000009`, not linked. The same subscription paid $20.00 on Sep 14, 2026. $20.00 is also the price of the two Low-income subscriptions.
+Expected: 420 Contributions- Individuals $20.00, status Suggested, no plan to link. Reason: "This PayPal subscription also paid $20.00 on Sep 14, 2026. A magazine subscription renews once a year."
+
+| Earlier payment, same ID                                        | This payment           | Expected                                |
+| --------------------------------------------------------------- | ---------------------- | --------------------------------------- |
+| $25.00 on Sep 14, 2026                                          | $25.00 on Oct 14, 2026 | Suggested, 420 $25.00                   |
+| $30.00 on Sep 14, 2026, linked to Low-income Sub. - Both        | $30.00 on Oct 14, 2026 | Suggested, 420 $30.00, despite the link |
+| $20.00 on Aug 14, 2026, nothing in September                    | $20.00 on Oct 14, 2026 | Suggested, 420 $20.00                   |
+| $15.00 on Sep 14, 2026, linked to "Monthly donation ($15)" (B5) | $15.00 on Oct 14, 2026 | The linked plan, as in B5               |
+| $45.00 on Oct 14, 2026                                          | $45.00 on Oct 14, 2027 | 400 $45.00, as in B4                    |
+| None                                                            | $25.00 on Oct 14, 2026 | Needs your decision, as in B5a          |
+| $25.00 on Sep 14, 2026                                          | $40.00 on Oct 14, 2026 | Needs your decision, as in B5a          |
+| $45.00 on Sep 14, 2026, another ID                              | $45.00 on Oct 14, 2026 | 400 $45.00, as in B4                    |
+
+Why: a monthly contribution at a yearly price would otherwise be suggested as a subscription, and it would be missing from the letter.
+
 ### B6. A plain donation
 
 Input: `Description` = a donation type, no `I-` reference, $100.00, payer is a person.

@@ -4,6 +4,7 @@
 
 import { formatCents } from './money.ts';
 import { fallbackKey, type PayPalPayment, type RowOutcome } from './paypal-csv.ts';
+import { paidShortlyBefore, type RecurringPayment } from './repeats.ts';
 import { reasonText, type ReasonParams } from './reasons.ts';
 import {
 	suggestSplit,
@@ -47,6 +48,8 @@ export interface ImportContext {
 	donors: readonly KnownDonor[];
 	/** Subscription ID to the plan it is linked to. */
 	subscriptionPlans: ReadonlyMap<string, number>;
+	/** The stored payments that have a subscription ID (examples B5c). */
+	recurringPayments: readonly RecurringPayment[];
 	/** Stored payments by Transaction ID, for the refunds in the file. */
 	originals: ReadonlyMap<string, KnownOriginal>;
 	rules: SuggestionRules;
@@ -420,6 +423,7 @@ export function planImport(rows: readonly RowOutcome[], context: ImportContext):
 		return ofStored ?? ofFile ?? donors.find(payment);
 	};
 
+	const recurring = [...context.recurringPayments, ...fresh.map((row) => row.payment)];
 	const payments = fresh.map(({ role, payment }): PlannedPayment => {
 		if (role === 'refund') {
 			return {
@@ -441,6 +445,7 @@ export function planImport(rows: readonly RowOutcome[], context: ImportContext):
 				role,
 				subscriptionId: payment.subscriptionId,
 				linkedPlanId: context.subscriptionPlans.get(payment.subscriptionId ?? '') ?? null,
+				paidBefore: paidShortlyBefore(payment, recurring),
 				payerName: payment.payerName
 			},
 			context.rules

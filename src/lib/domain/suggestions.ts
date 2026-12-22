@@ -52,6 +52,11 @@ export interface PaymentToSuggest {
 	subscriptionId: string | null;
 	/** The plan this subscription ID is linked to, or null when it is not linked yet. */
 	linkedPlanId: number | null;
+	/**
+	 * The date this subscription last paid the same amount in the six months before, or null
+	 * (repeats.ts, examples B5c).
+	 */
+	paidBefore: string | null;
 	payerName: string | null;
 }
 
@@ -66,6 +71,7 @@ export type SuggestionCode =
 	| 'price_match'
 	| 'price_match_plans_differ'
 	| 'recurring_no_price_match'
+	| 'monthly_contribution'
 	| 'one_time'
 	| 'one_time_at_subscription_price'
 	| 'unknown_description'
@@ -219,6 +225,37 @@ function suggestByPrice(payment: PaymentToSuggest, rules: SuggestionRules): Sugg
 	});
 }
 
+/**
+ * True when the payment's plan, by link or by price, may be a yearly subscription or is not
+ * known. A recurring contribution plan already says what the payment is.
+ */
+function mayBeYearly(payment: PaymentToSuggest, rules: SuggestionRules): boolean {
+	if (payment.linkedPlanId !== null) {
+		return rules.planPrices.some(
+			(price) => price.planId === payment.linkedPlanId && price.kind === 'subscription'
+		);
+	}
+	return !pricesOn(rules, payment.dateLocal).some(
+		(price) => price.kind === 'recurring_donation' && price.priceCents === payment.grossCents
+	);
+}
+
+/** Paid again within six months, so not a yearly subscription (D88, examples B5c). */
+function suggestMonthly(
+	payment: PaymentToSuggest,
+	earlierDate: string,
+	rules: SuggestionRules
+): Suggestion {
+	const amountCents = payment.grossCents;
+	return reasoned(rules, {
+		status: 'suggested',
+		code: 'monthly_contribution',
+		params: { amountCents, earlierDate },
+		planId: null,
+		lines: [line(rules, rules.contributionAccount, amountCents, 'suggested')]
+	});
+}
+
 /** Step 3: a one-time payment. A contribution, unless something contradicts it. */
 function suggestOneTime(payment: PaymentToSuggest, rules: SuggestionRules): Suggestion {
 	const amountCents = payment.grossCents;
@@ -262,6 +299,10 @@ function suggestByRules(payment: PaymentToSuggest, rules: SuggestionRules): Sugg
 		return needsDecision('unknown_description');
 	}
 	if (payment.subscriptionId === null) return suggestOneTime(payment, rules);
+	// Before the link: a first monthly payment at a yearly price may have made a wrong link (D88).
+	if (payment.paidBefore !== null && mayBeYearly(payment, rules)) {
+		return suggestMonthly(payment, payment.paidBefore, rules);
+	}
 	if (payment.linkedPlanId !== null) return suggestLinked(payment, payment.linkedPlanId, rules);
 	return suggestByPrice(payment, rules);
 }

@@ -3,6 +3,7 @@
 // categorize-read.ts.
 
 import { suggestRefund, type KnownOriginal } from '#lib/domain/import-plan.ts';
+import { paidShortlyBefore } from '#lib/domain/repeats.ts';
 import {
 	checkSplit,
 	OTHER_CURRENCY_REASON,
@@ -16,7 +17,7 @@ import {
 	type PaymentStatus,
 	type PaymentView
 } from './categorize-read.ts';
-import { loadDescriptionRoles, loadRules } from './rules.ts';
+import { loadDescriptionRoles, loadRecurringPayments, loadRules } from './rules.ts';
 import { placeholders, type Sql, type Statement } from './sql.ts';
 
 /** What a confirmation changed, so "Undo" can put it back. */
@@ -264,7 +265,7 @@ export async function resuggestOpenPayments(sql: Sql): Promise<void> {
  * spreadsheet. Lines from a price or a linked plan are the app's. Checks are left alone: the app suggests nothing for a check.
  */
 async function resuggestStatements(sql: Sql): Promise<Statement[]> {
-	const [payments, rules, roles] = await Promise.all([
+	const [payments, rules, roles, recurring] = await Promise.all([
 		loadViews(
 			sql,
 			`NOT EXISTS (SELECT 1 FROM allocations WHERE allocations.payment_id = payments.id
@@ -275,7 +276,8 @@ async function resuggestStatements(sql: Sql): Promise<Statement[]> {
 			[]
 		),
 		loadRules(sql),
-		loadDescriptionRoles(sql)
+		loadDescriptionRoles(sql),
+		loadRecurringPayments(sql)
 	]);
 	const known = new Map(roles.map(([description, role]) => [description.toLowerCase(), role]));
 	const statements: Statement[] = [];
@@ -292,6 +294,7 @@ async function resuggestStatements(sql: Sql): Promise<Statement[]> {
 				role: role ?? 'unknown',
 				subscriptionId: payment.subscriptionId,
 				linkedPlanId: payment.linkedPlanId,
+				paidBefore: paidShortlyBefore(payment, recurring),
 				payerName: payment.payerName
 			},
 			rules
