@@ -247,10 +247,12 @@ function suggestMonthly(
 	rules: SuggestionRules
 ): Suggestion {
 	const amountCents = payment.grossCents;
+	// The reason names a yearly plan the subscription is linked to: the link may be wrong.
+	const linked = payment.linkedPlanId === null ? {} : { planIds: [payment.linkedPlanId] };
 	return reasoned(rules, {
 		status: 'suggested',
 		code: 'monthly_contribution',
-		params: { amountCents, earlierDate },
+		params: { ...linked, amountCents, earlierDate },
 		planId: null,
 		lines: [line(rules, rules.contributionAccount, amountCents, 'suggested')]
 	});

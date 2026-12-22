@@ -52,7 +52,11 @@ it('B5c: finds the earlier payment of another import, even when it linked a year
 	await importMonths(10);
 	const second = await payment(10);
 	expect(second.linkedPlanId).toBe(first.suggestedPlanId);
-	expect(second).toMatchObject(MONTHLY);
+	expect(second).toMatchObject({
+		...MONTHLY,
+		suggestionReason:
+			'This PayPal subscription is linked to the Low-income print and PDF subscription, but it also paid $30.00 on Sep 14, 2026. A magazine subscription renews once a year.'
+	});
 });
 
 it('B5c: finds the earlier payment in the same file, in any order', async () => {

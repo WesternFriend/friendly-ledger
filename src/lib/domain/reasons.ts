@@ -88,8 +88,10 @@ const WRITERS: Record<string, Writer> = {
 		`${amountOf(params)} is ${priceOf(plans)}, which split differently.`,
 	recurring_no_price_match: (params) =>
 		`Recurring payment of ${amountOf(params)} matches no plan price.`,
-	monthly_contribution: (params) =>
-		`This PayPal subscription also paid ${amountOf(params)} on ${formatDate(params.earlierDate ?? '')}. A magazine subscription renews once a year.`,
+	monthly_contribution: (params, plans) => {
+		const link = plans[0] === undefined ? '' : `is linked to ${plans[0]}, but it `;
+		return `This PayPal subscription ${link}also paid ${amountOf(params)} on ${formatDate(params.earlierDate ?? '')}. A magazine subscription renews once a year.`;
+	},
 	one_time: () => 'One-time payment, no subscription.',
 	one_time_at_subscription_price: (params, plans) =>
 		`${amountOf(params)} is ${priceOf(plans)}, but it came as a one-time payment, not a renewal.`,
