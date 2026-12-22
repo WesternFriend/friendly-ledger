@@ -199,7 +199,7 @@ This is what she sends the bookkeeper monthly today. The app must **export** thi
 
 - Addresses are **not** in the PayPal report or the transaction records. They live in a separate database.
 - Each donor has an **optional** mailing address. It carries over to later years. The editor types it on the donor screen, or imports it.
-- **Address import** (decision D85): the editor gives each donor their **subscriber number**, the number her address spreadsheet has for each person. It never changes. Then she imports the spreadsheet (`.xlsx` or CSV), chooses which column holds which field, and the app matches the rows by that number only. The screen is specified in `docs/screens/address-import.md`.
+- **Contact import** (decisions D85 and D87): the editor imports the spreadsheet of all her contacts (`.xlsx` or CSV) and chooses which column holds which field. The app finds people by **subscriber number**, her own number for each person that never changes, then by email. The same name alone is a question, and so is an email that belongs to someone with another name. The others are added as contacts without payments. The screen is specified in `docs/screens/contact-import.md`.
 - The letter prints the address block only when the donor has an address. Otherwise the letter starts with the date and greeting. A missing address never blocks a letter.
 - The Letters screen exports a **recipient list** (CSV: name, email, contribution total, letter version) for every donor who gets a letter. The editor can use it with her address database for envelopes or labels.
 
@@ -301,7 +301,7 @@ The rules are in `src/lib/domain/suggestions.ts`. Each result has a code (for ex
 
 ### 5.5 Donors at import
 
-- A donor is created at import, so the Categorize screen can show it.
+- A donor is created at the PayPal import when no donor matches, so the Categorize screen can show it. The contact import (4.4) also creates donors.
 - Match order: (1) email, exact and case-insensitive, against all of a donor's emails: automatic. (2) Same name with a different or missing email: shown as "Possible match" with Confirm / New donor. Never automatic.
 - One person with two emails: the editor merges the donors, and the donor keeps both emails. Later payments from either email then match automatically.
 - **Organizations:** the app does not guess from the payer's name, and a donor has no person or organization type (decision D72). For a Quaker meeting the editor picks the quick choice "A contribution from a meeting or organization", which uses 420.2. The account is a setting.
@@ -386,7 +386,7 @@ An "Until answered" line is a placeholder, not a decision. Do not build more on 
 
 1. Confirm with the editor: every donor with any contribution gets a letter (no minimum). The question to ask: "Does every donor get a letter, even for a single $20 donation?" (see 3.2)
 2. Exact letterhead content (the editor will send heading and address details).
-3. How does the editor address envelopes today: from her address database (labels or mail merge), or with window envelopes? The address import is built (4.4).
+3. How does the editor address envelopes today: from her address database (labels or mail merge), or with window envelopes? The contact import is built (4.4).
 4. Which account receives PayPal fees (620.9 or 620.1).
 5. Answered 11 December 2026: every donor with a contribution gets a letter, organizations included (Quaker meetings and matching organizations too). The editor decides whether to print or send each one. The app has no special handling (decision D69). Still open: does 430 ever go on a letter? It is not a contribution account now.
 6. Low-income subscription value on records: price paid or Basic price (no letter either way).

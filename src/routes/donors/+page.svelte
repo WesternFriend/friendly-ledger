@@ -35,10 +35,13 @@
 {:else}
 	<h1>Donors</h1>
 
+	<p><a href={resolve('/donors/contacts')}>Import contacts</a></p>
 	{#if screen.donors.length === 0}
-		<p>No donors yet. Donors are added when you import a PayPal file or record checks.</p>
+		<p>
+			No donors yet. Donors are added when you import a PayPal file, record checks or import your
+			contacts.
+		</p>
 	{:else}
-		<p><a href={resolve('/donors/addresses')}>Import addresses</a></p>
 		<label class="search">
 			Search by name or email
 			<input type="text" bind:value={screen.search} />
@@ -99,7 +102,27 @@
 			</div>
 		{/if}
 
-		{#if screen.shown.length === 0}
+		{#if screen.hiddenCount > 0}
+			<p>
+				{screen.hiddenCount === 1
+					? '1 contact without payments is not in this list.'
+					: `${screen.hiddenCount} contacts without payments are not in this list.`}
+				The search finds them too.
+				<button
+					type="button"
+					class="link"
+					onclick={() => {
+						screen.showAll = true;
+					}}
+				>
+					Show everyone
+				</button>
+			</p>
+		{/if}
+
+		{#if screen.shown.length === 0 && screen.search.trim() === ''}
+			<p>No one in the app has a payment yet.</p>
+		{:else if screen.shown.length === 0}
 			<p role="status">No donor matches "{screen.search.trim()}".</p>
 		{:else}
 			<table class="list">

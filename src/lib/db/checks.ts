@@ -234,14 +234,15 @@ async function matchDonors(
 }
 
 /**
- * Removes donors that only the earlier version of a batch used: no payments, no emails and
- * nothing else pointing at them. A name typed wrong and then fixed leaves no donor behind.
+ * Removes donors that only the earlier version of a batch used: no payments, no emails, no
+ * number or address from her contacts (D87) and nothing else pointing at them. A name typed wrong and then fixed leaves no donor behind.
  */
 function removeUnusedDonors(donorIds: readonly number[]): Statement[] {
 	if (donorIds.length === 0) return [];
 	return [
 		{
 			sql: `DELETE FROM donors WHERE id IN (${placeholders(donorIds.length)})
+			        AND subscriber_number IS NULL AND address_line1 IS NULL
 			        AND NOT EXISTS (SELECT 1 FROM payments WHERE donor_id = donors.id)
 			        AND NOT EXISTS (SELECT 1 FROM donor_emails WHERE donor_id = donors.id)
 			        AND NOT EXISTS (SELECT 1 FROM subscriptions WHERE donor_id = donors.id)

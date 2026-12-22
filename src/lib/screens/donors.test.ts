@@ -157,3 +157,19 @@ describe('addressLine', () => {
 		).toBe('No address');
 	});
 });
+
+describe('DonorsScreen list', () => {
+	it('H9: leaves out contacts without payments until she asks or searches', async () => {
+		sql.run("INSERT INTO donors (display_name, subscriber_number) VALUES ('Lee Contact', '7')");
+		await screen.load();
+		expect(screen.shown.map((row) => row.name)).toEqual(['R. Placeholder', 'Robin Placeholder']);
+		expect(screen.hiddenCount).toBe(1);
+
+		screen.search = 'lee';
+		expect(screen.shown.map((row) => row.name)).toEqual(['Lee Contact']);
+		screen.search = '';
+		screen.showAll = true;
+		expect(screen.shown).toHaveLength(3);
+		expect(screen.hiddenCount).toBe(0);
+	});
+});

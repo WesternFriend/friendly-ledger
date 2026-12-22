@@ -1,4 +1,4 @@
-// Test helper: the rows of tests/fixtures/addresses.csv as an .xlsx file, written the way Excel
+// Test helper: the rows of tests/fixtures/contacts.csv as an .xlsx file, written the way Excel
 // and Google Sheets do and this app does not. Empty cells are missing, the ZIP codes are
 // numbers with a format, the text is stored in every way the format allows, and the first sheet
 // is not sheet1.xml. All names and addresses are fake. Not used by the app.
@@ -34,7 +34,7 @@ const PARTS = {
 Unit 4</v></c><c r="E5" t="e"><v>#N/A</v></c><c r="G5" s="2"><v>123456</v></c></row>
 		<row r="6"><c r="A6"><v>1003</v></c><c r="B6" t="s"><v>9</v></c><c r="C6" t="str"><v>33 Example Street</v></c></row>
 		<row r="7"><c r="A7"><v>1004</v></c><c r="B7" t="str"><v>Taylor Fictional</v></c><c r="E7" t="str"><v>Faketown</v></c></row>
-		<row r="8"><c r="A8"><v>9999</v></c><c r="C8" t="str"><v>9 Example Street</v></c></row>
+		<row r="8"><c r="A8"><v>9999</v></c><c r="B8" t="str"><v>Nobody Example</v></c><c r="C8" t="str"><v>9 Example Street</v></c></row>
 		</sheetData></worksheet>`
 };
 

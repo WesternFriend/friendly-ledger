@@ -106,6 +106,26 @@ describe('DonorScreen', () => {
 		expect(screen.numberTaken).toBe(true);
 	});
 
+	it('adds an email without losing what is typed in the form', async () => {
+		await screen.load(alex);
+		if (!screen.fields) throw new Error('The form did not load.');
+		screen.fields.city = 'Faketown';
+		screen.newEmail = 'alex at example';
+		await screen.addEmail();
+		expect(screen.emailResult?.ok).toBe(false);
+		expect(screen.newEmail).toBe('alex at example');
+
+		screen.newEmail = 'alex.new@example.org';
+		await screen.addEmail();
+		expect(screen.emailResult).toEqual({ ok: true, text: 'Saved.' });
+		expect(screen.newEmail).toBe('');
+		expect(screen.view?.emails).toContain('alex.new@example.org');
+		expect(screen.fields.city).toBe('Faketown');
+
+		await screen.removeEmail('alex.new@example.org');
+		expect(screen.view?.emails).not.toContain('alex.new@example.org');
+	});
+
 	it('says when the changes could not be saved', async () => {
 		await screen.load(alex);
 		sql.transaction = () => Promise.reject(new Error('disk busy'));

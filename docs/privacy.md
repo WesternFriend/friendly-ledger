@@ -11,17 +11,19 @@ This page explains what Friendly Ledger stores, where, and who can see it. It is
 
 ## What the app stores
 
-| Data                     | Example                                                          | Why it is needed                                    |
-| ------------------------ | ---------------------------------------------------------------- | --------------------------------------------------- |
-| Donor name               | Ruth Example                                                     | Letters and matching payments to people             |
-| Email addresses          | ruth@example.com                                                 | Matching PayPal payments to donors                  |
-| Mailing address          | street, city, state, ZIP                                         | Printing letters                                    |
-| Subscriber number        | 1001                                                             | Finding a donor in the editor's address spreadsheet |
-| Payment details          | date, amount, PayPal fee, PayPal transaction ID, subscription ID | Coding payments and letter totals                   |
-| Check details            | date, amount, check number                                       | Same                                                |
-| Account codes and splits | 400 $45, 420 $45                                                 | Bookkeeping export and letters                      |
-| Letters                  | the text as sent, date sent                                      | Records of what each donor received                 |
-| Settings                 | organization name, EIN, signer, price list                       | Letters and suggestions                             |
+| Data                     | Example                                                          | Why it is needed                                     |
+| ------------------------ | ---------------------------------------------------------------- | ---------------------------------------------------- |
+| Donor name               | Ruth Example                                                     | Letters and matching payments to people              |
+| Email addresses          | ruth@example.com                                                 | Matching PayPal payments to donors                   |
+| Mailing address          | street, city, state, ZIP                                         | Printing letters                                     |
+| Subscriber number        | 1001                                                             | Finding a person in the editor's contact spreadsheet |
+| Payment details          | date, amount, PayPal fee, PayPal transaction ID, subscription ID | Coding payments and letter totals                    |
+| Check details            | date, amount, check number                                       | Same                                                 |
+| Account codes and splits | 400 $45, 420 $45                                                 | Bookkeeping export and letters                       |
+| Letters                  | the text as sent, date sent                                      | Records of what each donor received                  |
+| Settings                 | organization name, EIN, signer, price list                       | Letters and suggestions                              |
+
+The names, emails, addresses and subscriber numbers are kept for everyone in the contact spreadsheet the editor imports, also for people who never paid (D87).
 
 ## What the app never stores
 
@@ -34,7 +36,7 @@ This page explains what Friendly Ledger stores, where, and who can see it. It is
 
 - **The database:** one SQLite file in the app's data folder on the Mac (`~/Library/Application Support/<app identifier>/`).
 - **Protection at rest:** macOS FileVault disk encryption. It should be turned on (System Settings › Privacy & Security › FileVault). The app does not add its own encryption in v1.
-- **Imported files:** the app reads PayPal CSVs and address files the editor chooses. It does not move, change or delete them.
+- **Imported files:** the app reads PayPal CSVs and contact files the editor chooses. It does not move, change or delete them.
 - **Exports:** files the editor creates on purpose (the monthly sheet, letter PDFs). They are saved where she chooses and are her responsibility after that.
 
 ## Network use
