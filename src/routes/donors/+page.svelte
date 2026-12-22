@@ -38,6 +38,7 @@
 	{#if screen.donors.length === 0}
 		<p>No donors yet. Donors are added when you import a PayPal file or record checks.</p>
 	{:else}
+		<p><a href={resolve('/donors/addresses')}>Import addresses</a></p>
 		<label class="search">
 			Search by name or email
 			<input type="text" bind:value={screen.search} />

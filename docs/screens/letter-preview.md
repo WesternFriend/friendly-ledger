@@ -8,7 +8,7 @@ Route: `/letters/2026/12`, the tax year and the donor's ID. Opened from the lett
 
 Design: artboard `LetterPreview` ("Letter preview: contribution only vs. Patron"). Compared on 11 December 2026: the artboard is behind. See "Differences from the canvas".
 
-Where it stands: Built (#25, #26). Artboard behind: see the spec page.
+Where it stands: Built (#25, #26). The closing paragraph comes from Settings (D86). Artboard behind: see the spec page.
 
 ## Purpose
 
@@ -34,9 +34,9 @@ From top to bottom:
 6. The payments counted, as a small table: date (`Nov 14, 2026`), paid, contribution. A refund is taken off the payment it belongs to, and that payment shows "Refunded in part or in full" under its date. A refund whose payment is not counted shows its own negative amounts and "Refund". Under the table: "Only categorized payments are counted."
 7. The checkbox "Highlight what the app fills in", on at the start.
 8. "Where each part comes from":
-   - "Donor: the name, the greeting, and the address when one was typed in."
+   - "Donor: the name, the greeting, and the address when there is one."
    - "Categorized payments: the contribution total, and for version 2 each payment that includes a subscription."
-   - "Settings: the heading, the organization's name and EIN, the closing paragraph and the signer."
+   - "Settings: the heading, the organization's name and EIN, the closing paragraph and the signer. Change them in Settings." The last sentence is a link to Settings.
    - "Price list: what the donor received, for version 2."
 9. For version 2 only, a note: "Check with the accountant: the wording for payments that include a subscription is new." (D13)
 10. The button "Save PDF" (see "PDF").
@@ -58,7 +58,7 @@ From top to bottom, as in `SPEC.md` 4.5:
    - Version 1: `letter_v1_opening` (F1).
    - Version 2: `letter_v2_opening`, then one paragraph for each payment that includes a subscription, oldest first, from `letter_v2_subscription_sentence` (F2). The sentence `letter_v2_other_contributions_sentence` ends the last of them only when the donor has other contributions, that is, when the total is more than the contribution parts of those payments (F4).
 6. The organization paragraph (`letter_organization_paragraph`).
-7. The closing paragraph (`letter_closing_paragraph`).
+7. The closing paragraph (`letter_closing_paragraph`), which the editor writes in Settings (D86). Each line she started is a paragraph.
 8. The sign-off (`letter_sign_off`), space for the signature, then the signer's name and title.
 
 The placeholders are filled in as follows:
@@ -107,7 +107,7 @@ When the donor gets no letter for the year (for example after a refund), the pag
 
 ## Not built here
 
-- "Edit wording": no wording editor in v1 (D70).
+- Changing the wording on this page: the closing is changed in Settings, the rest is fixed (D86).
 - "Mark as sent" for one letter: the Year-end letters screen marks them all.
 - The signature image: the space is left empty.
 
@@ -119,5 +119,5 @@ When the donor gets no letter for the year (for example after a refund), the pag
 | "your Patron subscription payment"                          | "your subscription payment", from the template (D21)         |
 | The date "January 2027"                                     | Today's date in letter format                                |
 | "Contributions only (420)" and "400 + 420" under the donors | The version line, the total and the payments counted         |
-| "Edit wording" and "Export PDF" buttons                     | "Save PDF" only. No wording editor (D70)                     |
+| "Edit wording" and "Export PDF" buttons                     | "Save PDF" only. The closing is in Settings (D86)            |
 | "[Letterhead details to come: …]" under the heading         | Not shown: the heading is the setting (open question 2)      |

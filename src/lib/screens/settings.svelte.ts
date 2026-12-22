@@ -155,6 +155,16 @@ export class SettingsScreen {
 		if (!saved) field.value = before;
 	}
 
+	/** Saves the closing paragraph. Refused text stays in the field, so she does not lose it. */
+	async saveClosing(value: string): Promise<void> {
+		if (value.trim() === this.view?.values.letter_closing_paragraph) {
+			// The saved text is back in the field, so an earlier refusal is over.
+			if (this.status?.section === 'letters' && !this.status.ok) this.status = null;
+			return;
+		}
+		await this.save('letters', () => saveTextSetting(this.sql, 'letter_closing_paragraph', value));
+	}
+
 	saveText(section: Section, key: TextSetting, field: Field): Promise<void> {
 		return this.saveField(section, field, this.view?.values[key] ?? '', (value) =>
 			saveTextSetting(this.sql, key, value)

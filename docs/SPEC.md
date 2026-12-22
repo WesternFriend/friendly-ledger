@@ -198,11 +198,10 @@ This is what she sends the bookkeeper monthly today. The app must **export** thi
 ### 4.4 Donor mailing addresses
 
 - Addresses are **not** in the PayPal report or the transaction records. They live in a separate database.
-- **v1 does not import addresses.** Why: matching a second database to donors is the most complex part of letters and is not needed to prove the app.
-- Each donor has an **optional** mailing address, typed by hand in the donor screen. It carries over to later years.
+- Each donor has an **optional** mailing address. It carries over to later years. The editor types it on the donor screen, or imports it.
+- **Address import** (decision D85): the editor gives each donor their **subscriber number**, the number her address spreadsheet has for each person. It never changes. Then she imports the spreadsheet (`.xlsx` or CSV), chooses which column holds which field, and the app matches the rows by that number only. The screen is specified in `docs/screens/address-import.md`.
 - The letter prints the address block only when the donor has an address. Otherwise the letter starts with the date and greeting. A missing address never blocks a letter.
 - The Letters screen exports a **recipient list** (CSV: name, email, contribution total, letter version) for every donor who gets a letter. The editor can use it with her address database for envelopes or labels.
-- Later: an address import from that database (match by email first, then name).
 
 ### 4.5 Sample letter (current wording, seed for template)
 
@@ -239,7 +238,7 @@ There must be **two versions**:
 
 The words for what the donor received ("a one-year Patron print subscription to Western Friend") come from the plan's `letter_description`, so the template names no plan.
 
-The letter wording is fixed in the app. There is no wording editor and no signature image in v1 (decision D70). The organization details and the signer are editable in Settings. A letter uses the current values only until it is marked as sent. A sent letter keeps its snapshot, so a later change of signer, name, EIN or wording never rewrites a letter that was mailed.
+The editor writes the closing ("Thanks again for your steady support…") herself, in Settings (decision D86). The paragraphs above it hold the tax wording and are fixed in the app. There is no signature image in v1 (decision D70). The organization details and the signer are editable in Settings too. A letter uses the current values only until it is marked as sent. A sent letter keeps its snapshot, so a later change of signer, name, EIN or wording never rewrites a letter that was mailed.
 
 ## 5. Matching and suggestion logic
 
@@ -319,7 +318,7 @@ All money as integer cents. All tables have `created_at`, `updated_at`.
 
 The schema is in `src-tauri/migrations/0002_schema.sql`, and the seed data (section 10) is in `0003_seed_western_friend.sql`. If this list and the migrations disagree, the migrations are right. Account codes are text (`420.31`), dates are text (`YYYY-MM-DD`).
 
-- `donors`: id, display_name, greeting, emails (separate table `donor_emails` for many), optional address fields (all nullable), notes, merged_into_id.
+- `donors`: id, display_name, subscriber_number (text, the editor's own number for the person, D85; no two donors share one, which the code checks), greeting, emails (separate table `donor_emails` for many), optional address fields (all nullable), notes, merged_into_id.
 - `payments`: id, source (`paypal` | `check`), external_id (PayPal Transaction ID, unique per source), date_local, time_local, time_zone, tax_year, gross_cents, fee_cents, currency, payer_name_raw, payer_email_raw, description_raw, reference_txn_id, invoice_id, note, check_number, check_batch_id, refund_of_payment_id (a refund points at the original payment), is_payment_out (1 for a payment out, D78), donor_id, status (`needs_decision` | `suggested` | `confirmed` | `excluded`), suggestion_code, suggestion_params, suggested_plan_id (why the app suggested a split or asked for a decision; the params are the values of the reason as JSON, and the sentence is built from them when shown), import_batch_id, month_id. For a check, date_local is the date written on the check.
 - `allocations`: id, payment_id, account_code, class, amount_cents, value_description (for letters), source (`suggested` | `user` | `plan` | `imported`), sort_order. Sum of allocations must equal gross; this is checked in code, not by the database.
 - `accounts`: code, name, kind (`income` | `expense`), letter_role (`contribution` | `contribution_org` | `value` | `none`), default_class, active.
@@ -346,7 +345,7 @@ See the design canvas for layouts. Each screen below exists there.
 5. **Close month and export:** totals by account, export preview in the coded-sheet format, export .xlsx, close/reopen month.
 6. **Year-end letters:** who gets a letter, pre-flight checklist (uncoded payments, possible duplicate donors; missing addresses are information only, not a blocker), letter list with status, "Export the year" (every categorized payment of the year as .xlsx, D79), export PDFs for print, export recipient list (CSV), mark as sent (locks the letter).
 7. **Letter preview:** both versions, highlight of filled-in fields.
-8. **Settings:** organization (legal name, publication name, EIN, return address, time zone), letters (signer, who gets a letter), chart of accounts with letter roles, plans and prices (link to price list), PayPal subscription links, PayPal report format, backups.
+8. **Settings:** organization (legal name, publication name, EIN, return address, time zone), letters (signer, closing paragraph), chart of accounts with letter roles, plans and prices (link to price list), PayPal subscription links, PayPal report format, backups.
 9. **Price list:** per year, editable value per product, computed contribution.
 10. **First-time setup import** (5.4). Not in v1 (decision D71).
 11. Not designed yet: Donors list, donor detail, donor merge. Keep them simple: list with flags (missing address, possible duplicate), detail with payments and letters, side-by-side merge with undo.
@@ -359,9 +358,8 @@ See the design canvas for layouts. Each screen below exists there.
 - Mixed-format group orders and contributions on top of group orders (manual split only).
 - Sending email from the app. **v1 stops at PDF letters** (one combined PDF for printing plus one PDF per donor). Email is a stretch goal.
 - Group-rate matching (shelved until next year; see 3.4).
-- Importing addresses from the separate address database (see 4.4). Addresses are optional and typed by hand in v1.
 - Multiple users or sync between computers.
-- Never asked for, so not built (decision D70): correction letters for a letter already sent, a letter wording editor, a signature image, a list of payments under the letter total, a settings file export and import, a column mapping step on import, a tax-year override on checks, and group-rate matching.
+- Never asked for, so not built (decision D70): correction letters for a letter already sent, a signature image, a list of payments under the letter total, a settings file export and import, a column mapping step on import, a tax-year override on checks, and group-rate matching.
 
 ## 9. Technical decisions
 
@@ -388,7 +386,7 @@ An "Until answered" line is a placeholder, not a decision. Do not build more on 
 
 1. Confirm with the editor: every donor with any contribution gets a letter (no minimum). The question to ask: "Does every donor get a letter, even for a single $20 donation?" (see 3.2)
 2. Exact letterhead content (the editor will send heading and address details).
-3. How does the editor address envelopes today: from her address database (labels or mail merge), or with window envelopes? If window envelopes, the address on the letter becomes important and the address import may move up (see 4.4).
+3. How does the editor address envelopes today: from her address database (labels or mail merge), or with window envelopes? The address import is built (4.4).
 4. Which account receives PayPal fees (620.9 or 620.1).
 5. Answered 11 December 2026: every donor with a contribution gets a letter, organizations included (Quaker meetings and matching organizations too). The editor decides whether to print or send each one. The app has no special handling (decision D69). Still open: does 430 ever go on a letter? It is not a contribution account now.
 6. Low-income subscription value on records: price paid or Basic price (no letter either way).

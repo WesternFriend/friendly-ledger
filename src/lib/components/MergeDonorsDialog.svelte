@@ -36,6 +36,11 @@
 					<p class="muted">
 						{donor.fields.greeting === '' ? 'No greeting' : `Greeting: ${donor.fields.greeting}`}
 					</p>
+					<p class="muted">
+						{donor.fields.subscriberNumber === ''
+							? 'No subscriber number'
+							: `Subscriber number: ${donor.fields.subscriberNumber}`}
+					</p>
 					<h4>Emails</h4>
 					{#if donor.emails.length === 0}
 						<p class="muted">No email</p>
@@ -97,8 +102,9 @@
 				{/each}
 			</fieldset>
 			<p class="muted">
-				All emails and payments go to the donor whose name you keep. The other donor is no longer
-				listed. You can undo this right after.
+				All emails and payments go to the donor whose name you keep. The subscriber number stays
+				with the name too, unless only the other donor has one. The other donor is no longer listed.
+				You can undo this right after.
 			</p>
 		{/if}
 

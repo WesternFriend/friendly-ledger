@@ -67,6 +67,7 @@ function pay(input: {
 
 const FIELDS: DonorFields = {
 	name: 'Casey Sample',
+	subscriberNumber: '',
 	greeting: '',
 	addressLine1: '',
 	addressLine2: '',
@@ -320,6 +321,27 @@ describe('saveDonor', () => {
 		]);
 		const [row] = await loadDonorList(sql, 2026);
 		expect(row?.noAddress).toBe(false);
+	});
+
+	it('H1: refuses a subscriber number another donor has, and allows it once that donor is merged', async () => {
+		const casey = donor('Casey Sample');
+		const robin = donor('Robin Placeholder');
+		expect(await saveDonor(sql, casey, { ...FIELDS, subscriberNumber: ' 1001 ' })).toEqual({
+			ok: true
+		});
+		const fields = { ...FIELDS, name: 'Robin Placeholder', subscriberNumber: '1001' };
+		expect(await saveDonor(sql, robin, fields)).toEqual({
+			ok: false,
+			reason: 'number_taken'
+		});
+		expect((await loadDonor(sql, robin, 2026))?.fields.subscriberNumber).toBe('');
+		// Saving the same donor again, and two donors with no number, are fine.
+		expect(await saveDonor(sql, casey, { ...FIELDS, subscriberNumber: '1001' })).toEqual({
+			ok: true
+		});
+		expect(await saveDonor(sql, robin, { ...fields, subscriberNumber: '' })).toEqual({ ok: true });
+		sql.run('UPDATE donors SET merged_into_id = ? WHERE id = ?', [robin, casey]);
+		expect(await saveDonor(sql, robin, fields)).toEqual({ ok: true });
 	});
 
 	it('refuses an empty name and saves nothing', async () => {

@@ -121,15 +121,15 @@
 			<div class="sources">
 				<h2>Where each part comes from</h2>
 				<p>
-					<strong>Donor:</strong> the name, the greeting, and the address when one was typed in.
+					<strong>Donor:</strong> the name, the greeting, and the address when there is one.
 				</p>
 				<p>
 					<strong>Categorized payments:</strong> the contribution total, and for version 2 each payment
 					that includes a subscription.
 				</p>
 				<p>
-					<strong>Settings:</strong> the heading, the organization's name and EIN, the closing paragraph
-					and the signer.
+					<strong>Settings:</strong> the heading, the organization's name and EIN, the closing
+					paragraph and the signer. <a href={resolve('/settings')}>Change them in Settings</a>.
 				</p>
 				<p><strong>Price list:</strong> what the donor received, for version 2.</p>
 			</div>

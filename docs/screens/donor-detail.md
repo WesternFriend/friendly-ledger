@@ -8,11 +8,11 @@ Route: `/donors/12`, the donor's ID. The page has no tax year: it shows all of t
 
 Design: none yet. `SPEC.md` 7 lists the screen as "Not designed yet". There is no artboard.
 
-Where it stands: Built (#23). Sent letters added with #26. No artboard yet.
+Where it stands: Built (#23). Sent letters added with #26. Subscriber number added (D85). No artboard yet.
 
 ## Purpose
 
-The editor sees one donor's emails, payments and letters, and fixes the name, the greeting and the optional address.
+The editor sees one donor's emails, payments and letters, and fixes the name, the subscriber number, the greeting and the optional address.
 
 ## Layout
 
@@ -29,21 +29,23 @@ From top to bottom:
 
 ## The form
 
-| Field          | Notes                                                                                              |
-| -------------- | -------------------------------------------------------------------------------------------------- |
-| Name           | Required. The name on the letter and in every list.                                                |
-| Greeting       | Optional. Hint: "The letter says "Dear …,". Leave it empty to use the name."                       |
-| Address line 1 | Optional. All address fields are optional and typed by hand (D17). They carry over to later years. |
-| Address line 2 | Optional.                                                                                          |
-| City           | Optional.                                                                                          |
-| State          | Optional.                                                                                          |
-| ZIP code       | Optional. Stored as `postal_code`.                                                                 |
-| Country        | Optional.                                                                                          |
+| Field             | Notes                                                                                                                                                                   |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name              | Required. The name on the letter and in every list.                                                                                                                     |
+| Subscriber number | Optional. The person's number in the editor's address spreadsheet (D85). Hint: "The number in your address spreadsheet. "Import addresses" uses it to find this donor." |
+| Greeting          | Optional. Hint: "The letter says "Dear …,". Leave it empty to use the name."                                                                                            |
+| Address line 1    | Optional. All address fields are optional, typed here or imported (`address-import.md`). They carry over to later years.                                                |
+| Address line 2    | Optional.                                                                                                                                                               |
+| City              | Optional.                                                                                                                                                               |
+| State             | Optional.                                                                                                                                                               |
+| ZIP code          | Optional. Stored as `postal_code`.                                                                                                                                      |
+| Country           | Optional.                                                                                                                                                               |
 
 The button "Save changes". Spaces at the start and end are removed, and an empty field is stored as empty. The letter prints the address block only when the first address line is filled in (`SPEC.md` 4.4).
 
 - Saved: "Saved." The title shows the new name.
 - Name empty: "Type a name. Nothing was saved." The name field is marked.
+- Another donor has the number: "Another donor already has this subscriber number. Nothing was saved." The number field is marked.
 - Save failed: "The changes could not be saved. Nothing was changed."
 
 When the donor has a sent letter, a line above the button says: "A sent letter keeps the copy it was sent with. Changes here only change letters that are not sent yet."

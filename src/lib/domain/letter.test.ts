@@ -309,6 +309,22 @@ function letterFor(payments: YearPayment[], donor: LetterDonor = PAT) {
 }
 
 describe('buildLetter: letter text (section F)', () => {
+	it('F6: each line of the closing is a paragraph, and the tax wording above it stays', () => {
+		const letter = buildLetter({
+			templates: { ...TEMPLATES, closingParagraph: 'It was a good year.\n\nSee you in 2027.' },
+			donor: PAT,
+			year: 2026,
+			today: '2027-01-12',
+			summary: summarizeLetter(monthly(12))
+		});
+		const usual = letterFor(monthly(12)).body.map(paragraphText);
+		expect(letter.body.map(paragraphText)).toEqual([
+			...usual.slice(0, 2),
+			'It was a good year.',
+			'See you in 2027.'
+		]);
+	});
+
 	it('F1: version 1 for the monthly donor, $180', () => {
 		const letter = letterFor(monthly(12));
 		expect(letter.body.map(paragraphText)).toEqual([

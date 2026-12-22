@@ -163,6 +163,24 @@ describe('mergeDonors', () => {
 		]);
 	});
 
+	it('H1: keeps the subscriber number of the kept donor, or else takes the other one, and undoes it', async () => {
+		const { kept, other } = setup();
+		const numbers = () =>
+			sql.all('SELECT subscriber_number AS n FROM donors WHERE id IN (?, ?) ORDER BY id', [
+				kept,
+				other
+			]);
+		sql.run("UPDATE donors SET subscriber_number = '1002' WHERE id = ?", [other]);
+		const undo = await mergeDonors(sql, kept, other, kept);
+		expect(numbers()).toEqual([{ n: '1002' }, { n: '1002' }]);
+		await undoMerge(sql, undo);
+		expect(numbers()).toEqual([{ n: null }, { n: '1002' }]);
+
+		sql.run("UPDATE donors SET subscriber_number = '1001' WHERE id = ?", [kept]);
+		await mergeDonors(sql, kept, other, kept);
+		expect(numbers()).toEqual([{ n: '1001' }, { n: '1002' }]);
+	});
+
 	it('keeps the kept donor address when that one is chosen', async () => {
 		const { kept, other } = setup();
 		await mergeDonors(sql, other, kept, other);

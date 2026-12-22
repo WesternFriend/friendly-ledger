@@ -8,7 +8,7 @@ Route: `/donors`. Sidebar label: "Donors".
 
 Design: none yet. `SPEC.md` 7 lists the screen as "Not designed yet". There is no artboard.
 
-Where it stands: Built (#23). Merging built (#24), checked in a debug build. No artboard yet.
+Where it stands: Built (#23). Merging built (#24), checked in a debug build. Link "Import addresses" added (D85). No artboard yet.
 
 ## Purpose
 
@@ -18,7 +18,7 @@ The editor finds a donor and sees which donors need a look: those with no addres
 
 From top to bottom:
 
-1. Title "Donors".
+1. Title "Donors", and under it the link "Import addresses" (`address-import.md`), once there are donors.
 2. A search field, labeled "Search by name or email".
 3. The merge line (see "Merge two donors"), shown once a donor is selected.
 4. The donor list.
@@ -74,7 +74,7 @@ The merge line above the list:
 
 "Compare and merge" opens a dialog with the two donors side by side, in the order of the list. Each column shows:
 
-- The name, and under it the greeting, or "No greeting".
+- The name, and under it the greeting, or "No greeting", then the subscriber number, or "No subscriber number".
 - The emails, one per line, or "No email".
 - Every address field that is filled in, on as many lines as it has, or "No address" when all are empty. A city with no first address line is shown too, because the merge copies all address fields.
 - "12 payments" and "2026 contributions: $250.00" (the same year and total as the list).
@@ -87,7 +87,7 @@ Under the columns, two choices:
 | Name and greeting | The name of each donor, with its greeting and first email | The first donor                                                                    |
 | Address           | The address of each donor on one line, or "No address"    | The donor that has any address field. When both or neither have one, the first one |
 
-Under the choices: "All emails and payments go to the donor whose name you keep. The other donor is no longer listed. You can undo this right after."
+Under the choices: "All emails and payments go to the donor whose name you keep. The subscriber number stays with the name too, unless only the other donor has one. The other donor is no longer listed. You can undo this right after."
 
 Buttons: "Merge donors" and "Cancel".
 
@@ -98,6 +98,7 @@ In one save (D33):
 - The donor whose name is kept stays. The other donor is merged into it (`donors.merged_into_id`): its row stays in the database for undo, and it is no longer listed anywhere.
 - The other donor's emails, payments and PayPal subscription links move to the kept donor. Later payments from any of the emails match the kept donor.
 - When the address of the other donor is chosen, it is copied to the kept donor. The kept donor's greeting stays with its name.
+- The kept donor keeps its subscriber number. When it has none, it takes the other donor's (D85).
 - A "Possible match" between the two donors is answered by the merge, and the flag goes away. A donor marked as a possible match of the other donor now points at the kept donor.
 - A donor merged earlier into the other donor now counts as merged into the kept donor.
 - Payments in a closed month move too. The donor is not part of a month's accounts, and duplicates show up at year end, when most months are closed (decided on the human's behalf on 12 December 2026, D84).

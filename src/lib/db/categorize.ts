@@ -351,6 +351,12 @@ export async function answerPossibleMatch(
 			sql: 'UPDATE donors SET merged_into_id = ? WHERE merged_into_id = ?',
 			params: [existing, donorId]
 		},
+		{
+			// A subscriber number typed for the new donor is kept when the existing donor has none (D85).
+			sql: `UPDATE donors SET subscriber_number = COALESCE(subscriber_number,
+			        (SELECT subscriber_number FROM donors WHERE id = ?)) WHERE id = ?`,
+			params: [donorId, existing]
+		},
 		{ sql: 'DELETE FROM donors WHERE id = ?', params: [donorId] }
 	]);
 }

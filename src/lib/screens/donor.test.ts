@@ -91,6 +91,21 @@ describe('DonorScreen', () => {
 		expect(sql.all('SELECT display_name FROM donors')).toEqual([{ display_name: 'Alex Sample' }]);
 	});
 
+	it('says who already has a subscriber number and saves nothing', async () => {
+		sql.run(
+			"INSERT INTO donors (display_name, subscriber_number) VALUES ('Robin Example', '1001')"
+		);
+		await screen.load(alex);
+		if (!screen.fields) throw new Error('The form did not load.');
+		screen.fields.subscriberNumber = '1001';
+		await screen.save();
+		expect(screen.result).toEqual({
+			ok: false,
+			text: 'Another donor already has this subscriber number. Nothing was saved.'
+		});
+		expect(screen.numberTaken).toBe(true);
+	});
+
 	it('says when the changes could not be saved', async () => {
 		await screen.load(alex);
 		sql.transaction = () => Promise.reject(new Error('disk busy'));

@@ -17,6 +17,7 @@ export interface DonorListRow {
 interface DonorRow {
 	id: number;
 	display_name: string;
+	subscriber_number: string | null;
 	greeting: string | null;
 	address_line1: string | null;
 	address_line2: string | null;
@@ -99,6 +100,8 @@ export function searchDonors(donors: readonly DonorListRow[], text: string): Don
 
 export interface DonorFields {
 	name: string;
+	/** The number of the donor in the editor's address spreadsheet (D85). */
+	subscriberNumber: string;
 	greeting: string;
 	addressLine1: string;
 	addressLine2: string;
@@ -220,6 +223,7 @@ async function loadPayments(sql: Sql, donorId: number): Promise<Map<number, Dono
 function toFields(donor: DonorRow): DonorFields {
 	return {
 		name: donor.display_name,
+		subscriberNumber: donor.subscriber_number ?? '',
 		greeting: donor.greeting ?? '',
 		addressLine1: donor.address_line1 ?? '',
 		addressLine2: donor.address_line2 ?? '',
@@ -294,7 +298,11 @@ export async function loadDonor(
 	};
 }
 
-export type SaveDonorResult = { ok: true } | { ok: false; reason: 'name_missing' };
+export type SaveDonorResult =
+	| { ok: true }
+	| { ok: false; reason: 'name_missing' }
+	/** Another donor already has the subscriber number. */
+	| { ok: false; reason: 'number_taken' };
 
 function orNull(value: string): string | null {
 	const trimmed = value.trim();
@@ -302,8 +310,8 @@ function orNull(value: string): string | null {
 }
 
 /**
- * Saves the name, greeting and address. Spaces at the ends are removed and an empty field is
- * stored as NULL. A sent letter is not touched: it keeps its stored copy.
+ * Saves the name, subscriber number, greeting and address. Spaces at the ends are removed and
+ * an empty field is stored as NULL. A sent letter is not touched: it keeps its stored copy.
  */
 export async function saveDonor(
 	sql: Sql,
@@ -312,13 +320,23 @@ export async function saveDonor(
 ): Promise<SaveDonorResult> {
 	const name = orNull(fields.name);
 	if (name === null) return { ok: false, reason: 'name_missing' };
+	const subscriberNumber = orNull(fields.subscriberNumber);
+	if (subscriberNumber !== null) {
+		const [taken] = await sql.select<{ id: number }>(
+			`SELECT id FROM donors
+			 WHERE subscriber_number = ? AND id <> ? AND merged_into_id IS NULL`,
+			[subscriberNumber, donorId]
+		);
+		if (taken !== undefined) return { ok: false, reason: 'number_taken' };
+	}
 	await sql.transaction([
 		{
-			sql: `UPDATE donors SET display_name = ?, greeting = ?, address_line1 = ?, address_line2 = ?,
-			        city = ?, state = ?, postal_code = ?, country = ?, updated_at = datetime('now')
+			sql: `UPDATE donors SET display_name = ?, subscriber_number = ?, greeting = ?, address_line1 = ?,
+			        address_line2 = ?, city = ?, state = ?, postal_code = ?, country = ?, updated_at = datetime('now')
 			      WHERE id = ?`,
 			params: [
 				name,
+				subscriberNumber,
 				orNull(fields.greeting),
 				orNull(fields.addressLine1),
 				orNull(fields.addressLine2),
