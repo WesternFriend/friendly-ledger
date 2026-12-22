@@ -27,6 +27,8 @@ export interface ConfirmUndo {
 	lines: PaymentLine[];
 	/** The subscription link this confirmation created, or null when it created none. */
 	createdLink: string | null;
+	/** The subscription type the payment had before. */
+	planId: number | null;
 	dateLocal: string;
 	grossCents: number;
 	currency: string;
@@ -64,6 +66,10 @@ function setStatus(paymentId: number, status: PaymentStatus): Statement {
 		sql: "UPDATE payments SET status = ?, updated_at = datetime('now') WHERE id = ?",
 		params: [status, paymentId]
 	};
+}
+
+function setPlan(paymentId: number, planId: number | null): Statement {
+	return { sql: 'UPDATE payments SET plan_id = ? WHERE id = ?', params: [planId, paymentId] };
 }
 
 /**
@@ -132,6 +138,8 @@ export interface Confirmation {
 	lines: readonly PaymentLine[];
 	/** The plan to link the payment's subscription ID to, when it is not linked yet. */
 	linkPlanId: number | null;
+	/** The subscription type to save with the payment (D89). Left out: not chosen. */
+	planId?: number | null;
 }
 
 /**
@@ -157,7 +165,7 @@ export async function confirmPayments(
 	const originals = new Map<number, KnownOriginal>();
 	// Two payments of one subscription in the same step create the link only once.
 	const linkedNow = new Set<string>();
-	for (const { paymentId, lines, linkPlanId } of confirmations) {
+	for (const { paymentId, lines, linkPlanId, planId = null } of confirmations) {
 		const payment = byId.get(paymentId);
 		if (!payment) throw new Error('This payment is not in the app any more.');
 		assertAddsUp(payment, lines);
@@ -169,7 +177,11 @@ export async function confirmPayments(
 			linkPlanId !== null &&
 			payment.linkedPlanId === null &&
 			!linkedNow.has(subscription);
-		statements.push(...replaceLines(paymentId, lines), setStatus(paymentId, 'confirmed'));
+		statements.push(
+			...replaceLines(paymentId, lines),
+			setStatus(paymentId, 'confirmed'),
+			setPlan(paymentId, planId)
+		);
 		if (createsLink) {
 			linkedNow.add(subscription);
 			statements.push({
@@ -192,6 +204,7 @@ export async function confirmPayments(
 			status: payment.status,
 			lines: payment.lines,
 			createdLink: createsLink ? subscription : null,
+			planId: payment.planId,
 			dateLocal: payment.dateLocal,
 			grossCents: payment.grossCents,
 			currency: payment.currency
@@ -224,7 +237,8 @@ export async function undoConfirm(sql: Sql, undo: readonly ConfirmUndo[]): Promi
 		});
 		statements.push(
 			...replaceLines(entry.paymentId, entry.lines),
-			setStatus(entry.paymentId, entry.status)
+			setStatus(entry.paymentId, entry.status),
+			setPlan(entry.paymentId, entry.planId)
 		);
 		if (entry.createdLink !== null) {
 			statements.push({

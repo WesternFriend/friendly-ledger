@@ -107,13 +107,15 @@ export async function loadYearPayments(
 		`SELECT payments.id AS payment_id,
 		        COALESCE(donors.merged_into_id, donors.id) AS donor_id,
 		        payments.date_local, payments.gross_cents, payments.refund_of_payment_id,
-		        COALESCE(linked.letter_description, suggested.letter_description) AS description,
+		        COALESCE(chosen.letter_description, linked.letter_description,
+		          suggested.letter_description) AS description,
 		        accounts.letter_role, allocations.amount_cents
 		 FROM payments
 		 JOIN donors ON donors.id = payments.donor_id
 		 LEFT JOIN payments AS original ON original.id = payments.refund_of_payment_id
 		 LEFT JOIN subscriptions
 		   ON subscriptions.subscription_id = COALESCE(original.reference_txn_id, payments.reference_txn_id)
+		 LEFT JOIN plans AS chosen ON chosen.id = COALESCE(original.plan_id, payments.plan_id)
 		 LEFT JOIN plans AS linked ON linked.id = subscriptions.plan_id
 		 LEFT JOIN plans AS suggested
 		   ON suggested.id = COALESCE(original.suggested_plan_id, payments.suggested_plan_id)

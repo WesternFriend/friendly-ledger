@@ -60,7 +60,7 @@ describe('CategorizeScreen', () => {
 		await before.load(match.id);
 		const payment = before.current;
 		if (!payment) throw new Error('The payment did not open.');
-		await before.confirm(payment, payment.lines, null);
+		await before.confirm(payment, payment.lines, { linkPlanId: null });
 		expect(before.error).toBe('');
 
 		const opened = new CategorizeScreen(sql);
@@ -80,7 +80,7 @@ describe('CategorizeScreen', () => {
 	it('confirm saves the payment, moves on, and updates the to-do count at once', async () => {
 		const before = todo.count;
 		const payment = openSuggested();
-		await screen.confirm(payment, payment.lines, payment.suggestedPlanId);
+		await screen.confirm(payment, payment.lines, { linkPlanId: payment.suggestedPlanId });
 
 		expect(screen.error).toBe('');
 		expect(screen.saved?.text).toBe('Saved.');
@@ -94,7 +94,7 @@ describe('CategorizeScreen', () => {
 	it('undo puts a confirmed payment back and shows it again', async () => {
 		const payment = openSuggested();
 		const before = todo.count;
-		await screen.confirm(payment, payment.lines, payment.suggestedPlanId);
+		await screen.confirm(payment, payment.lines, { linkPlanId: payment.suggestedPlanId });
 		await screen.undoSaved();
 
 		expect(screen.saved).toBeNull();
@@ -114,7 +114,7 @@ describe('CategorizeScreen', () => {
 
 	it('Back and Forward step through the payments seen, even one confirmed since', async () => {
 		const payment = openSuggested();
-		await screen.confirm(payment, payment.lines, payment.suggestedPlanId);
+		await screen.confirm(payment, payment.lines, { linkPlanId: payment.suggestedPlanId });
 		screen.remember();
 		const next = screen.current;
 		expect(next?.id).not.toBe(payment.id);
@@ -133,7 +133,7 @@ describe('CategorizeScreen', () => {
 	it('shows the database error in plain words when a change cannot be saved', async () => {
 		const payment = openSuggested();
 		sql.transaction = () => Promise.reject(new Error('disk I/O error'));
-		await screen.confirm(payment, payment.lines, payment.suggestedPlanId);
+		await screen.confirm(payment, payment.lines, { linkPlanId: payment.suggestedPlanId });
 
 		expect(screen.error).toBe('This could not be saved. Nothing was changed.');
 		expect(screen.saved).toBeNull();

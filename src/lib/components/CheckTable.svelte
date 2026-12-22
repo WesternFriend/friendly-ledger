@@ -145,6 +145,24 @@
 							</button>
 						</td>
 					</tr>
+					{#if screen.isSubscription(row)}
+						<tr class="type">
+							<td colspan="6">
+								<label>
+									Subscription type
+									<select
+										aria-label={`Check ${position}: subscription type`}
+										bind:value={row.planId}
+									>
+										<option value="">Not chosen yet</option>
+										{#each screen.choices?.subscriptionTypes ?? [] as type (type.id)}
+											<option value={String(type.id)}>{type.name}</option>
+										{/each}
+									</select>
+								</label>
+							</td>
+						</tr>
+					{/if}
 					{#if screen.sameName(row.donor).length > 1}
 						{@const namesakes = screen.sameName(row.donor)}
 						<tr class={['who', { open: row.donorChoice === '' }]}>
@@ -256,6 +274,17 @@
 
 	.other {
 		margin-top: 6px;
+	}
+
+	.type label {
+		display: flex;
+		gap: 10px;
+		align-items: center;
+		white-space: nowrap;
+	}
+
+	.checks .type select {
+		width: auto;
 	}
 
 	.who td {

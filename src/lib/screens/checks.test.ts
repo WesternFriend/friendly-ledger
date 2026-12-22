@@ -180,7 +180,8 @@ describe('ChecksScreen', () => {
 					donorName: 'Alex Sample',
 					checkNumber: '1042',
 					amountCents: 5000,
-					accountCode: '420'
+					accountCode: '420',
+					planId: null
 				}
 			]
 		});
@@ -274,5 +275,19 @@ describe('ChecksScreen', () => {
 		await broken.load();
 		expect(broken.loaded).toBe(true);
 		expect(broken.error).toBe('The checks could not be read. Fake failure.');
+	});
+
+	it('D8: asks for the subscription type only while the row is a subscription', () => {
+		startNovember();
+		expect(screen.isSubscription(row(0))).toBe(false);
+		screen.pickUse(row(0), '400');
+		expect(screen.isSubscription(row(0))).toBe(true);
+		expect(screen.choices?.subscriptionTypes).toHaveLength(12);
+		row(0).planId = '1';
+		expect(screen.entries).toMatchObject([{ accountCode: '400', planId: 1 }]);
+
+		// The type stays on the row, but is not saved with a contribution.
+		screen.pickUse(row(0), '420');
+		expect(screen.entries).toMatchObject([{ accountCode: '420', planId: null }]);
 	});
 });

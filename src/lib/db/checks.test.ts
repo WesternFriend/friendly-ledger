@@ -35,6 +35,7 @@ function entry(values: Partial<CheckEntry> = {}): CheckEntry {
 		checkNumber: '902',
 		amountCents: 7500,
 		accountCode: '420',
+		planId: null,
 		...values
 	};
 }
@@ -154,6 +155,46 @@ describe('saveBatch', () => {
 		expect(
 			count('payments', "donor_id = (SELECT id FROM donors WHERE display_name = 'New Person')")
 		).toBe(2);
+	});
+
+	it('D8: keeps the type chosen on Categorize when a split check is saved again unchanged', async () => {
+		const id = await saveBatch(sql, {
+			...november,
+			entries: [entry({ accountCode: SPLIT, amountCents: 9000 })]
+		});
+		const paymentId = Number(sql.all<{ id: number }>('SELECT id FROM payments')[0]?.id);
+		const line = { classCode: 'magazine', amountCents: 4500, source: 'user' as const };
+		await confirmPayments(sql, [
+			{
+				paymentId,
+				lines: [
+					{ ...line, accountCode: '400' },
+					{ ...line, accountCode: '420' }
+				],
+				linkPlanId: null,
+				planId: 4
+			}
+		]);
+		const entries = (await loadBatch(sql, id))?.entries ?? [];
+		expect(entries).toMatchObject([{ accountCode: SPLIT }]);
+		await saveBatch(sql, { ...november, id, entries });
+		expect(sql.all('SELECT plan_id, status FROM payments')).toEqual([
+			{ plan_id: 4, status: 'confirmed' }
+		]);
+	});
+
+	it('D8: saves the subscription type of a check, and opens it again', async () => {
+		const id = await saveBatch(sql, {
+			...november,
+			entries: [entry({ accountCode: '400', amountCents: 4500, planId: 1 })]
+		});
+		const [stored] = (await loadBatch(sql, id))?.entries ?? [];
+		if (!stored) throw new Error('The batch has no check.');
+		expect(stored.planId).toBe(1);
+
+		// A check that becomes a contribution, or waits for a split, has no type.
+		await saveBatch(sql, { ...november, id, entries: [{ ...stored, accountCode: SPLIT }] });
+		expect(sql.all('SELECT plan_id FROM payments')).toEqual([{ plan_id: null }]);
 	});
 
 	it('keeps a contact who has a number when their only check gets another name (D87)', async () => {

@@ -8,7 +8,7 @@ Route: `/checks`. Sidebar label: "Record checks".
 
 Design: artboard `Checks` ("Record checks: match the bank statement"). Compared on 3 December 2026: the differences are listed at the end.
 
-Where it stands: Spec page and app in step. Artboard behind: column order, the date field (D61), "?", "(optional)", example D7.
+Where it stands: Spec page and app in step. Artboard behind: "Subscription type" (D89), column order, the date field (D61), "?", "(optional)", example D7.
 
 ## Purpose
 
@@ -75,6 +75,10 @@ A menu in plain words (example D6). It starts at "Choose…", and the editor cho
 - Under the menu, small: the account of the choice, "420 · Contributions- Individuals". For "Split…": "Saved as "Needs your decision"."
 - The first two choices follow the accounts chosen in Settings.
 - "Other account…" shows a second menu, "Choose an account", with every income account by code and name. A saved check whose account has no plain-word choice opens as "Other account…" with that account chosen.
+
+### Subscription type
+
+While the account of a row is one for subscriptions, a line under it has the menu "Subscription type" (example D8, decision D89). It starts at "Not chosen yet" and lists the subscriptions of the price list. It is optional. The app does not fill it in, as with "What it was for". A "Split…" check gets its type on Categorize.
 
 ### Two donors with one name
 

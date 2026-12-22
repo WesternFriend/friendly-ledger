@@ -119,6 +119,27 @@ describe('confirm and undo', () => {
 		expect(count(sql, 'subscriptions')).toBe(1);
 	});
 
+	it('B13: saves the subscription type of a one-time payment, and undo removes it', async () => {
+		const payment = october.find(
+			(entry) => entry.subscriptionId === null && entry.grossCents === 9000
+		);
+		if (!payment) throw new Error('The fixture has no one-time payment of $90.00.');
+		const lines = [
+			{ accountCode: '400', classCode: 'magazine', amountCents: 4500, source: 'user' as const },
+			{ accountCode: '420', classCode: 'magazine', amountCents: 4500, source: 'user' as const }
+		];
+		const undo = await confirmPayments(sql, [
+			{ paymentId: payment.id, lines, linkPlanId: null, planId: 4 }
+		]);
+		const typeOf = async () =>
+			(await listPayments(sql, 2026, 10)).find((entry) => entry.id === payment.id)?.planId;
+		expect(await typeOf()).toBe(4);
+		expect(count(sql, 'subscriptions')).toBe(0);
+
+		await undoConfirm(sql, undo);
+		expect(await typeOf()).toBeNull();
+	});
+
 	it('B10: refuses lines that do not add up, and changes nothing', async () => {
 		const payment = find(october, 'FAKE0000000000001');
 		await expect(

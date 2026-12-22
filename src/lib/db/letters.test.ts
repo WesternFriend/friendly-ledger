@@ -173,6 +173,31 @@ describe('loadLetters', () => {
 		expect((await loadLetters(sql, 2026)).checklist.missingDescriptions).toEqual([]);
 	});
 
+	it('B13: takes the words from the type the editor chose, before any other plan', async () => {
+		const pat = donor('Pat Example');
+		const id = pay({
+			donorId: pat,
+			date: '2026-03-03',
+			source: 'check',
+			lines: [
+				['400', 4500],
+				['420', 4500]
+			]
+		});
+		const words = async () =>
+			(await loadLetter(sql, 2026, pat, '2027-01-12'))?.summary.subscriptionPayments[0]
+				?.description;
+		expect((await loadLetters(sql, 2026)).checklist.missingDescriptions).toHaveLength(1);
+
+		sql.run('UPDATE payments SET plan_id = ? WHERE id = ?', [planId(PATRON_PRINT), id]);
+		expect((await loadLetters(sql, 2026)).checklist.missingDescriptions).toEqual([]);
+		expect(await words()).toBe('a one-year Patron print subscription to Western Friend');
+
+		// The suggested plan is another one: the editor's choice wins.
+		sql.run('UPDATE payments SET suggested_plan_id = 1 WHERE id = ?', [id]);
+		expect(await words()).toBe('a one-year Patron print subscription to Western Friend');
+	});
+
 	it('lists possible matches not answered yet, and counts letters with no address', async () => {
 		const first = donor('Pat Example', { street: '12 Fake Street' });
 		const second = donor('Pat Example');

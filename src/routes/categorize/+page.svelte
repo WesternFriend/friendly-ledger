@@ -10,7 +10,13 @@
 	import { appSql } from '#lib/db/sql.ts';
 	import { monthName } from '#lib/domain/import-plan.ts';
 	import { canGoBack, canGoForward } from '#lib/domain/history.ts';
-	import { CategorizeScreen, filters, key, plural } from '#lib/screens/categorize.svelte.ts';
+	import {
+		CategorizeScreen,
+		filters,
+		key,
+		plural,
+		type PaymentPlans
+	} from '#lib/screens/categorize.svelte.ts';
 
 	// docs/screens/categorize.md. The screen's state and actions are in #lib/screens/ (D83).
 	const screen = new CategorizeScreen(appSql, async () => {
@@ -216,8 +222,8 @@
 					choices={screen.choices}
 					readOnly={screen.readOnly}
 					busy={screen.busy}
-					onconfirm={(lines: PaymentLine[], linkPlanId: number | null) => {
-						void screen.confirm(current, lines, linkPlanId);
+					onconfirm={(lines: PaymentLine[], plans: PaymentPlans) => {
+						void screen.confirm(current, lines, plans);
 					}}
 					onskip={() => {
 						screen.move(1);

@@ -65,11 +65,16 @@
 						This letter is not complete. {missing.length === 1
 							? 'A payment includes'
 							: `${missing.length} payments include`} a subscription, but the app does not know what the
-						donor received:
+						donor received. Open {missing.length === 1 ? 'it' : 'each one'} and choose the subscription
+						type:
 					</p>
 					<ul>
 						{#each missing as payment (payment.id)}
-							<li>{formatCents(payment.paidCents)} on {formatDate(payment.dateLocal)}</li>
+							<li>
+								<a href={resolve(`/categorize?payment=${payment.id}`)}>
+									{formatCents(payment.paidCents)} on {formatDate(payment.dateLocal)}
+								</a>
+							</li>
 						{/each}
 					</ul>
 				</div>

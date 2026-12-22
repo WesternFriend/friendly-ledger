@@ -81,10 +81,10 @@ Counts the payments of the tax year that are suggested or need a decision, with 
 
 ### What a donor received
 
-A payment with a value part and a contribution part needs the words for what the donor received (D21). They come from the payment's plan: the plan its subscription ID is linked to, or else the plan the app suggested. A payment split by hand, such as a Patron subscription paid by check (D4), has no plan. The words are read from the plan each time a letter is shown, so a change to a plan's words changes the letters that are not sent yet. `allocations.value_description` is not used yet. Words that are empty or only spaces count as missing.
+A payment with a value part and a contribution part needs the words for what the donor received (D21). They come from the subscription type the editor chose (D89), or else the plan its subscription ID is linked to, or else the plan the app suggested. A payment split by hand, such as a Patron subscription paid by check (D4), has only the type she chose. The words are read from the plan each time a letter is shown, so a change to a plan's words changes the letters that are not sent yet. `allocations.value_description` is not used yet. Words that are empty or only spaces count as missing.
 
-- Open: "**1 payment** includes a subscription, but the app does not know what the donor received. Its letter cannot say it." Under it, one line for each payment: "Pat Example · $90.00 on Mar 3, 2026". Each line opens the donor's letter.
-- The item says "Open the letter to see which payment it is." The screen offers no fix yet: see "Defaults".
+- Open: "**1 payment** includes a subscription, but the app does not know what the donor received. Its letter cannot say it." Under it, one line for each payment: "Pat Example · $90.00 on Mar 3, 2026". Each line opens the payment on Categorize.
+- The item says "Open the payment and choose the subscription type."
 - Shown only when at least one such payment exists.
 
 ### Possible matches
@@ -213,7 +213,7 @@ Messages:
 
 The product owner approved these on 11 December 2026:
 
-1. **A payment with a value and a contribution but no plan** (a Patron check, D4): a "To do" item in the checklist, as above. A way to say which plan a hand-split payment belongs to would be a follow-up.
+1. **A payment with a value and a contribution but no plan** (a Patron check, D4): a "To do" item in the checklist, as above. The editor fixes it with "Subscription type" on Categorize (D89, 22 December 2026).
 2. **The tax year at the start:** last year, or the latest year with payments.
 3. **The refund rule:** a refund counts in the tax year of the payment it takes back (D28, D68). The "effect on the letter" on the Categorize screen counts a refund in its own year. The two differ only for a refund in January of a December payment.
 

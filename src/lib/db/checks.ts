@@ -42,6 +42,9 @@ export interface CheckChoices {
 	accounts: CheckAccount[];
 	/** The everyday choices in plain words. */
 	uses: CheckUse[];
+	/** The accounts for subscriptions, and the subscription types to choose from (D89). */
+	subscriptionAccounts: string[];
+	subscriptionTypes: { id: number; name: string }[];
 	/** Every donor, oldest first. */
 	donors: DonorOption[];
 }
@@ -69,6 +72,7 @@ interface StoredCheck {
 	status: string;
 	lines: number;
 	accountCode: string | null;
+	planId: number | null;
 }
 
 function loadStored(sql: Sql, batchId: number): Promise<StoredCheck[]> {
@@ -77,6 +81,7 @@ function loadStored(sql: Sql, batchId: number): Promise<StoredCheck[]> {
 		        COALESCE(donors.display_name, payments.payer_name_raw, '') AS donorName,
 		        payments.donor_id AS donorId, payments.check_number AS checkNumber,
 		        payments.gross_cents AS amountCents, payments.status,
+		        payments.plan_id AS planId,
 		        (SELECT COUNT(*) FROM allocations WHERE payment_id = payments.id) AS lines,
 		        (SELECT account_code FROM allocations WHERE payment_id = payments.id
 		         ORDER BY sort_order, id LIMIT 1) AS accountCode
@@ -107,7 +112,8 @@ export async function loadBatch(sql: Sql, batchId: number): Promise<BatchView | 
 			donorChoice: check.donorId,
 			checkNumber: check.checkNumber,
 			amountCents: check.amountCents,
-			accountCode: hasOneAccount(check) ? (check.accountCode ?? SPLIT) : SPLIT
+			accountCode: hasOneAccount(check) ? (check.accountCode ?? SPLIT) : SPLIT,
+			planId: hasOneAccount(check) ? check.planId : null
 		}))
 	};
 }
@@ -136,7 +142,7 @@ async function loadDonors(sql: Sql): Promise<DonorOption[]> {
 }
 
 export async function loadCheckChoices(sql: Sql): Promise<CheckChoices> {
-	const [accounts, settings, donors] = await Promise.all([
+	const [accounts, settings, donors, valueAccounts, subscriptionTypes] = await Promise.all([
 		sql.select<CheckAccount>(
 			"SELECT code, name FROM accounts WHERE active = 1 AND kind = 'income' ORDER BY code"
 		),
@@ -144,7 +150,12 @@ export async function loadCheckChoices(sql: Sql): Promise<CheckChoices> {
 			`SELECT key, value FROM settings
 			 WHERE key IN ('contribution_account', 'organization_account')`
 		),
-		loadDonors(sql)
+		loadDonors(sql),
+		sql.select<{ code: string }>("SELECT code FROM accounts WHERE letter_role = 'value'"),
+		sql.select<{ id: number; name: string }>(
+			`SELECT id, short_name AS name FROM plans
+			 WHERE active = 1 AND kind = 'subscription' ORDER BY id`
+		)
 	]);
 	const setting = (key: string) => settings.find((row) => row.key === key)?.value ?? null;
 	const uses = checkUses(
@@ -154,7 +165,13 @@ export async function loadCheckChoices(sql: Sql): Promise<CheckChoices> {
 		},
 		accounts
 	);
-	return { accounts, uses, donors };
+	return {
+		accounts,
+		uses,
+		subscriptionAccounts: valueAccounts.map((row) => row.code),
+		subscriptionTypes,
+		donors
+	};
 }
 
 /**
@@ -285,10 +302,10 @@ function lineStatements(entry: CheckEntry, paymentId: number, stored?: StoredChe
 		sql: 'DELETE FROM allocations WHERE payment_id = ?',
 		params: [paymentId]
 	};
-	const status = (value: string, code: string | null): Statement => ({
+	const status = (value: string, code: string | null, planId: number | null = null): Statement => ({
 		sql: `UPDATE payments SET status = ?, suggestion_code = ?, suggestion_params = NULL,
-		        updated_at = datetime('now') WHERE id = ?`,
-		params: [value, code, paymentId]
+		        plan_id = ?, updated_at = datetime('now') WHERE id = ?`,
+		params: [value, code, planId, paymentId]
 	});
 	if (entry.accountCode !== SPLIT) {
 		return [
@@ -297,7 +314,7 @@ function lineStatements(entry: CheckEntry, paymentId: number, stored?: StoredChe
 				sql: ONE_LINE,
 				params: [paymentId, entry.accountCode, entry.accountCode, entry.amountCents]
 			},
-			status('confirmed', null)
+			status('confirmed', null, entry.planId)
 		];
 	}
 	const kept = stored && !hasOneAccount(stored) && stored.amountCents === entry.amountCents;

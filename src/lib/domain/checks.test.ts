@@ -64,6 +64,7 @@ describe('readCheckRow', () => {
 		number: '902',
 		amount: '75',
 		accountCode: '420',
+		planId: '',
 		...values
 	});
 
@@ -77,7 +78,8 @@ describe('readCheckRow', () => {
 				donorName: 'Pat Example',
 				checkNumber: '902',
 				amountCents: 7500,
-				accountCode: '420'
+				accountCode: '420',
+				planId: null
 			}
 		});
 	});
@@ -113,7 +115,8 @@ describe('a name that more than one donor has (examples D5)', () => {
 		donorChoice,
 		number: '',
 		amount: '75',
-		accountCode: '420'
+		accountCode: '420',
+		planId: ''
 	});
 
 	it('asks the editor to choose, and never picks one', () => {
@@ -149,7 +152,8 @@ describe('a check that needs a split (examples D4)', () => {
 				donorChoice: '',
 				number: '311',
 				amount: '90',
-				accountCode: SPLIT
+				accountCode: SPLIT,
+				planId: ''
 			},
 			1
 		);
@@ -202,7 +206,8 @@ describe('saveBlocker: the line beside a disabled Save', () => {
 			donorChoice: '',
 			number: '',
 			amount: '75',
-			accountCode: '420'
+			accountCode: '420',
+			planId: ''
 		},
 		1
 	);

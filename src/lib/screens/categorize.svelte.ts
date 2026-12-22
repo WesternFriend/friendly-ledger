@@ -9,6 +9,7 @@ import {
 	markNotIncome,
 	restorePayment,
 	undoConfirm,
+	type Confirmation,
 	type ConfirmUndo,
 	type DonorChoice
 } from '#lib/db/categorize.ts';
@@ -79,6 +80,9 @@ function today(): string {
 	const pad = (value: number) => String(value).padStart(2, '0');
 	return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
+
+/** The plan to link the PayPal subscription to, and the subscription type of this payment. */
+export type PaymentPlans = Pick<Confirmation, 'linkPlanId' | 'planId'>;
 
 export class CategorizeScreen {
 	loaded = $state(false);
@@ -332,11 +336,11 @@ export class CategorizeScreen {
 		this.error = '';
 	}
 
-	confirm(payment: PaymentView, lines: PaymentLine[], linkPlanId: number | null) {
+	confirm(payment: PaymentView, lines: PaymentLine[], plans: PaymentPlans) {
 		const wasSuggested = payment.status === 'suggested';
 		const group = similarKey(payment);
 		return this.run(async () => {
-			const undo = await confirmPayments(this.sql, [{ paymentId: payment.id, lines, linkPlanId }]);
+			const undo = await confirmPayments(this.sql, [{ paymentId: payment.id, lines, ...plans }]);
 			// Saved: the screen goes on to the next payment to do. On a failure the payment stays.
 			this.pinned = false;
 			this.saved = { text: 'Saved.', undo };
@@ -374,7 +378,8 @@ export class CategorizeScreen {
 				chosen.map((payment) => ({
 					paymentId: payment.id,
 					lines: payment.lines,
-					linkPlanId: payment.suggestedPlanId
+					linkPlanId: payment.suggestedPlanId,
+					planId: payment.planId
 				}))
 			);
 			this.saved = { text: `${plural(undo.length, 'payment', 'payments')} confirmed.`, undo };
