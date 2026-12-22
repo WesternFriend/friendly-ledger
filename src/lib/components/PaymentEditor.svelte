@@ -12,6 +12,8 @@
 	import { letterEffect } from '#lib/domain/letter.ts';
 	import { formatCents, toCents } from '#lib/domain/money.ts';
 	import { checkSplit, OTHER_CURRENCY_REASON, splitTotalCents } from '#lib/domain/suggestions.ts';
+	import { hasSubscriptionLine, planForLines } from '#lib/domain/subscription-type.ts';
+	import type { PaymentPlans } from '#lib/screens/categorize.svelte.ts';
 	import { draft, type DraftLine } from '#lib/components/draft-line.ts';
 	import PaymentAnswers from '#lib/components/PaymentAnswers.svelte';
 	import PaymentDetails from '#lib/components/PaymentDetails.svelte';
@@ -24,7 +26,7 @@
 		/** Why the payment cannot be changed, or null when it can. */
 		readOnly: string | null;
 		busy: boolean;
-		onconfirm: (lines: PaymentLine[], linkPlanId: number | null) => void;
+		onconfirm: (lines: PaymentLine[], plans: PaymentPlans) => void;
 		onskip: () => void;
 		onnotincome: () => void;
 		onrestore: () => void;
@@ -83,7 +85,8 @@
 		untrack(() => payment.lines.map((line) => draft(line, line.source)))
 	);
 	let edited = $state(false);
-	let planChoice = $state(untrack(() => String(payment.suggestedPlanId ?? '')));
+	/** The plan the editor chose in the menu, or null while the app's own value shows. */
+	let planPick = $state<string | null>(null);
 	let moreOpen = $state(false);
 
 	const parsed = $derived(lines.map((line) => parse(line.amount)));
@@ -113,7 +116,26 @@
 	});
 
 	const canLink = $derived(payment.subscriptionId !== null && payment.linkedPlanId === null);
-	const linkPlanId = $derived(canLink && planChoice !== '' ? Number(planChoice) : null);
+	/** A part or all of the payment is a subscription. A refund follows the payment it takes back. */
+	const isSubscription = $derived(!isRefund && hasSubscriptionLine(chosenLines, choices.accounts));
+	/** A monthly contribution can be linked too, but it is not a subscription type. */
+	const planOptions = $derived(
+		choices.plans.filter((plan) => !isSubscription || plan.kind === 'subscription')
+	);
+	/** Only a value the menu offers, so nothing is saved that she cannot see. */
+	const planChoice = $derived.by(() => {
+		if (planPick === '') return '';
+		const known = [
+			planPick === null ? null : Number(planPick),
+			payment.planId,
+			payment.linkedPlanId,
+			payment.suggestedPlanId,
+			planForLines(choices.planPrices, payment.dateLocal, chosenLines)
+		];
+		return String(known.find((id) => planOptions.some((plan) => plan.id === id)) ?? '');
+	});
+	const planId = $derived(planChoice === '' ? null : Number(planChoice));
+	const linkPlanId = $derived(canLink ? planId : null);
 	const linkPlan = $derived(choices.plans.find((plan) => plan.id === linkPlanId) ?? null);
 	const splitOk = $derived(pick !== OTHER || (amountsOk && check.canConfirm));
 	const canConfirm = $derived(
@@ -158,7 +180,7 @@
 	);
 
 	function confirm() {
-		if (canConfirm) onconfirm(chosenLines, linkPlanId);
+		if (canConfirm) onconfirm(chosenLines, { linkPlanId, planId: isSubscription ? planId : null });
 	}
 
 	// Cmd+Enter confirms from anywhere. Plain Enter confirms only when the focus is not in a
@@ -276,12 +298,15 @@
 
 		<p class="muted small total" role="status">{yearTotal ?? ''}</p>
 
-		{#if canLink && readOnly === null}
+		{#if isSubscription || (canLink && readOnly === null)}
 			<label class="plan">
-				Plan for this subscription
-				<select bind:value={planChoice}>
-					<option value="">Not linked yet</option>
-					{#each choices.plans as plan (plan.id)}
+				{isSubscription ? 'Subscription type' : 'Plan for this subscription'}
+				<select
+					bind:value={() => planChoice, (value) => (planPick = value)}
+					disabled={busy || readOnly !== null}
+				>
+					<option value="">{isSubscription ? 'Not chosen yet' : 'Not linked yet'}</option>
+					{#each planOptions as plan (plan.id)}
 						<option value={String(plan.id)}>{plan.shortName}</option>
 					{/each}
 				</select>
@@ -290,6 +315,12 @@
 				<p class="muted small">
 					Confirming also links this subscription to {linkPlan.shortName}, so renewals match
 					automatically.
+				</p>
+			{:else if isSubscription && planId === null && effect.needsSubscriptionSentence}
+				<p class="muted small">The letter needs the type to say what the donor received.</p>
+			{:else if isSubscription && payment.linkedPlanId !== null && planId !== payment.linkedPlanId}
+				<p class="muted small">
+					This changes only this payment. The PayPal subscription stays linked to {payment.linkedPlanName}.
 				</p>
 			{/if}
 		{/if}

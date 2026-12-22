@@ -86,7 +86,7 @@ The highlight color is a paper token, the same in both themes.
 
 ### When the letter cannot be complete
 
-When a payment that includes a subscription has no plan (see `letters.md`, "What a donor received"), its paragraph cannot say what the donor received. The panel then shows, in place of the version line: "This letter is not complete. A payment includes a subscription, but the app does not know what the donor received:" (or "2 payments include …"), then one line for each payment: "$90.00 on Mar 3, 2026". The sheet shows `[what the donor received]` in that place, highlighted.
+When a payment that includes a subscription has no subscription type and no plan (see `letters.md`, "What a donor received"), its paragraph cannot say what the donor received. The panel then shows, in place of the version line: "This letter is not complete. A payment includes a subscription, but the app does not know what the donor received. Open it and choose the subscription type:" (or "2 payments include …"), then one line for each payment, which opens it on Categorize: "$90.00 on Mar 3, 2026" (D89). The sheet shows `[what the donor received]` in that place, highlighted.
 
 ### A donor with no letter
 

@@ -58,6 +58,8 @@ export interface CheckDraft {
 	amount: string;
 	/** An account code, SPLIT, or "" when not chosen yet. */
 	accountCode: string;
+	/** The subscription type as a plan ID, or "" when not chosen. */
+	planId: string;
 }
 
 /** One check, ready to save. */
@@ -73,6 +75,8 @@ export interface CheckEntry {
 	amountCents: number;
 	/** An account code, or SPLIT. */
 	accountCode: string;
+	/** The subscription type (D89), or null: not chosen, or not a subscription. */
+	planId: number | null;
 }
 
 export type CheckRow =
@@ -161,6 +165,10 @@ function rowProblem(typed: {
 	return typed.accountCode === '' ? 'Choose what the check was for.' : null;
 }
 
+function readPlan(planId: string): number | null {
+	return planId === '' ? null : Number(planId);
+}
+
 /**
  * Checks one row. A row with nothing typed in it is blank, and is not saved. sameName is how
  * many donors have the name on the check.
@@ -190,7 +198,8 @@ export function readCheckRow(draft: CheckDraft, sameName: number): CheckRow {
 			donorChoice: readChoice(donorChoice),
 			checkNumber: number === '' ? null : number,
 			amountCents,
-			accountCode
+			accountCode,
+			planId: readPlan(draft.planId)
 		}
 	};
 }

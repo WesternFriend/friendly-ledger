@@ -253,6 +253,17 @@ Expected: counts toward the matching organization's total. It does **not** appea
 Payment $90.00, fee -$2.28.
 Expected: the donor's contribution is $45.00 (from B1). The fee does not reduce it. The fee appears in the monthly export and totals only.
 
+### B13. The subscription type of any payment
+
+A one-time payment of $90.00. The editor chooses 400 $45.00 and 420 $45.00.
+Expected: "Subscription type" is shown and says "Patron print subscription", because only that one has this price and split. Confirm saves it with the payment and links nothing. The letter says "a one-year Patron print subscription to Western Friend".
+
+- All of $45.00 on 400: "Basic print subscription".
+- All of $39.00 on 400: "Not chosen yet", because two subscriptions cost $39.00.
+- 400 $50.00 and 420 $40.00: "Not chosen yet", because no price fits.
+- All of $90.00 on 420: the menu is not shown.
+- A type she chose is used in the letter before a linked or suggested plan.
+
 ---
 
 ## C. Refunds
@@ -358,6 +369,13 @@ A deposit of Mar 3, 2026 is saved. It holds check no. 1042 from Alex Sample, $50
 - She opens the deposit of Mar 3, 2026 again. Expected: no note under check no. 1042. A check is never compared with itself, and the rows of an open deposit are compared with each other as they are on the screen, not as they were saved.
 
 Why: typing January to November 2026 by hand makes double entry likely (decision D62). Two checks with one number from one donor are almost always a mistake, but the editor decides.
+
+### D8. The subscription type of a check
+
+A check of $45.00 with "A subscription".
+Expected: the row asks for the subscription type. She chooses "Basic print subscription". The type is saved with the check and is there when the deposit is opened again. When she changes the row to "A contribution" or "Split…", no type is saved.
+
+A check marked "Split…" gets its type on Categorize. Saving the deposit again without a change to that check keeps its split and its type.
 
 ---
 

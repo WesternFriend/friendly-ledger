@@ -8,7 +8,7 @@ Route: `/categorize`. Sidebar label: "Categorize payments", with the number of p
 
 Design: artboard `CategorizeV2` ("Categorize v2: one question, answers in plain words"). The artboard `Review` is the old design. It is on the Archive page of the canvas.
 
-Where it stands: Spec page and app in step, payments out included (D78, 12 December 2026), with the actions kept in view (#55) and opening one payment from Home (#58), both 12 December. Monthly contributions found from earlier payments (D88) were added on 22 December 2026, in the page and the app. Artboard behind: the heading and reason of a monthly contribution (D88), the actions kept in view at the bottom of the window, payments out (12 December), "‹ Previous payment" and "Next payment ›" (11 and 12 December), the month buttons named "‹ Sep" and "Nov ›", and "Continue" on a payment already done (12 December); the organization question is gone (D72). `Review` is archived.
+Where it stands: Spec page and app in step, payments out included (D78, 12 December 2026), with the actions kept in view (#55) and opening one payment from Home (#58), both 12 December. Monthly contributions found from earlier payments (D88) and "Subscription type" for every payment coded as a subscription (D89) were added on 22 December 2026, in the page and the app. Artboard behind: "Subscription type" (D89), the heading and reason of a monthly contribution (D88), the actions kept in view at the bottom of the window, payments out (12 December), "‹ Previous payment" and "Next payment ›" (11 and 12 December), the month buttons named "‹ Sep" and "Nov ›", and "Continue" on a payment already done (12 December); the organization question is gone (D72). `Review` is archived.
 
 ## Purpose
 
@@ -212,9 +212,19 @@ Choosing "Something else…" opens the split editor under the cards. It is not s
 - "Left to assign: $0.00". When it is not zero it is shown as an error with an icon and text, not by color alone: "The lines add up to $45.00, not $90.00. Add a line for the other $45.00, or choose another answer above." Confirm is disabled (example B10).
 - The editor starts with the lines of the answer that was chosen before, so a small change does not mean typing everything again.
 
+### Subscription type
+
+A menu "Subscription type", shown whenever a line of the chosen answer goes to an account for subscriptions, for all or a part of the payment (example B13, decision D89). It is there for every kind of payment: one-time, a check, a split typed by hand, and a PayPal subscription that is linked already. It holds the subscriptions of the price list. A refund does not have it, because it follows the payment it takes back.
+
+- Filled in with, in this order: the type saved before, the linked plan, the plan the app suggested, or the one subscription with this price and split. When two subscriptions fit, it says "Not chosen yet". The app does not pick.
+- It never stops Confirm. When it is empty and the payment has a contribution part, the line under it says: "The letter needs the type to say what the donor received."
+- Confirm saves the type with the payment. "Undo" takes it back.
+- On a linked subscription she can choose another type. The line under it says: "This changes only this payment. The PayPal subscription stays linked to Patron Subscription - Print."
+- On a payment that cannot be changed, the menu is shown but disabled.
+
 ### Linking a subscription
 
-Shown for a subscription ID that is not linked: a "Plan" menu, filled in when the price points to one plan. When two plans share the price, the menu is empty and optional: the split does not wait for it (example B3), and the payment stays on the Home list "New PayPal subscriptions need a plan". For a recurring payment that matches no price, the menu also offers "New plan…".
+For a subscription ID that is not linked, confirming with a type also links the ID to it. The same menu is shown for an answer without a subscription line, such as a monthly contribution. It is then called "Plan for this subscription" and also offers the plans for contributions. When two plans share the price, the menu is empty and optional: the split does not wait for it (example B3), and the payment stays on the Home list "New PayPal subscriptions need a plan". For a recurring payment that matches no price, the menu also offers "New plan…".
 
 ### Actions
 

@@ -111,17 +111,12 @@
 						<div>
 							<strong>{count(n, 'payment', 'payments')}</strong>
 							{n === 1 ? 'includes' : 'include'} a subscription, but the app does not know what the donor
-							received. {n === 1 ? 'Its letter' : 'Their letters'} cannot say it. Open the letter to see
-							which payment it is.
+							received. {n === 1 ? 'Its letter' : 'Their letters'} cannot say it. Open
+							{n === 1 ? 'the payment' : 'each payment'} and choose the subscription type.
 							<ul class="names">
 								{#each screen.checklist.missingDescriptions as entry (entry.id)}
 									<li>
-										<a
-											href={resolve('/letters/[year]/[donor]', {
-												year: String(screen.view.year),
-												donor: String(entry.donorId)
-											})}
-										>
+										<a href={resolve(`/categorize?payment=${entry.id}`)}>
 											{entry.name}
 										</a>
 										· {formatCents(entry.paidCents)} on {formatDate(entry.dateLocal)}

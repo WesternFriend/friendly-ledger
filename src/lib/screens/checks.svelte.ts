@@ -76,7 +76,13 @@ export class ChecksScreen {
 
 	read = $derived(
 		this.draft
-			? this.draft.rows.map((row) => readCheckRow(row, this.sameName(row.donor).length))
+			? this.draft.rows.map((row) =>
+					readCheckRow(
+						// A type chosen before another account is not saved.
+						this.isSubscription(row) ? row : { ...row, planId: '' },
+						this.sameName(row.donor).length
+					)
+				)
 			: []
 	);
 	/** The note under each row about a check that may be entered twice (examples D7). */
@@ -177,6 +183,7 @@ export class ChecksScreen {
 			number: '',
 			amount: '',
 			accountCode: '',
+			planId: '',
 			other: false
 		};
 	}
@@ -192,6 +199,7 @@ export class ChecksScreen {
 			number: entry.checkNumber ?? '',
 			amount: formatCents(entry.amountCents).replace('$', ''),
 			accountCode: entry.accountCode,
+			planId: entry.planId === null ? '' : String(entry.planId),
 			// An account with no plain-word choice opens as "Other account…".
 			other: opensAsOther(entry.accountCode, this.choices?.uses ?? [])
 		};
@@ -205,6 +213,11 @@ export class ChecksScreen {
 	pickUse(row: Row, value: string) {
 		row.other = value === OTHER;
 		row.accountCode = value === OTHER ? '' : value;
+	}
+
+	/** The row then also asks for the subscription type (D89). */
+	isSubscription(row: Row): boolean {
+		return this.choices?.subscriptionAccounts.includes(row.accountCode) ?? false;
 	}
 
 	/** The account under the choice: "420 · Contributions- Individuals". */

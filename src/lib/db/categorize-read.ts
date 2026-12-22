@@ -57,6 +57,8 @@ export interface PaymentView {
 	suggestedPlanId: number | null;
 	/** The I-... ID of a recurring payment. */
 	subscriptionId: string | null;
+	/** The subscription type the editor chose for this payment (D89). */
+	planId: number | null;
 	linkedPlanId: number | null;
 	linkedPlanName: string | null;
 	refundOf: { dateLocal: string; grossCents: number; currency: string } | null;
@@ -84,7 +86,13 @@ export interface Choices {
 	}[];
 	classes: { code: string; name: string }[];
 	/** `name` is PayPal's name of the plan. `shortName` is the name in headings and answers. */
-	plans: { id: number; name: string; shortName: string; letterDescription: string | null }[];
+	plans: {
+		id: number;
+		name: string;
+		shortName: string;
+		kind: 'subscription' | 'recurring_donation';
+		letterDescription: string | null;
+	}[];
 	/** The letter paragraph for a payment that is part subscription, part contribution. */
 	subscriptionSentence: string;
 	planPrices: readonly PlanPrice[];
@@ -157,8 +165,11 @@ export async function loadChoices(sql: Sql): Promise<Choices> {
 			id: number;
 			name: string;
 			short_name: string;
+			kind: 'subscription' | 'recurring_donation';
 			letter_description: string | null;
-		}>('SELECT id, name, short_name, letter_description FROM plans WHERE active = 1 ORDER BY id'),
+		}>(
+			'SELECT id, name, short_name, kind, letter_description FROM plans WHERE active = 1 ORDER BY id'
+		),
 		loadRules(sql),
 		sql.select<{ value: string }>(
 			"SELECT value FROM settings WHERE key = 'letter_v2_subscription_sentence'"
@@ -177,6 +188,7 @@ export async function loadChoices(sql: Sql): Promise<Choices> {
 			id: row.id,
 			name: row.name,
 			shortName: row.short_name,
+			kind: row.kind,
 			letterDescription: row.letter_description
 		})),
 		subscriptionSentence: templates[0]?.value ?? '',
@@ -210,6 +222,7 @@ interface PaymentRow {
 	suggested_plan_id: number | null;
 	reference_txn_id: string | null;
 	import_batch_id: number | null;
+	plan_id: number | null;
 	linked_plan_id: number | null;
 	linked_plan_name: string | null;
 	original_date: string | null;
@@ -245,7 +258,7 @@ const PAYMENT_SELECT = `
 	       payments.description_raw, payments.gross_cents, payments.fee_cents, payments.currency,
 	       payments.external_id, payments.payer_name_raw,
 	       payments.payer_email_raw, payments.is_payment_out, payments.status, payments.suggestion_code,
-	       payments.suggestion_params, payments.suggested_plan_id, payments.reference_txn_id,
+	       payments.suggestion_params, payments.suggested_plan_id, payments.plan_id, payments.reference_txn_id,
 	       payments.import_batch_id, payments.tax_year,
 	       payments.id IN ${SENT_PAYMENT_IDS} AS in_sent_letter,
 	       (SELECT COALESCE(SUM(allocations.amount_cents), 0)
@@ -313,6 +326,7 @@ function toView(
 				: reasonText(row.suggestion_code, parseReasonParams(row.suggestion_params), shortNames),
 		suggestedPlanId: row.suggested_plan_id,
 		subscriptionId: reference?.startsWith('I-') ? reference : null,
+		planId: row.plan_id,
 		linkedPlanId: row.linked_plan_id,
 		linkedPlanName: row.linked_plan_name,
 		refundOf:
