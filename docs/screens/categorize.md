@@ -8,7 +8,7 @@ Route: `/categorize`. Sidebar label: "Categorize payments", with the number of p
 
 Design: artboard `CategorizeV2` ("Categorize v2: one question, answers in plain words"). The artboard `Review` is the old design. It is on the Archive page of the canvas.
 
-Where it stands: Spec page and app in step, payments out included (D78, 12 December 2026), with the actions kept in view (#55) and opening one payment from Home (#58), both 12 December. Artboard behind: the actions kept in view at the bottom of the window, payments out (12 December), "‹ Previous payment" and "Next payment ›" (11 and 12 December), the month buttons named "‹ Sep" and "Nov ›", and "Continue" on a payment already done (12 December); the organization question is gone (D72). `Review` is archived.
+Where it stands: Spec page and app in step, payments out included (D78, 12 December 2026), with the actions kept in view (#55) and opening one payment from Home (#58), both 12 December. Monthly contributions found from earlier payments (D88) were added on 22 December 2026, in the page and the app. Artboard behind: the heading and reason of a monthly contribution (D88), the actions kept in view at the bottom of the window, payments out (12 December), "‹ Previous payment" and "Next payment ›" (11 and 12 December), the month buttons named "‹ Sep" and "Nov ›", and "Continue" on a payment already done (12 December); the organization question is gone (D72). `Review` is archived.
 
 ## Purpose
 
@@ -120,16 +120,17 @@ Shown on line 3 of the header, under the payer's name:
 
 A heading, then the reason as one plain sentence under it. The heading is a question when the editor must decide, and a statement when the app has a suggestion. Nothing else sits beside it: the heading itself tells the status, and the source label is in "Details".
 
-| Payment                                 | Heading                                                          |
-| --------------------------------------- | ---------------------------------------------------------------- |
-| Needs your decision                     | "What was this $90.00 for?"                                      |
-| Suggested, one plan                     | "This looks like a renewal: Patron print subscription"           |
-| Suggested, a price that two plans share | "This looks like a subscription at $39.00"                       |
-| Suggested, one-time payment             | "This looks like a contribution"                                 |
-| Suggested refund                        | "This looks like a refund of the $100.00 payment on Mar 3, 2026" |
-| Needs your decision, refund             | "What does this refund of $40.00 take back?"                     |
-| Confirmed                               | "You categorized this $90.00"                                    |
-| Not income                              | "This $90.00 is marked as not income"                            |
+| Payment                                       | Heading                                                          |
+| --------------------------------------------- | ---------------------------------------------------------------- |
+| Needs your decision                           | "What was this $90.00 for?"                                      |
+| Suggested, one plan                           | "This looks like a renewal: Patron print subscription"           |
+| Suggested, a price that two plans share       | "This looks like a subscription at $39.00"                       |
+| Suggested, one-time payment                   | "This looks like a contribution"                                 |
+| Suggested, paid again within six months (D88) | "This looks like a monthly contribution"                         |
+| Suggested refund                              | "This looks like a refund of the $100.00 payment on Mar 3, 2026" |
+| Needs your decision, refund                   | "What does this refund of $40.00 take back?"                     |
+| Confirmed                                     | "You categorized this $90.00"                                    |
+| Not income                                    | "This $90.00 is marked as not income"                            |
 
 The heading has no full stop. One more statement: "The app has a suggestion for this $90.00" for any other suggestion.
 
@@ -139,25 +140,26 @@ The heading has no full stop. One more statement: "The app has a suggestion for 
 
 The reason gives the clue and never repeats the question. The exact texts:
 
-| Case                                                               | Status              | Reason                                                                                                                                                                                |
-| ------------------------------------------------------------------ | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Linked subscription, amount equals the plan price on that date     | Suggested           | "The PayPal subscription is linked to this plan, and $90.00 is its price."                                                                                                            |
-| Linked subscription, other amount                                  | Needs your decision | "The Patron print subscription costs $90.00 on this date, but this payment is $85.00."                                                                                                |
-| Unlinked subscription, amount equals one split                     | Suggested           | "$90.00 is the Patron print subscription price, which splits 50% subscription and 50% contribution." For a plan with no contribution: "$45.00 is the Basic print subscription price." |
-| Unlinked subscription, amount equals two plans with the same split | Suggested           | "$39.00 is the price of the Basic PDF subscription and the International PDF subscription."                                                                                           |
-| Unlinked subscription, two plans at the price split differently    | Needs your decision | "$39.00 is the price of the A and the B, which split differently."                                                                                                                    |
-| Linked subscription, plan has no price on that date                | Needs your decision | "The Patron print subscription has no price on this date."                                                                                                                            |
-| Unlinked subscription, no price match                              | Needs your decision | "Recurring payment of $50.00 matches no plan price."                                                                                                                                  |
-| One-time payment                                                   | Suggested           | "One-time payment, no subscription."                                                                                                                                                  |
-| One-time payment at a subscription price                           | Needs your decision | "$90.00 is the Patron print subscription price, but it came as a one-time payment, not a renewal."                                                                                    |
-| Unknown PayPal type                                                | Needs your decision | "PayPal type not recognized."                                                                                                                                                         |
-| No Transaction ID                                                  | Needs your decision | "No PayPal transaction ID."                                                                                                                                                           |
-| Not in US dollars                                                  | Needs your decision | "Payments in other currencies are not supported yet." Confirm stays disabled.                                                                                                         |
-| Refund, original found                                             | Suggested           | "Refund of the $100.00 payment on Mar 3, 2026. It takes back the same accounts."                                                                                                      |
-| Refund, original not found                                         | Needs your decision | "Refund of a payment that is not in the app."                                                                                                                                         |
-| Refund of an earlier year, letter sent                             | Needs your decision | "Refund of a 2025 payment. The 2025 letter was already sent."                                                                                                                         |
-| Partial refund of a split payment                                  | Needs your decision | "Partial refund of a split payment. Choose which line it reduces."                                                                                                                    |
-| Payment out (D78)                                                  | Needs your decision | "Payment out of the PayPal balance. Choose the expense account."                                                                                                                      |
+| Case                                                                      | Status              | Reason                                                                                                                                                                                |
+| ------------------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Linked subscription, amount equals the plan price on that date            | Suggested           | "The PayPal subscription is linked to this plan, and $90.00 is its price."                                                                                                            |
+| Linked subscription, other amount                                         | Needs your decision | "The Patron print subscription costs $90.00 on this date, but this payment is $85.00."                                                                                                |
+| Unlinked subscription, amount equals one split                            | Suggested           | "$90.00 is the Patron print subscription price, which splits 50% subscription and 50% contribution." For a plan with no contribution: "$45.00 is the Basic print subscription price." |
+| Unlinked subscription, amount equals two plans with the same split        | Suggested           | "$39.00 is the price of the Basic PDF subscription and the International PDF subscription."                                                                                           |
+| Unlinked subscription, two plans at the price split differently           | Needs your decision | "$39.00 is the price of the A and the B, which split differently."                                                                                                                    |
+| Linked subscription, plan has no price on that date                       | Needs your decision | "The Patron print subscription has no price on this date."                                                                                                                            |
+| Unlinked subscription, no price match                                     | Needs your decision | "Recurring payment of $50.00 matches no plan price."                                                                                                                                  |
+| The same subscription paid the same amount in the six months before (D88) | Suggested           | "This PayPal subscription also paid $20.00 on Sep 14, 2026. A magazine subscription renews once a year."                                                                              |
+| One-time payment                                                          | Suggested           | "One-time payment, no subscription."                                                                                                                                                  |
+| One-time payment at a subscription price                                  | Needs your decision | "$90.00 is the Patron print subscription price, but it came as a one-time payment, not a renewal."                                                                                    |
+| Unknown PayPal type                                                       | Needs your decision | "PayPal type not recognized."                                                                                                                                                         |
+| No Transaction ID                                                         | Needs your decision | "No PayPal transaction ID."                                                                                                                                                           |
+| Not in US dollars                                                         | Needs your decision | "Payments in other currencies are not supported yet." Confirm stays disabled.                                                                                                         |
+| Refund, original found                                                    | Suggested           | "Refund of the $100.00 payment on Mar 3, 2026. It takes back the same accounts."                                                                                                      |
+| Refund, original not found                                                | Needs your decision | "Refund of a payment that is not in the app."                                                                                                                                         |
+| Refund of an earlier year, letter sent                                    | Needs your decision | "Refund of a 2025 payment. The 2025 letter was already sent."                                                                                                                         |
+| Partial refund of a split payment                                         | Needs your decision | "Partial refund of a split payment. Choose which line it reduces."                                                                                                                    |
+| Payment out (D78)                                                         | Needs your decision | "Payment out of the PayPal balance. Choose the expense account."                                                                                                                      |
 
 When confirming will link a subscription, the reason adds: "Confirming also links this subscription to Patron print subscription, so renewals match automatically." A link: "See price list".
 

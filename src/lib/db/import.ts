@@ -12,7 +12,7 @@ import {
 } from '#lib/domain/import-plan.ts';
 import { fallbackKey, readPayPalCsv, type RowOutcome } from '#lib/domain/paypal-csv.ts';
 import { SENT_PAYMENT_IDS } from './categorize-read.ts';
-import { loadDescriptionRoles, loadRules } from './rules.ts';
+import { loadDescriptionRoles, loadRecurringPayments, loadRules } from './rules.ts';
 import { placeholders, type Param, type Sql, type Statement } from './sql.ts';
 
 export type PreparedImport =
@@ -103,29 +103,31 @@ async function loadDonors(sql: Sql): Promise<KnownDonor[]> {
 }
 
 async function loadContext(sql: Sql, rows: readonly RowOutcome[]): Promise<ImportContext> {
-	const [ids, noId, closed, donors, subscriptions, originals, rules] = await Promise.all([
-		sql.select<{ external_id: string }>(
-			"SELECT external_id FROM payments WHERE source = 'paypal' AND external_id IS NOT NULL"
-		),
-		sql.select<{
-			date_local: string;
-			time_local: string | null;
-			gross_cents: number;
-			payer_email_raw: string | null;
-		}>(
-			`SELECT date_local, time_local, gross_cents, payer_email_raw FROM payments
+	const [ids, noId, closed, donors, subscriptions, recurringPayments, originals, rules] =
+		await Promise.all([
+			sql.select<{ external_id: string }>(
+				"SELECT external_id FROM payments WHERE source = 'paypal' AND external_id IS NOT NULL"
+			),
+			sql.select<{
+				date_local: string;
+				time_local: string | null;
+				gross_cents: number;
+				payer_email_raw: string | null;
+			}>(
+				`SELECT date_local, time_local, gross_cents, payer_email_raw FROM payments
 			 WHERE source = 'paypal' AND external_id IS NULL`
-		),
-		sql.select<{ year: number; month: number }>(
-			"SELECT year, month FROM months WHERE status = 'closed'"
-		),
-		loadDonors(sql),
-		sql.select<{ subscription_id: string; plan_id: number }>(
-			'SELECT subscription_id, plan_id FROM subscriptions'
-		),
-		loadOriginals(sql, rows),
-		loadRules(sql)
-	]);
+			),
+			sql.select<{ year: number; month: number }>(
+				"SELECT year, month FROM months WHERE status = 'closed'"
+			),
+			loadDonors(sql),
+			sql.select<{ subscription_id: string; plan_id: number }>(
+				'SELECT subscription_id, plan_id FROM subscriptions'
+			),
+			loadRecurringPayments(sql),
+			loadOriginals(sql, rows),
+			loadRules(sql)
+		]);
 	return {
 		existingTransactionIds: new Set(ids.map((row) => row.external_id)),
 		existingFallbackKeys: new Set(
@@ -141,6 +143,7 @@ async function loadContext(sql: Sql, rows: readonly RowOutcome[]): Promise<Impor
 		closedMonths: new Set(closed.map((row) => `${row.year}-${String(row.month).padStart(2, '0')}`)),
 		donors,
 		subscriptionPlans: new Map(subscriptions.map((row) => [row.subscription_id, row.plan_id])),
+		recurringPayments,
 		originals,
 		rules
 	};

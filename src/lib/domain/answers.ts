@@ -197,6 +197,7 @@ function suggestedHeading(input: HeadingInput, amount: string): string {
 	}
 	const code = input.suggestionCode;
 	if (code === 'one_time') return 'This looks like a contribution';
+	if (code === 'monthly_contribution') return 'This looks like a monthly contribution';
 	if (code !== 'linked_plan' && code !== 'price_match') {
 		return `The app has a suggestion for this ${amount}`;
 	}

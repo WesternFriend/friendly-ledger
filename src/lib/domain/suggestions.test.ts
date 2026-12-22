@@ -82,6 +82,7 @@ function payment(overrides: Partial<PaymentToSuggest>): PaymentToSuggest {
 		role: 'income',
 		subscriptionId: null,
 		linkedPlanId: null,
+		paidBefore: null,
 		payerName: 'Alex Sample',
 		...overrides
 	};

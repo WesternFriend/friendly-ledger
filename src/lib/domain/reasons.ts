@@ -15,6 +15,8 @@ export interface ReasonParams {
 	priceCents?: number;
 	/** The part of the price that is the value of the subscription. */
 	valueCents?: number;
+	/** The date the same subscription paid this amount before. */
+	earlierDate?: string;
 	/** A refund: the payment it takes back. */
 	originalCents?: number;
 	originalCurrency?: string;
@@ -86,6 +88,8 @@ const WRITERS: Record<string, Writer> = {
 		`${amountOf(params)} is ${priceOf(plans)}, which split differently.`,
 	recurring_no_price_match: (params) =>
 		`Recurring payment of ${amountOf(params)} matches no plan price.`,
+	monthly_contribution: (params) =>
+		`This PayPal subscription also paid ${amountOf(params)} on ${formatDate(params.earlierDate ?? '')}. A magazine subscription renews once a year.`,
 	one_time: () => 'One-time payment, no subscription.',
 	one_time_at_subscription_price: (params, plans) =>
 		`${amountOf(params)} is ${priceOf(plans)}, but it came as a one-time payment, not a renewal.`,

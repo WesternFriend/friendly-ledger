@@ -71,6 +71,7 @@ function context(overrides: Partial<ImportContext> = {}): ImportContext {
 		closedMonths: new Set(),
 		donors: [],
 		subscriptionPlans: new Map(),
+		recurringPayments: [],
 		originals: new Map(),
 		rules: {
 			planPrices: [
