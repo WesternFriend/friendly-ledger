@@ -8,7 +8,7 @@ Route: `/donors`. Sidebar label: "Donors".
 
 Design: none yet. `SPEC.md` 7 lists the screen as "Not designed yet". There is no artboard.
 
-Where it stands: Built (#23). Merging built (#24), checked in a debug build. Link "Import addresses" added (D85). No artboard yet.
+Where it stands: Built (#23). Merging built (#24), checked in a debug build. Link "Import contacts" and contacts without payments added (D87). No artboard yet.
 
 ## Purpose
 
@@ -18,20 +18,22 @@ The editor finds a donor and sees which donors need a look: those with no addres
 
 From top to bottom:
 
-1. Title "Donors", and under it the link "Import addresses" (`address-import.md`), once there are donors.
+1. Title "Donors", and under it the link "Import contacts" (`contact-import.md`).
 2. A search field, labeled "Search by name or email".
 3. The merge line (see "Merge two donors"), shown once a donor is selected.
 4. The donor list.
 
 ## Tax year
 
-The totals are for the year the Year-end letters screen starts on (`letters.md`, "Tax year"): last year, or else the latest year that holds payments. There is no year menu. Every donor is listed, whatever the year.
+The totals are for the year the Year-end letters screen starts on (`letters.md`, "Tax year"): last year, or else the latest year that holds payments. There is no year menu. Every donor with a payment is listed, whatever the year.
 
 Decided on the human's behalf on 11 December 2026, for review: no year menu, because the issue asks only for "the year's contribution total" and the editor uses this list for the letters year. A menu can be added if real use needs one.
 
 ## Donor list
 
 One row per donor, sorted by name. Donors that were merged into another donor are not listed.
+
+Contacts without payments (D87) are not in the list either. Above it: "812 contacts without payments are not in this list. The search finds them too." with the button "Show everyone", which adds them until she leaves the screen.
 
 | Column             | Shows                                                                                                                                            |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -53,7 +55,8 @@ The list narrows as the editor types. A donor stays in the list when the text is
 
 ## Empty and loading
 
-- No donors yet: "No donors yet. Donors are added when you import a PayPal file or record checks."
+- No donors yet: "No donors yet. Donors are added when you import a PayPal file, record checks or import your contacts."
+- Only contacts without payments: "No one in the app has a payment yet."
 - Loading: "Loading donors…"
 - Error: "The donors could not be loaded. Nothing was changed." with "Try again".
 

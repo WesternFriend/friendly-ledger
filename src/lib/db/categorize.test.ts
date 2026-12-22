@@ -46,15 +46,18 @@ describe('donor answers', () => {
 			[match.id, match.possible_match_donor_id]
 		)[0]?.n;
 
-		sql.run("UPDATE donors SET subscriber_number = '1001' WHERE id = ?", [match.id]);
+		sql.run(
+			"UPDATE donors SET subscriber_number = '1001', address_line1 = '1 Example Street' WHERE id = ?",
+			[match.id]
+		);
 		await answerPossibleMatch(sql, match.id, true);
 		expect(count(sql, 'donors')).toBe(donors - 1);
-		// H1: the number typed for the new donor is kept.
+		// H1: the number and address of the new donor are kept.
 		expect(
-			sql.all('SELECT subscriber_number AS n FROM donors WHERE id = ?', [
+			sql.all('SELECT subscriber_number AS n, address_line1 AS street FROM donors WHERE id = ?', [
 				match.possible_match_donor_id
 			])
-		).toEqual([{ n: '1001' }]);
+		).toEqual([{ n: '1001', street: '1 Example Street' }]);
 		expect(
 			sql.all('SELECT COUNT(*) AS n FROM payments WHERE donor_id = ?', [
 				match.possible_match_donor_id

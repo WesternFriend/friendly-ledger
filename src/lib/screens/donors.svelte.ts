@@ -51,7 +51,18 @@ export class DonorsScreen {
 	stale = $state(false);
 	error = $state('');
 
-	shown = $derived(this.donors === null ? [] : searchDonors(this.donors, this.search));
+	/** Contacts without payments are in the list only when she asks, or when she searches (D87). */
+	showAll = $state(false);
+	hiddenCount = $derived(
+		this.showAll || this.search.trim() !== ''
+			? 0
+			: (this.donors ?? []).filter((donor) => !donor.hasPayments).length
+	);
+	shown = $derived(
+		searchDonors(this.donors ?? [], this.search).filter(
+			(donor) => this.hiddenCount === 0 || donor.hasPayments
+		)
+	);
 	tickedNames = $derived(
 		this.ticked.map((id) => this.donors?.find((donor) => donor.id === id)?.name ?? '')
 	);

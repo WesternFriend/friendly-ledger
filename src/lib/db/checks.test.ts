@@ -156,6 +156,25 @@ describe('saveBatch', () => {
 		).toBe(2);
 	});
 
+	it('keeps a contact who has a number when their only check gets another name (D87)', async () => {
+		sql.run("INSERT INTO donors (display_name, subscriber_number) VALUES ('Lee Contact', '7')");
+		const id = await saveBatch(sql, {
+			...november,
+			entries: [entry({ donorName: 'Lee Contact' })]
+		});
+		const [first] = (await loadBatch(sql, id))?.entries ?? [];
+		if (!first) throw new Error('The batch has no check.');
+		await saveBatch(sql, {
+			...november,
+			id,
+			entries: [{ ...first, donorName: 'Pat Example', donorChoice: null }]
+		});
+		expect(sql.all('SELECT display_name AS name FROM donors ORDER BY id')).toEqual([
+			{ name: 'Lee Contact' },
+			{ name: 'Pat Example' }
+		]);
+	});
+
 	it('saving again changes the checks in place and leaves no donor from a mistyped name', async () => {
 		const id = await saveBatch(sql, {
 			...november,

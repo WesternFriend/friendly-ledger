@@ -29,6 +29,11 @@
 		void screen.save();
 	}
 
+	function addEmail(event: SubmitEvent) {
+		event.preventDefault();
+		void screen.addEmail();
+	}
+
 	const addressFields: { key: keyof DonorFields; label: string }[] = [
 		{ key: 'addressLine1', label: 'Address line 1' },
 		{ key: 'addressLine2', label: 'Address line 2' },
@@ -76,10 +81,34 @@
 		{:else}
 			<ul class="plain">
 				{#each screen.view.emails as email (email)}
-					<li>{email}</li>
+					<li>
+						{email}
+						<button
+							type="button"
+							class="link"
+							disabled={screen.saving}
+							aria-label="Remove {email}"
+							onclick={() => screen.removeEmail(email)}
+						>
+							Remove
+						</button>
+					</li>
 				{/each}
 			</ul>
 		{/if}
+		<form onsubmit={addEmail}>
+			<label>
+				New email
+				<input type="text" bind:value={screen.newEmail} aria-describedby="email-help" />
+				<span id="email-help" class="muted small">
+					PayPal payments from this email will go to this donor.
+				</span>
+			</label>
+			<div>
+				<button type="submit" class="button secondary" disabled={screen.saving}>Add email</button>
+			</div>
+		</form>
+		<SaveResult result={screen.emailResult} />
 	</section>
 
 	<section class="card" aria-labelledby="details-heading">
@@ -98,7 +127,7 @@
 					aria-describedby="number-help"
 				/>
 				<span id="number-help" class="muted small">
-					The number in your address spreadsheet. "Import addresses" uses it to find this donor.
+					The number in your contact spreadsheet. "Import contacts" uses it to find this donor.
 				</span>
 			</label>
 			<label>
