@@ -157,16 +157,16 @@ describe('planContacts', () => {
 	});
 
 	it('H6: finds a PayPal donor by email and gives the number, address and new email', () => {
-		const alex = person('A. Sample', { emails: ['alex@example.com'] });
+		const alex = person('Alex Sample', { emails: ['alex@example.com'] });
 		const plan = planContacts(
-			sheet('1001,Alex Sample,ALEX@example.com; alex@example.org,1 Example Street'),
+			sheet('1001,alex sample,ALEX@example.com; alex@example.org,1 Example Street'),
 			[alex]
 		);
 		expect(plan).toMatchObject({ added: [], questions: [], emailsLeftOut: [] });
 		expect(plan.updates).toEqual([
 			{
 				donor: alex,
-				nameInFile: 'Alex Sample',
+				nameInFile: 'alex sample',
 				foundBy: 'email',
 				subscriberNumber: '1001',
 				emails: ['alex@example.org'],
@@ -191,6 +191,50 @@ describe('planContacts', () => {
 		expect(applyAnswers(plan, [alex.id]).updates).toMatchObject([
 			{ donor: alex, foundBy: 'name', subscriberNumber: '1001', emails: ['other@example.org'] }
 		]);
+	});
+
+	it('H10: asks when the email is found but the name is different', () => {
+		const robin = person('Robin Example', { emails: ['home@example.com'] });
+		const sam = person('Sam Example');
+		const plan = planContacts(sheet('2,Sam Example,home@example.com sam@example.com,2 Road'), [
+			robin,
+			sam
+		]);
+		expect(plan).toMatchObject({ added: [], updates: [], emailsLeftOut: [] });
+		expect(plan.questions).toMatchObject([{ foundBy: 'email', donors: [robin, sam] }]);
+
+		expect(applyAnswers(plan, [null])).toEqual({ added: [], updates: [] });
+		expect(applyAnswers(plan, [robin.id]).updates).toMatchObject([
+			{ donor: robin, subscriberNumber: '2', emails: ['sam@example.com'] }
+		]);
+		// Robin's email never moves to somebody else.
+		expect(applyAnswers(plan, ['new']).added).toMatchObject([{ emails: ['sam@example.com'] }]);
+		expect(applyAnswers(plan, [sam.id]).updates).toMatchObject([
+			{ donor: sam, emails: ['sam@example.com'] }
+		]);
+	});
+
+	it('H10: the row of the person who has the email still finds them', () => {
+		const robin = person('Robin Example', { emails: ['home@example.com'] });
+		const file = sheet('1,Robin Example,,', '2,Sam Example,home@example.com,');
+		expect(planContacts(file, [robin]).questions).toMatchObject([
+			{ foundBy: 'name', donors: [robin] },
+			{ foundBy: 'email', donors: [robin] }
+		]);
+		// Once Robin has the number, Sam is somebody else.
+		const known = planContacts(file, [{ ...robin, subscriberNumber: '1' }]);
+		expect(known).toMatchObject({
+			questions: [],
+			same: 1,
+			added: [{ name: 'Sam Example', emails: [] }],
+			emailsLeftOut: ['home@example.com']
+		});
+	});
+
+	it('H10: a row without a name that is found by email is not a question', () => {
+		const robin = person('Robin Example', { emails: ['home@example.com'] });
+		const plan = planContacts(sheet('1,,home@example.com,'), [robin]);
+		expect(plan).toMatchObject({ questions: [], updates: [{ donor: robin }] });
 	});
 
 	it('H8: two people with one email are both added, without the email', () => {
@@ -219,8 +263,8 @@ describe('planContacts', () => {
 			sheet(
 				'5,New One,,',
 				'5,New Two,,',
-				'6,Lee,lee@example.com,',
-				'7,Lee,lee@example.org,',
+				'6,Lee Imaginary,lee@example.com,',
+				'7,Lee Imaginary,lee@example.org,',
 				'8,,,'
 			),
 			[lee]

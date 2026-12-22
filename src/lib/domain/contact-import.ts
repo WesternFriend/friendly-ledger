@@ -173,9 +173,11 @@ export interface ContactUpdate {
 	address: Address | null;
 }
 
-/** A row whose name is in the app, with nothing else that says it is the same person. */
+/** A row that shares only a name or only an email with someone in the app. */
 export interface ContactQuestion {
 	row: ContactRow;
+	foundBy: 'email' | 'name';
+	/** The person with the email first, then the people with the name. */
 	donors: KnownContact[];
 }
 
@@ -299,18 +301,34 @@ class ContactBook {
 interface FoundRow {
 	row: ContactRow;
 	match: ReturnType<ContactBook['find']>;
+	/** Someone with the email of the row and another name, such as the other half of a couple. */
+	maybe: KnownContact | null;
+}
+
+function findRow(book: ContactBook, row: ContactRow): FoundRow {
+	const match = book.find(row);
+	const isOtherName =
+		match?.foundBy === 'email' &&
+		row.name !== '' &&
+		donorKey(row.name) !== donorKey(match.donor.name);
+	return isOtherName ? { row, match: null, maybe: match.donor } : { row, match, maybe: null };
 }
 
 const donorKeys = ({ match }: FoundRow) => (match ? [String(match.donor.id)] : []);
 
 /** Puts a row that nothing speaks against in its place in the plan. */
-function placeRow(plan: ContactPlan, { row, match }: FoundRow, sameName: KnownContact[]): void {
+function placeRow(
+	plan: ContactPlan,
+	{ row, match, maybe }: FoundRow,
+	sameName: KnownContact[]
+): void {
 	if (match) {
 		const update = updateFor(match.donor, row, match.foundBy);
 		if (changesSomething(update)) plan.updates.push(update);
 		else plan.same += 1;
 	} else if (row.name === '') plan.noName += 1;
-	else if (sameName.length > 0) plan.questions.push({ row, donors: sameName });
+	else if (maybe) plan.questions.push({ row, foundBy: 'email', donors: [maybe, ...sameName] });
+	else if (sameName.length > 0) plan.questions.push({ row, foundBy: 'name', donors: sameName });
 	else plan.added.push(row);
 }
 
@@ -320,7 +338,7 @@ export function planContacts(
 	donors: readonly KnownContact[]
 ): ContactPlan {
 	const book = new ContactBook(rows, donors);
-	const found = rows.map((row): FoundRow => ({ row, match: book.find(row) }));
+	const found = rows.map((row) => findRow(book, row));
 	const byNumber = groupBy(found, ({ row }) => numberKeys(row));
 	const byDonor = groupBy(found, donorKeys);
 	const isRepeated = (item: FoundRow) =>
@@ -344,15 +362,22 @@ export function planContacts(
 		emailsLeftOut: []
 	};
 	const leftOut = new Set<string>();
-	for (const { row, match } of found.filter((item) => !isRepeated(item))) {
-		const emails = book.freeEmails(row, match?.donor ?? null);
+	// Someone another row found for certain is not asked about again.
+	const isFree = (donor: KnownContact) => !byDonor.has(String(donor.id));
+	for (const { row, match, ...item } of found.filter((item) => !isRepeated(item))) {
+		const maybe = item.maybe && isFree(item.maybe) ? item.maybe : null;
+		const emails = book.freeEmails(row, match?.donor ?? maybe);
 		for (const email of row.emails) if (!emails.includes(email)) leftOut.add(email.toLowerCase());
-		// Someone another row already found is not asked about again.
-		const sameName = book.sameName(row).filter((donor) => !byDonor.has(String(donor.id)));
-		placeRow(plan, { row: { ...row, emails }, match }, sameName);
+		placeRow(plan, { row: { ...row, emails }, match, maybe }, book.sameName(row).filter(isFree));
 	}
 	plan.emailsLeftOut = [...leftOut];
 	return plan;
+}
+
+/** The row without the emails that these people have: an email never moves to another person. */
+function withoutEmailsOf(donors: readonly KnownContact[], row: ContactRow): ContactRow {
+	const taken = new Set(donors.flatMap(emailKeys));
+	return { ...row, emails: row.emails.filter((email) => !taken.has(email.toLowerCase())) };
 }
 
 /** The plan with the editor's answers, in the order of the questions. */
@@ -362,12 +387,13 @@ export function applyAnswers(
 ): Pick<ContactPlan, 'added' | 'updates'> {
 	const added = [...plan.added];
 	const updates = [...plan.updates];
-	for (const [index, { row, donors }] of plan.questions.entries()) {
+	for (const [index, { row, foundBy, donors }] of plan.questions.entries()) {
 		const answer = answers[index] ?? null;
-		if (answer === 'new') added.push(row);
+		if (answer === 'new') added.push(withoutEmailsOf(donors, row));
 		const donor = donors.find((item) => item.id === answer);
 		if (donor) {
-			const update = updateFor(donor, row, 'name');
+			const others = donors.filter((item) => item !== donor);
+			const update = updateFor(donor, withoutEmailsOf(others, row), foundBy);
 			if (changesSomething(update)) updates.push(update);
 		}
 	}

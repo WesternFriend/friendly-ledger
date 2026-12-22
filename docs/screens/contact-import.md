@@ -51,10 +51,10 @@ Buttons: "Show the contacts", when the needed fields have a column, and "Choose 
 
 ## Finding people
 
-For each row, in this order (examples H2 and H6 to H8):
+For each row, in this order (examples H2 and H6 to H8 and H10):
 
 1. The subscriber number is in the app: that person.
-2. An email is in the app: that person, unless the person has another subscriber number.
+2. An email is in the app: that person, unless the person has another subscriber number. When the name is different, the app asks, because a couple can share an email. Capitals do not count, and a row without a name is not asked about.
 3. The name is in the app: the app asks. It never decides by name alone.
 4. Otherwise: a new contact.
 
@@ -71,7 +71,7 @@ Heading: "812 contacts to save from contacts.xlsx". Under it, each line only whe
 
 Then three parts, each only when it has rows:
 
-- **"Same name: is this the same person?"** Each row with a menu: "Decide later" (chosen first), "Same person as Alex Sample, alex@example.com" for each person with that name, and "A new contact". A row she does not decide is left out. She can import the file again later. One person cannot be the answer to two rows.
+- **"Is this the same person?"** Each row says "Same name" or "Same email, different name", and has a menu: "Decide later" (chosen first), "Same person as Alex Sample, alex@example.com" for each person with that email or name, and "A new contact". An email stays with the person who has it, so another answer saves the row without that email. A row she does not decide is left out. She can import the file again later. One person cannot be the answer to two rows.
 - **"40 people in the app with new details"**: the name in the app, the name in the file, "Found by" (Subscriber number or Email), and the new details. An address that replaces another shows the old one under it.
 - **"772 new contacts"**: the list opens with "Show the new contacts".
 

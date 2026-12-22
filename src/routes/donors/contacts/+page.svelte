@@ -135,12 +135,13 @@
 		{/if}
 
 		{#if plan.questions.length > 0}
-			<h3>Same name: is this the same person?</h3>
+			<h3>Is this the same person?</h3>
 			<p>
-				The app has someone with this name, but the number and the email do not match. A row you do
-				not decide is left out. You can import the file again later.
+				These rows have the same name or the same email as someone in the app, but not both. An
+				email stays with the person who has it. A row you do not decide is left out. You can import
+				the file again later.
 			</p>
-			<table class="list">
+			<table class="list questions">
 				<thead>
 					<tr>
 						<th scope="col">In the file</th>
@@ -153,6 +154,9 @@
 							<td>
 								{question.row.name}
 								<div class="muted small">{details(question.row)}</div>
+								<div class="small">
+									{question.foundBy === 'email' ? 'Same email, different name' : 'Same name'}
+								</div>
 							</td>
 							<td>
 								<select
@@ -305,8 +309,13 @@
 		cursor: pointer;
 	}
 
-	td select {
-		max-width: 100%;
+	/* A long answer must not make the table wider than the card. */
+	.questions {
+		table-layout: fixed;
+	}
+
+	.questions select {
+		width: 100%;
 	}
 
 	.small {

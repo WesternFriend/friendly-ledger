@@ -655,8 +655,8 @@ A CSV whose accented letters are lost is refused, so no broken name or street re
 
 ### H6. Finding a PayPal donor by email
 
-"A. Sample" came from PayPal with alex@example.com and has no number. The row: 1001, "Alex Sample", "ALEX@example.com; alex@example.org", 1 Example Street.
-Expected: the donor is found by email. It gets the number 1001, the email alex@example.org and the address. The name stays "A. Sample".
+"Alex Sample" came from PayPal with alex@example.com and has no number. The row: 1001, "alex sample", "ALEX@example.com; alex@example.org", 1 Example Street.
+Expected: the donor is found by email. It gets the number 1001, the email alex@example.org and the address. The name stays "Alex Sample".
 
 ### H7. The same name is a question
 
@@ -672,3 +672,9 @@ Expected: neither gets the email from the file, and the preview names it. The sa
 
 Lee Contact was imported and never paid.
 Expected: the Donors list does not show Lee, and says "1 contact without payments is not in this list." Searching "lee" finds Lee. Lee gets no letter.
+
+### H10. The email is found, but the name is different
+
+"Robin Example" is in the app with home@example.com and has no number. The row: 2, "Sam Example", "home@example.com sam@example.com".
+Expected: the app asks. "Same person as Robin Example": Robin gets the number 2 and sam@example.com. "A new contact": Sam is added with sam@example.com only, because home@example.com stays with Robin. No answer: nothing is saved for this row.
+Why: a couple can share an email. Robin must not get Sam's number and address.
