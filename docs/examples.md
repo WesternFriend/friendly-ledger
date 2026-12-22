@@ -206,6 +206,8 @@ Expected: 420 Contributions- Individuals $20.00, status Suggested, no plan to li
 | $25.00 on Sep 14, 2026                                          | $40.00 on Oct 14, 2026 | Needs your decision, as in B5a          |
 | $45.00 on Sep 14, 2026, another ID                              | $45.00 on Oct 14, 2026 | 400 $45.00, as in B4                    |
 
+When the subscription is linked to a yearly plan, the reason names the link, because it may be wrong. For the $30.00 row: "This PayPal subscription is linked to the Low-income print and PDF subscription, but it also paid $30.00 on Sep 14, 2026. A magazine subscription renews once a year."
+
 Why: a monthly contribution at a yearly price would otherwise be suggested as a subscription, and it would be missing from the letter.
 
 ### B6. A plain donation
