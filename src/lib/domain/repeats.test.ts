@@ -84,10 +84,12 @@ describe('B5c: monthly payments of one PayPal subscription', () => {
 		expect(result).toMatchObject({ status: 'suggested', code: 'monthly_contribution' });
 	});
 
-	it('comes before a link to a yearly plan', () => {
+	it('comes before a link to a yearly plan, and the reason names the link', () => {
 		const result = suggest(paid('2026-10-14', 3000), [paid('2026-09-14', 3000)], LOW_INCOME_BOTH);
 		expect(result).toMatchObject({
 			code: 'monthly_contribution',
+			reason:
+				'This PayPal subscription is linked to the Low-income print and PDF subscription, but it also paid $30.00 on Sep 14, 2026. A magazine subscription renews once a year.',
 			planId: null,
 			lines: [{ accountCode: '420', amountCents: 3000 }]
 		});
