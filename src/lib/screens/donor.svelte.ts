@@ -1,6 +1,13 @@
 // The Donor screen's state and actions (docs/screens/donor-detail.md, D83): one donor's name,
 // greeting and address, and saving them. The page in src/routes/donors/[donor]/ shows this state.
-import { loadDonor, saveDonor, type DonorFields, type DonorView } from '#lib/db/donors.ts';
+import {
+	addDonorEmail,
+	loadDonor,
+	removeDonorEmail,
+	saveDonor,
+	type DonorFields,
+	type DonorView
+} from '#lib/db/donors.ts';
 import { listTaxYears, startYear } from '#lib/db/letters.ts';
 import type { Sql } from '#lib/db/sql.ts';
 import { NOT_SHOWN } from '#lib/screens/not-shown.ts';
@@ -15,6 +22,8 @@ export class DonorScreen {
 	nameMissing = $state(false);
 	numberTaken = $state(false);
 	result = $state<{ ok: boolean; text: string } | null>(null);
+	newEmail = $state('');
+	emailResult = $state<{ ok: boolean; text: string } | null>(null);
 
 	hasSentLetter = $derived(this.view?.letters.some((letter) => letter.status === 'sent') ?? false);
 	storedThisYear = $derived(
@@ -31,6 +40,8 @@ export class DonorScreen {
 		this.missing = false;
 		this.view = null;
 		this.result = null;
+		this.newEmail = '';
+		this.emailResult = null;
 		this.nameMissing = false;
 		this.numberTaken = false;
 		try {
@@ -69,6 +80,52 @@ export class DonorScreen {
 			this.result = saved
 				? { ok: false, text: `Saved. ${NOT_SHOWN}` }
 				: { ok: false, text: 'The changes could not be saved. Nothing was changed.' };
+		} finally {
+			this.saving = false;
+		}
+	}
+
+	/** Adds the typed email. A refused one stays in the field. */
+	addEmail(): Promise<void> {
+		return this.changeEmails(async (donorId) => {
+			const result = await addDonorEmail(this.sql, donorId, this.newEmail);
+			if (result.ok) {
+				this.newEmail = '';
+				return null;
+			}
+			return result.reason === 'email_taken'
+				? 'Another donor already has this email. Nothing was saved.'
+				: 'Type an email, for example robin@example.com. Nothing was saved.';
+		});
+	}
+
+	removeEmail(email: string): Promise<void> {
+		return this.changeEmails(async (donorId) => {
+			await removeDonorEmail(this.sql, donorId, email);
+			return null;
+		});
+	}
+
+	/** Runs a change and reads the emails again. The form keeps what she typed. */
+	private async changeEmails(change: (donorId: number) => Promise<string | null>): Promise<void> {
+		if (this.view === null) return;
+		const { id, lettersYear } = this.view;
+		this.saving = true;
+		this.emailResult = null;
+		let saved = false;
+		try {
+			const refusal = await change(id);
+			if (refusal !== null) {
+				this.emailResult = { ok: false, text: refusal };
+				return;
+			}
+			saved = true;
+			this.view = await loadDonor(this.sql, id, lettersYear);
+			this.emailResult = { ok: true, text: 'Saved.' };
+		} catch {
+			this.emailResult = saved
+				? { ok: false, text: `Saved. ${NOT_SHOWN}` }
+				: { ok: false, text: 'The email could not be saved. Nothing was changed.' };
 		} finally {
 			this.saving = false;
 		}

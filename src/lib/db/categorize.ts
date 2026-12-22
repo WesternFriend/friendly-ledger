@@ -360,6 +360,14 @@ export async function answerPossibleMatch(
 			        (SELECT subscriber_number FROM donors WHERE id = ?)) WHERE id = ?`,
 			params: [donorId, existing]
 		},
+		{
+			// So is its address, when the existing donor has none (D87).
+			sql: `UPDATE donors SET (address_line1, address_line2, city, state, postal_code, country) =
+			        (SELECT address_line1, address_line2, city, state, postal_code, country
+			         FROM donors WHERE id = ?)
+			      WHERE id = ? AND COALESCE(address_line1, address_line2, city, state, postal_code, country) IS NULL`,
+			params: [donorId, existing]
+		},
 		{ sql: 'DELETE FROM donors WHERE id = ?', params: [donorId] }
 	]);
 }

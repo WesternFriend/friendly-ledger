@@ -645,7 +645,9 @@ Casey Sample has subscriber number 1001. Typing 1001 for Robin Placeholder is re
 
 When two donors become one, the donor that stays keeps its number. When it has none, it takes the number of the other one. Undoing the merge gives both numbers back.
 
-### H2. Matching the address file
+### H2. Finding people by number
+
+The file `tests/fixtures/contacts.csv`, which has no emails:
 
 | Donor in the app | Number | In the file                  | Result                                   |
 | ---------------- | ------ | ---------------------------- | ---------------------------------------- |
@@ -654,14 +656,14 @@ When two donors become one, the donor that stays keeps its number. When it has n
 | Peña Fictional   | 1003   | Two rows                     | Nothing changes. The preview names Peña  |
 | Taylor Fictional | 1004   | A row with no street address | Nothing changes. The old address is kept |
 | Robin Example    | 1005   | No row                       | Nothing changes                          |
-| (nobody)         | 9999   | A row                        | Left out. No donor is made               |
+| (nobody)         | 9999   | Nobody Example               | A new contact                            |
 
 Why two rows change nothing: the app cannot tell which one is right.
 
 ### H3. Matching the columns
 
 Headings in the file: "ID", "NAME", "Street", "City", "City", "ZIP Code".
-Expected: Name and ZIP code are chosen already. Subscriber number and Address line 1 are not, so she cannot continue yet. City is not chosen either, because two columns have that heading.
+Expected: Name and ZIP code are chosen already. Subscriber number is not, so she cannot continue yet. City is not chosen either, because two columns have that heading.
 
 ### H4. The same spreadsheet as an Excel file
 
@@ -670,3 +672,29 @@ The file of H2 saved as `.xlsx` gives the same result as the CSV. In an Excel fi
 ### H5. A file the app cannot use
 
 A CSV whose accented letters are lost is refused, so no broken name or street reaches a letter.
+
+### H6. Finding a PayPal donor by email
+
+"Alex Sample" came from PayPal with alex@example.com and has no number. The row: 1001, "alex sample", "ALEX@example.com; alex@example.org", 1 Example Street.
+Expected: the donor is found by email. It gets the number 1001, the email alex@example.org and the address. The name stays "Alex Sample".
+
+### H7. The same name is a question
+
+"Alex Sample" is in the app with alex@example.com. The row "alex sample" has the number 1001 and other@example.org.
+Expected: the app asks. "Same person": the donor gets the number and the second email. "A new contact": a second Alex Sample. No answer: nothing is saved for this row. A donor "Alex Sample" with the number 7 is not offered, because two numbers are two people.
+
+### H8. One email for two people
+
+Rows 1 "Robin Example" and 2 "Sam Example" both have home@example.com.
+Expected: neither gets the email from the file, and the preview names it. The same when home@example.com belongs to a donor with another subscriber number: it stays with that donor.
+
+### H9. Contacts without payments
+
+Lee Contact was imported and never paid.
+Expected: the Donors list does not show Lee, and says "1 contact without payments is not in this list." Searching "lee" finds Lee. Lee gets no letter.
+
+### H10. The email is found, but the name is different
+
+"Robin Example" is in the app with home@example.com and has no number. The row: 2, "Sam Example", "home@example.com sam@example.com".
+Expected: the app asks. "Same person as Robin Example": Robin gets the number 2 and sam@example.com. "A new contact": Sam is added with sam@example.com only, because home@example.com stays with Robin. No answer: nothing is saved for this row.
+Why: a couple can share an email. Robin must not get Sam's number and address.

@@ -2,7 +2,15 @@
 // the real migrations. All names, emails and amounts are fake.
 
 import { beforeEach, describe, expect, it } from 'vitest';
-import { loadDonor, loadDonorList, saveDonor, searchDonors, type DonorFields } from './donors.ts';
+import {
+	addDonorEmail,
+	loadDonor,
+	loadDonorList,
+	removeDonorEmail,
+	saveDonor,
+	searchDonors,
+	type DonorFields
+} from './donors.ts';
 import { loadLetters } from './letters.ts';
 import { createTestSql, type TestSql } from './test-sql.ts';
 
@@ -96,6 +104,7 @@ describe('loadDonorList', () => {
 				emails: ['casey@example.com'],
 				noAddress: false,
 				possibleMatch: false,
+				hasPayments: true,
 				totalCents: 12_500
 			},
 			{
@@ -104,6 +113,7 @@ describe('loadDonorList', () => {
 				emails: ['robin@example.com'],
 				noAddress: true,
 				possibleMatch: false,
+				hasPayments: true,
 				totalCents: 0
 			},
 			{
@@ -112,6 +122,7 @@ describe('loadDonorList', () => {
 				emails: ['r.p@example.org'],
 				noAddress: true,
 				possibleMatch: true,
+				hasPayments: false,
 				totalCents: 0
 			}
 		]);
@@ -140,7 +151,13 @@ describe('searchDonors', () => {
 	const rows = [
 		{ id: 1, name: 'Casey Sample', emails: ['casey@example.com'] },
 		{ id: 2, name: 'Robin Placeholder', emails: ['rp@example.org', 'robin.p@example.net'] }
-	].map((row) => ({ ...row, noAddress: true, possibleMatch: false, totalCents: 0 }));
+	].map((row) => ({
+		...row,
+		noAddress: true,
+		possibleMatch: false,
+		hasPayments: true,
+		totalCents: 0
+	}));
 
 	it('matches part of the name, ignoring case and outer spaces', () => {
 		expect(searchDonors(rows, '  SAMP ').map((row) => row.id)).toEqual([1]);
@@ -366,5 +383,23 @@ describe('saveDonor', () => {
 		expect(sql.all('SELECT status, snapshot FROM letters WHERE donor_id = ?', [casey])).toEqual([
 			{ status: 'sent', snapshot: 'Dear Casey Sample, ...' }
 		]);
+	});
+});
+
+describe('donor emails', () => {
+	it('adds and removes an email, and refuses one that is taken or not an email', async () => {
+		const casey = donor('Casey Sample', { emails: ['casey@example.com'] });
+		const robin = donor('Robin Placeholder');
+		expect(await addDonorEmail(sql, robin, ' robin@example.com ')).toEqual({ ok: true });
+		expect(await addDonorEmail(sql, robin, 'CASEY@example.com')).toEqual({
+			ok: false,
+			reason: 'email_taken'
+		});
+		expect(await addDonorEmail(sql, robin, 'robin')).toEqual({ ok: false, reason: 'not_an_email' });
+		expect((await loadDonor(sql, robin, 2026))?.emails).toEqual(['robin@example.com']);
+
+		await removeDonorEmail(sql, robin, 'robin@example.com');
+		expect((await loadDonor(sql, robin, 2026))?.emails).toEqual([]);
+		expect((await loadDonor(sql, casey, 2026))?.emails).toEqual(['casey@example.com']);
 	});
 });

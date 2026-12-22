@@ -309,6 +309,16 @@ describe('listImports and undoImport', () => {
 		expect(await listImports(sql)).toHaveLength(1);
 	});
 
+	it('A13: undo keeps a donor who has a subscriber number from her contacts (D87)', async () => {
+		await saveImport(sql, 'paypal-statement.csv', await plan(statement));
+		const [batch] = await listImports(sql);
+		sql.run("UPDATE donors SET subscriber_number = '1001' WHERE display_name = 'Alex Sample'");
+		await undoImport(sql, batch?.id ?? 0);
+		expect(
+			sql.all("SELECT import_batch_id AS batch FROM donors WHERE subscriber_number = '1001'")
+		).toEqual([{ batch: null }]);
+	});
+
 	it('A13: undo is not offered when a payment of the import is in a closed month', async () => {
 		const batchId = await saveImport(sql, 'paypal-statement.csv', await plan(statement));
 		sql.run("UPDATE months SET status = 'closed' WHERE year = 2026 AND month = 10");

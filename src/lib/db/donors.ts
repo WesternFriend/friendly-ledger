@@ -11,6 +11,8 @@ export interface DonorListRow {
 	emails: string[];
 	noAddress: boolean;
 	possibleMatch: boolean;
+	/** False for a contact who never paid: only imported, or left by a payment that moved (D87). */
+	hasPayments: boolean;
 	totalCents: number;
 }
 
@@ -59,6 +61,15 @@ async function loadPossibleMatchIds(sql: Sql): Promise<Set<number>> {
 	return new Set(rows.map((row) => row.id));
 }
 
+/** Donors with a payment of any year and status, also through a donor merged into them. */
+async function loadPayerIds(sql: Sql): Promise<Set<number>> {
+	const rows = await sql.select<{ id: number }>(
+		`SELECT DISTINCT COALESCE(donors.merged_into_id, donors.id) AS id
+		 FROM payments JOIN donors ON donors.id = payments.donor_id`
+	);
+	return new Set(rows.map((row) => row.id));
+}
+
 /** Contribution totals of a tax year by donor, as the letters count them. */
 async function loadTotals(sql: Sql, year: number): Promise<Map<number, number>> {
 	const payments = await loadYearPayments(sql, year);
@@ -69,10 +80,11 @@ async function loadTotals(sql: Sql, year: number): Promise<Map<number, number>> 
 
 /** Every donor that was not merged into another, sorted by name. */
 export async function loadDonorList(sql: Sql, year: number): Promise<DonorListRow[]> {
-	const [donors, emails, matches, totals] = await Promise.all([
+	const [donors, emails, matches, payers, totals] = await Promise.all([
 		sql.select<DonorRow>('SELECT * FROM donors WHERE merged_into_id IS NULL'),
 		loadEmails(sql),
 		loadPossibleMatchIds(sql),
+		loadPayerIds(sql),
 		loadTotals(sql, year)
 	]);
 	return donors
@@ -82,6 +94,7 @@ export async function loadDonorList(sql: Sql, year: number): Promise<DonorListRo
 			emails: emails.get(donor.id) ?? [],
 			noAddress: isBlank(donor.address_line1),
 			possibleMatch: matches.has(donor.id),
+			hasPayments: payers.has(donor.id),
 			totalCents: totals.get(donor.id) ?? 0
 		}))
 		.sort((a, b) => byName(a, b) || a.id - b.id);
@@ -100,7 +113,7 @@ export function searchDonors(donors: readonly DonorListRow[], text: string): Don
 
 export interface DonorFields {
 	name: string;
-	/** The number of the donor in the editor's address spreadsheet (D85). */
+	/** The number of the donor in the editor's contact spreadsheet (D85). */
 	subscriberNumber: string;
 	greeting: string;
 	addressLine1: string;
@@ -349,4 +362,29 @@ export async function saveDonor(
 		}
 	]);
 	return { ok: true };
+}
+
+export type AddEmailResult = { ok: true } | { ok: false; reason: 'not_an_email' | 'email_taken' };
+
+/** Adds an email to a donor. Later PayPal payments from it go to this donor. */
+export async function addDonorEmail(
+	sql: Sql,
+	donorId: number,
+	input: string
+): Promise<AddEmailResult> {
+	const email = input.trim();
+	if (!/^[^\s@,;]+@[^\s@,;]+$/.test(email)) return { ok: false, reason: 'not_an_email' };
+	const [taken] = await sql.select('SELECT id FROM donor_emails WHERE email = ?', [email]);
+	if (taken !== undefined) return { ok: false, reason: 'email_taken' };
+	await sql.transaction([
+		{ sql: 'INSERT INTO donor_emails (donor_id, email) VALUES (?, ?)', params: [donorId, email] }
+	]);
+	return { ok: true };
+}
+
+/** Removes an email from a donor. The payments that came with it stay. */
+export async function removeDonorEmail(sql: Sql, donorId: number, email: string): Promise<void> {
+	await sql.transaction([
+		{ sql: 'DELETE FROM donor_emails WHERE donor_id = ? AND email = ?', params: [donorId, email] }
+	]);
 }
