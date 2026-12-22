@@ -621,7 +621,7 @@ Why: only confirmed payments are in the file. The payment marked as not income h
 
 ### H1. One number, one donor
 
-Casey Sample has subscriber number 1001. Typing 1001 for Robin Placeholder is refused: "Casey Sample already has this subscriber number. Nothing was saved."
+Casey Sample has subscriber number 1001. Typing 1001 for Robin Placeholder is refused: "Another donor already has this subscriber number. Nothing was saved."
 
 When two donors become one, the donor that stays keeps its number. When it has none, it takes the number of the other one. Undoing the merge gives both numbers back.
 
@@ -638,6 +638,15 @@ When two donors become one, the donor that stays keeps its number. When it has n
 
 Why two rows change nothing: the app cannot tell which one is right.
 
-### H3. A file the app cannot use
+### H3. Matching the columns
 
-A file without the heading "City" is refused, and "City" is named. A file whose accented letters are lost is refused, so no broken name or street reaches a letter.
+Headings in the file: "ID", "NAME", "Street", "City", "City", "ZIP Code".
+Expected: Name and ZIP code are chosen already. Subscriber number and Address line 1 are not, so she cannot continue yet. City is not chosen either, because two columns have that heading.
+
+### H4. The same spreadsheet as an Excel file
+
+The file of H2 saved as `.xlsx` gives the same result as the CSV. In an Excel file the ZIP code 00001 is the number 1 with the format 00000. Expected: "OR 00001" on the letter, not "OR 1".
+
+### H5. A file the app cannot use
+
+A CSV whose accented letters are lost is refused, so no broken name or street reaches a letter.

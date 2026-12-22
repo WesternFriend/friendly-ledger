@@ -45,7 +45,7 @@ The button "Save changes". Spaces at the start and end are removed, and an empty
 
 - Saved: "Saved." The title shows the new name.
 - Name empty: "Type a name. Nothing was saved." The name field is marked.
-- Another donor has the number: "Robin Placeholder already has this subscriber number. Nothing was saved." The number field is marked.
+- Another donor has the number: "Another donor already has this subscriber number. Nothing was saved." The number field is marked.
 - Save failed: "The changes could not be saved. Nothing was changed."
 
 When the donor has a sent letter, a line above the button says: "A sent letter keeps the copy it was sent with. Changes here only change letters that are not sent yet."

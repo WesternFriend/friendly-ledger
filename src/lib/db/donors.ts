@@ -302,7 +302,7 @@ export type SaveDonorResult =
 	| { ok: true }
 	| { ok: false; reason: 'name_missing' }
 	/** Another donor already has the subscriber number. */
-	| { ok: false; reason: 'number_taken'; by: string };
+	| { ok: false; reason: 'number_taken' };
 
 function orNull(value: string): string | null {
 	const trimmed = value.trim();
@@ -322,12 +322,12 @@ export async function saveDonor(
 	if (name === null) return { ok: false, reason: 'name_missing' };
 	const subscriberNumber = orNull(fields.subscriberNumber);
 	if (subscriberNumber !== null) {
-		const [taken] = await sql.select<{ name: string }>(
-			`SELECT display_name AS name FROM donors
+		const [taken] = await sql.select<{ id: number }>(
+			`SELECT id FROM donors
 			 WHERE subscriber_number = ? AND id <> ? AND merged_into_id IS NULL`,
 			[subscriberNumber, donorId]
 		);
-		if (taken !== undefined) return { ok: false, reason: 'number_taken', by: taken.name };
+		if (taken !== undefined) return { ok: false, reason: 'number_taken' };
 	}
 	await sql.transaction([
 		{

@@ -332,8 +332,7 @@ describe('saveDonor', () => {
 		const fields = { ...FIELDS, name: 'Robin Placeholder', subscriberNumber: '1001' };
 		expect(await saveDonor(sql, robin, fields)).toEqual({
 			ok: false,
-			reason: 'number_taken',
-			by: 'Casey Sample'
+			reason: 'number_taken'
 		});
 		expect((await loadDonor(sql, robin, 2026))?.fields.subscriberNumber).toBe('');
 		// Saving the same donor again, and two donors with no number, are fine.

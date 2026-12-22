@@ -199,7 +199,7 @@ This is what she sends the bookkeeper monthly today. The app must **export** thi
 
 - Addresses are **not** in the PayPal report or the transaction records. They live in a separate database.
 - Each donor has an **optional** mailing address. It carries over to later years. The editor types it on the donor screen, or imports it.
-- **Address import** (decision D85): the editor gives each donor their **subscriber number**, the number her address spreadsheet has for each person. It never changes. Then she imports the spreadsheet, saved as CSV, and the app matches the rows by that number only. The screen is specified in `docs/screens/address-import.md`.
+- **Address import** (decision D85): the editor gives each donor their **subscriber number**, the number her address spreadsheet has for each person. It never changes. Then she imports the spreadsheet (`.xlsx` or CSV), chooses which column holds which field, and the app matches the rows by that number only. The screen is specified in `docs/screens/address-import.md`.
 - The letter prints the address block only when the donor has an address. Otherwise the letter starts with the date and greeting. A missing address never blocks a letter.
 - The Letters screen exports a **recipient list** (CSV: name, email, contribution total, letter version) for every donor who gets a letter. The editor can use it with her address database for envelopes or labels.
 

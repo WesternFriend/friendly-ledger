@@ -88,6 +88,14 @@ describe('SettingsScreen', () => {
 			ok: false,
 			text: 'The closing paragraph has a character the letter PDF cannot print: "☮". Nothing was changed.'
 		});
+
+		await screen.saveClosing('Thank you, Friends.\nSee you in 2027.');
+		expect(screen.status).toBeNull();
+	});
+
+	it('refuses a loose accent at the start of a paragraph of the closing', async () => {
+		await screen.saveClosing('Cafe\n\u{301}Thank you.');
+		expect(screen.status).toMatchObject({ section: 'letters', ok: false });
 	});
 
 	it('does nothing when the value did not change', async () => {

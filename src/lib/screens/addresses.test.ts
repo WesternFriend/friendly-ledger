@@ -10,7 +10,8 @@ const text = readFileSync(
 	path.resolve(import.meta.dirname, '../../../tests/fixtures/addresses.csv'),
 	'utf8'
 );
-const read = () => Promise.resolve(text);
+const read = (content = text) => Promise.resolve(new TextEncoder().encode(content));
+const readFixture = () => read();
 
 let sql: TestSql;
 let screen: AddressesScreen;
@@ -39,7 +40,8 @@ function donors() {
 describe('AddressesScreen', () => {
 	it('previews without saving, then replaces the whole address and never the name', async () => {
 		const before = donors();
-		await screen.chooseFile('addresses.csv', read);
+		await screen.chooseFile('addresses.csv', readFixture);
+		await screen.preview();
 		expect(screen.step).toMatchObject({ name: 'preview', fileName: 'addresses.csv' });
 		expect(donors()).toEqual(before);
 
@@ -60,17 +62,38 @@ describe('AddressesScreen', () => {
 		]);
 	});
 
-	it('explains a file it cannot use', async () => {
-		await screen.chooseFile('a.csv', () => Promise.resolve(text.replace('City', 'Town')));
-		expect(screen.step).toEqual({ name: 'missing-columns', columns: ['City'] });
-		await screen.chooseFile('a.csv', () => Promise.resolve(text.replace('ñ', '\u{FFFD}')));
+	it('H3: waits for the needed columns, and keeps the choice when she goes back', async () => {
+		const other = text.replace('Subscriber Number', 'ID').replace('Address Line 1', 'Street');
+		await screen.chooseFile('a.csv', () => read(other));
+		expect(screen.step.name).toBe('columns');
+		expect(screen.matched).toBe(false);
+		await screen.preview();
+		expect(screen.step.name).toBe('columns');
+
+		screen.match.subscriberNumber = 0;
+		screen.match.line1 = 2;
+		expect(screen.matched).toBe(true);
+		await screen.preview();
+		expect(screen.step).toMatchObject({ name: 'preview', plan: { changes: [{ donorId: 1 }] } });
+
+		screen.changeColumns();
+		expect(screen.step.name).toBe('columns');
+		expect(screen.match).toMatchObject({ subscriberNumber: 0, line1: 2, city: 4 });
+	});
+
+	it('H5: explains a file it cannot use', async () => {
+		await screen.chooseFile('a.csv', () => read(text.replace('ñ', '\u{FFFD}')));
 		expect(screen.step).toEqual({ name: 'unreadable-letters' });
+		await screen.chooseFile('addresses.csv', readFixture);
+		await screen.preview();
 		await screen.chooseFile('a.csv', () => Promise.reject(new Error('gone')));
+		expect(screen.step).toEqual({ name: 'choose' });
 		expect(screen.error).toBe('The file could not be read. Nothing was saved.');
 	});
 
 	it('keeps the preview when the addresses could not be saved', async () => {
-		await screen.chooseFile('addresses.csv', read);
+		await screen.chooseFile('addresses.csv', readFixture);
+		await screen.preview();
 		sql.transaction = () => Promise.reject(new Error('disk busy'));
 		await screen.runImport(backUp);
 		expect(screen.error).toBe('The addresses could not be saved. Nothing was changed.');

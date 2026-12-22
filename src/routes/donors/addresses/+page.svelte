@@ -3,7 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { backUpNow } from '#lib/backups.ts';
 	import { appSql } from '#lib/db/sql.ts';
-	import { addressText, OPTIONAL_HEADINGS, REQUIRED_HEADINGS } from '#lib/domain/address-csv.ts';
+	import { ADDRESS_FIELDS, addressText } from '#lib/domain/address-import.ts';
 	import { AddressesScreen } from '#lib/screens/addresses.svelte.ts';
 	import { plural } from '#lib/screens/import.svelte.ts';
 
@@ -14,9 +14,10 @@
 		{ choose: 'Choose address file', done: 'Import another file' }[screen.step.name as string] ??
 			'Choose a different file'
 	);
-	/** The main button is another one: "Save addresses" or "Back to donors". */
+	/** The main button is another one, such as "Save addresses". */
 	const secondary = $derived(
 		screen.step.name === 'done' ||
+			screen.step.name === 'columns' ||
 			(screen.step.name === 'preview' && screen.step.plan.changes.length > 0)
 	);
 
@@ -24,7 +25,8 @@
 		const file = event.currentTarget.files?.[0];
 		// Clearing the field lets the same file be chosen again.
 		event.currentTarget.value = '';
-		if (file) await screen.chooseFile(file.name, () => file.text());
+		if (file)
+			await screen.chooseFile(file.name, async () => new Uint8Array(await file.arrayBuffer()));
 	}
 </script>
 
@@ -39,7 +41,7 @@
 <input
 	bind:this={fileInput}
 	type="file"
-	accept=".csv,text/csv"
+	accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 	hidden
 	onchange={chooseFile}
 	aria-label="Address file"
@@ -53,26 +55,46 @@
 			every donor who needs an address.
 		</p>
 		<p>
-			Save your address spreadsheet as a CSV file. In Excel, choose "CSV UTF-8". The first row must
-			have these headings, in any order: {REQUIRED_HEADINGS.join(', ')}.
-		</p>
-		<p>The app also uses these headings when they are there: {OPTIONAL_HEADINGS.join(', ')}.</p>
-	{:else if screen.step.name === 'missing-columns'}
-		<p class="notice error" role="alert">
-			{screen.step.columns.length === 1
-				? 'This file has no column named:'
-				: 'This file has no columns named:'}
-			{screen.step.columns.join(', ')}.
-		</p>
-		<p>
-			Nothing was saved. Change the headings in the first row of your spreadsheet, save it as CSV
-			again, and choose the new file.
+			Choose your address spreadsheet, an Excel (.xlsx) or CSV file. The app reads the first sheet.
+			The first row must have the headings.
 		</p>
 	{:else if screen.step.name === 'unreadable-letters'}
 		<p class="notice error" role="alert">
 			Some letters in this file cannot be read, such as é or ñ.
 		</p>
-		<p>Nothing was saved. In Excel, save the spreadsheet as "CSV UTF-8" and choose the new file.</p>
+		<p>Nothing was saved. Save the spreadsheet as an Excel (.xlsx) file and choose the new file.</p>
+	{:else if screen.step.name === 'columns'}
+		<h2 id="columns-heading">Match the columns in {screen.step.fileName}</h2>
+		<p>
+			For each field in the app, choose the column in your file. The app already chose the columns
+			whose heading is the same.
+		</p>
+		<div class="columns">
+			{#each ADDRESS_FIELDS as field (field.key)}
+				<label for="column-{field.key}">{field.label}</label>
+				<div>
+					<select
+						id="column-{field.key}"
+						bind:value={screen.match[field.key]}
+						disabled={screen.busy}
+						aria-describedby={field.key === 'name' ? 'name-hint' : undefined}
+					>
+						<option value={null}>{field.required ? 'Choose a column' : 'Not in my file'}</option>
+						{#each screen.step.table.columns as column (column.index)}
+							<option value={column.index}>{column.label}</option>
+						{/each}
+					</select>
+					{#if field.key === 'name'}
+						<p id="name-hint" class="muted">
+							Not saved. It helps you check that each address belongs to the right donor.
+						</p>
+					{/if}
+				</div>
+			{/each}
+		</div>
+		{#if !screen.matched}
+			<p>Choose the columns for the subscriber number and address line 1 to continue.</p>
+		{/if}
 	{:else if screen.step.name === 'preview'}
 		{@const plan = screen.step.plan}
 		<h2 id="preview-heading">
@@ -140,8 +162,29 @@
 			>
 				Save addresses
 			</button>
+		{:else if screen.step.name === 'columns'}
+			<button
+				type="button"
+				class="button"
+				disabled={screen.busy || !screen.matched}
+				onclick={() => screen.preview()}
+			>
+				Show the addresses
+			</button>
 		{:else if screen.step.name === 'done'}
 			<a class="button" href={resolve('/donors')}>Back to donors</a>
+		{/if}
+		{#if screen.step.name === 'preview'}
+			<button
+				type="button"
+				class="button secondary"
+				disabled={screen.busy}
+				onclick={() => {
+					screen.changeColumns();
+				}}
+			>
+				Change the columns
+			</button>
 		{/if}
 		<button
 			type="button"
@@ -157,6 +200,22 @@
 <style>
 	.crumb {
 		margin: 0 0 6px;
+		font-size: 13px;
+	}
+
+	.columns {
+		display: grid;
+		grid-template-columns: max-content minmax(0, 320px);
+		gap: 10px 16px;
+		align-items: baseline;
+	}
+
+	.columns select {
+		width: 100%;
+	}
+
+	.columns p {
+		margin: 4px 0 0;
 		font-size: 13px;
 	}
 

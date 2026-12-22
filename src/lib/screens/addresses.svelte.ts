@@ -3,37 +3,75 @@
 // through functions the page passes in, so this module needs no Tauri.
 import { prepareAddresses, saveAddresses } from '#lib/db/addresses.ts';
 import type { Sql } from '#lib/db/sql.ts';
-import type { AddressPlan } from '#lib/domain/address-csv.ts';
+import {
+	addressRows,
+	isMatched,
+	matchColumns,
+	readAddressFile,
+	type AddressPlan,
+	type AddressTable,
+	type ColumnMatch
+} from '#lib/domain/address-import.ts';
 
 export type AddressStep =
 	| { name: 'choose' }
-	| { name: 'missing-columns'; columns: string[] }
 	| { name: 'unreadable-letters' }
-	| { name: 'preview'; fileName: string; plan: AddressPlan }
+	| { name: 'columns'; fileName: string; table: AddressTable }
+	| { name: 'preview'; fileName: string; table: AddressTable; plan: AddressPlan }
 	| { name: 'done'; count: number };
 
 export class AddressesScreen {
 	step = $state.raw<AddressStep>({ name: 'choose' });
+	/** The editor's choice on the columns step. Kept when she comes back from the preview. */
+	match = $state<ColumnMatch>(matchColumns({ columns: [], rows: [] }));
 	busy = $state(false);
 	error = $state('');
 
+	/** The subscriber number and the street have a column. */
+	matched = $derived(isMatched(this.match));
+
 	constructor(private readonly sql: Sql) {}
 
-	/** Reads the chosen file with `read` and shows what an import would change. Saves nothing. */
-	async chooseFile(fileName: string, read: () => Promise<string>): Promise<void> {
+	/** Reads the chosen file with `read` and shows its columns. Saves nothing. */
+	async chooseFile(fileName: string, read: () => Promise<Uint8Array>): Promise<void> {
 		this.busy = true;
 		this.error = '';
+		// An earlier preview is gone, so a file that cannot be read never saves the one before it.
+		this.step = { name: 'choose' };
 		try {
-			const prepared = await prepareAddresses(this.sql, await read());
-			if (prepared.ok) this.step = { name: 'preview', fileName, plan: prepared.plan };
-			else if (prepared.reason === 'missing_columns') {
-				this.step = { name: 'missing-columns', columns: prepared.columns };
+			const file = readAddressFile(await read());
+			if (file.ok) {
+				this.match = matchColumns(file.table);
+				this.step = { name: 'columns', fileName, table: file.table };
 			} else this.step = { name: 'unreadable-letters' };
 		} catch {
 			this.error = 'The file could not be read. Nothing was saved.';
 		} finally {
 			this.busy = false;
 		}
+	}
+
+	/** Shows what an import with the chosen columns would change. Saves nothing. */
+	async preview(): Promise<void> {
+		if (this.step.name !== 'columns' || !this.matched) return;
+		const { fileName, table } = this.step;
+		this.busy = true;
+		this.error = '';
+		try {
+			const plan = await prepareAddresses(this.sql, addressRows(table, this.match));
+			this.step = { name: 'preview', fileName, table, plan };
+		} catch {
+			this.error = 'The donors could not be loaded. Nothing was saved.';
+		} finally {
+			this.busy = false;
+		}
+	}
+
+	changeColumns(): void {
+		if (this.step.name !== 'preview') return;
+		const { fileName, table } = this.step;
+		this.error = '';
+		this.step = { name: 'columns', fileName, table };
 	}
 
 	/** Saves the previewed addresses. `backUp` copies the records first (D74). */

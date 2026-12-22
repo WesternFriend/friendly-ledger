@@ -198,7 +198,7 @@ export async function saveTextSetting(sql: Sql, key: TextSetting, input: string)
 		throw new Refused('The EIN has two digits, a hyphen and seven digits, for example 12-3456789.');
 	}
 	// The letter PDF cannot print every character (D76). A line break starts a new paragraph.
-	const characters = unprintable(value.replaceAll(/[\r\n]/g, ''));
+	const characters = unprintable(value.replaceAll(/[\r\n]/g, ' '));
 	if (characters.length > 0) {
 		throw new Refused(
 			`${TEXT_SETTINGS[key]} has a character the letter PDF cannot print: "${characters.join('", "')}".`

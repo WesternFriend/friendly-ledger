@@ -1,20 +1,10 @@
 // Importing addresses by subscriber number (docs/screens/address-import.md, D85).
 
-import {
-	parseAddresses,
-	planAddresses,
-	type AddressFile,
-	type AddressPlan
-} from '../domain/address-csv.ts';
+import { planAddresses, type AddressPlan, type AddressRow } from '../domain/address-import.ts';
 import type { Sql } from './sql.ts';
 
-export type PreparedAddresses =
-	Extract<AddressFile, { ok: false }> | { ok: true; plan: AddressPlan };
-
-/** What an import of this file would change. Saves nothing. */
-export async function prepareAddresses(sql: Sql, text: string): Promise<PreparedAddresses> {
-	const file = parseAddresses(text);
-	if (!file.ok) return file;
+/** What an import of these rows would change. Saves nothing. */
+export async function prepareAddresses(sql: Sql, rows: AddressRow[]): Promise<AddressPlan> {
 	const donors = await sql.select<{
 		id: number;
 		name: string;
@@ -33,18 +23,15 @@ export async function prepareAddresses(sql: Sql, text: string): Promise<Prepared
 		 FROM donors WHERE subscriber_number IS NOT NULL AND merged_into_id IS NULL
 		 ORDER BY display_name COLLATE NOCASE, id`
 	);
-	return {
-		ok: true,
-		plan: planAddresses(
-			file.rows,
-			donors.map(({ id, name, number, ...address }) => ({
-				id,
-				name,
-				subscriberNumber: number,
-				address
-			}))
-		)
-	};
+	return planAddresses(
+		rows,
+		donors.map(({ id, name, number, ...address }) => ({
+			id,
+			name,
+			subscriberNumber: number,
+			address
+		}))
+	);
 }
 
 /**

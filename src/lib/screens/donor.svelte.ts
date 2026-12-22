@@ -56,7 +56,7 @@ export class DonorScreen {
 			if (!result.ok) {
 				const text =
 					result.reason === 'number_taken'
-						? `${result.by} already has this subscriber number. Nothing was saved.`
+						? 'Another donor already has this subscriber number. Nothing was saved.'
 						: 'Type a name. Nothing was saved.';
 				this.result = { ok: false, text };
 				return;

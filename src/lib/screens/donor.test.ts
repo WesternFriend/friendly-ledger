@@ -101,7 +101,7 @@ describe('DonorScreen', () => {
 		await screen.save();
 		expect(screen.result).toEqual({
 			ok: false,
-			text: 'Robin Example already has this subscriber number. Nothing was saved.'
+			text: 'Another donor already has this subscriber number. Nothing was saved.'
 		});
 		expect(screen.numberTaken).toBe(true);
 	});
