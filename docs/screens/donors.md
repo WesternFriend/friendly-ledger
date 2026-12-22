@@ -8,7 +8,7 @@ Route: `/donors`. Sidebar label: "Donors".
 
 Design: none yet. `SPEC.md` 7 lists the screen as "Not designed yet". There is no artboard.
 
-Where it stands: Built (#23). Merging built (#24), checked in a debug build. No artboard yet.
+Where it stands: Built (#23). Merging built (#24), checked in a debug build. Link "Import addresses" added (D85). No artboard yet.
 
 ## Purpose
 

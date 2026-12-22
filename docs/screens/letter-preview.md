@@ -8,7 +8,7 @@ Route: `/letters/2026/12`, the tax year and the donor's ID. Opened from the lett
 
 Design: artboard `LetterPreview` ("Letter preview: contribution only vs. Patron"). Compared on 11 December 2026: the artboard is behind. See "Differences from the canvas".
 
-Where it stands: Built (#25, #26). Artboard behind: see the spec page.
+Where it stands: Built (#25, #26). The closing paragraph comes from Settings (D86). Artboard behind: see the spec page.
 
 ## Purpose
 

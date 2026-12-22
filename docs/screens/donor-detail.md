@@ -8,7 +8,7 @@ Route: `/donors/12`, the donor's ID. The page has no tax year: it shows all of t
 
 Design: none yet. `SPEC.md` 7 lists the screen as "Not designed yet". There is no artboard.
 
-Where it stands: Built (#23). Sent letters added with #26. No artboard yet.
+Where it stands: Built (#23). Sent letters added with #26. Subscriber number added (D85). No artboard yet.
 
 ## Purpose
 
