@@ -343,6 +343,12 @@ pub fn run() {
             sql: include_str!("../migrations/0003_seed_western_friend.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 4,
+            description: "subscriber_number",
+            sql: include_str!("../migrations/0004_subscriber_number.sql"),
+            kind: MigrationKind::Up,
+        },
     ];
 
     // The migrations are not given to the SQL plugin: it would apply them inside

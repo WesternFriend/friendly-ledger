@@ -13,6 +13,7 @@ export class DonorScreen {
 	failed = $state(false);
 	saving = $state(false);
 	nameMissing = $state(false);
+	numberTaken = $state(false);
 	result = $state<{ ok: boolean; text: string } | null>(null);
 
 	hasSentLetter = $derived(this.view?.letters.some((letter) => letter.status === 'sent') ?? false);
@@ -31,6 +32,7 @@ export class DonorScreen {
 		this.view = null;
 		this.result = null;
 		this.nameMissing = false;
+		this.numberTaken = false;
 		try {
 			// The year Year-end letters starts on, for the "not sent yet" line.
 			const lettersYear = startYear(await listTaxYears(this.sql), this.today());
@@ -49,9 +51,14 @@ export class DonorScreen {
 		let saved = false;
 		try {
 			const result = await saveDonor(this.sql, this.view.id, this.fields);
-			this.nameMissing = !result.ok;
+			this.nameMissing = !result.ok && result.reason === 'name_missing';
+			this.numberTaken = !result.ok && result.reason === 'number_taken';
 			if (!result.ok) {
-				this.result = { ok: false, text: 'Type a name. Nothing was saved.' };
+				const text =
+					result.reason === 'number_taken'
+						? `${result.by} already has this subscriber number. Nothing was saved.`
+						: 'Type a name. Nothing was saved.';
+				this.result = { ok: false, text };
 				return;
 			}
 			saved = true;

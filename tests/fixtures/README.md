@@ -4,6 +4,7 @@ Fake data only. This repository is public: never put a real PayPal export, bank 
 
 - `paypal-statement.csv`: a PayPal statement as downloaded (`docs/SPEC.md` section 4.1): `MM/DD/YYYY` dates and two-decimal amounts. 42 rows.
 - `paypal-statement-excel.csv`: the same rows after Excel saved the file again: `M/D/YY` dates, amounts without decimals, 30 rows of only commas at the end, and one Transaction ID turned into a number (row 29).
+- `addresses.csv`: an address spreadsheet saved as CSV (`docs/screens/address-import.md`): a comma inside a value, a subscriber number on two rows (1003), a row with no street (1004), a number no donor has (9999), an extra column and an empty row.
 
 The Description values other than "Subscription Payment" are guesses. PayPal does not document the values a statement uses, and the editor's real list is not known yet.
 

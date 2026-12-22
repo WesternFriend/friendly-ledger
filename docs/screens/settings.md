@@ -8,7 +8,7 @@ Route: `/settings`. Sidebar label: "Settings". The Price list at `/settings/pric
 
 Design: artboard `Settings` ("Settings: configuration"). Compared on 3 December 2026: the differences are listed at the end.
 
-Where it stands: Artboard behind: the keywords, the threshold and the payment-list checkbox are gone (D72). Not on the artboard: "Backups" (D74), opening at Backups from Home's backup notice, and "Updates" (D77).
+Where it stands: Artboard behind: the keywords, the threshold and the payment-list checkbox are gone (D72). Not on the artboard: "Backups" (D74), opening at Backups from Home's backup notice, and "Updates" (D77), and the closing paragraph (D86).
 
 ## Settings
 
@@ -18,7 +18,7 @@ At the top, in order:
 
 1. **Appearance:** Dark, Light or Match macOS. This choice is saved.
 2. **Organization:** legal name, publication name and EIN as text fields. The time zone for payment dates can only be read: it decides the tax year of every payment.
-3. **Letters:** the note "A letter uses these values until it is marked as sent. A sent letter does not change." Then signer and signer title as text fields.
+3. **Letters:** the note "A letter uses these values until it is marked as sent. A sent letter does not change." Then signer and signer title as text fields, and "Closing paragraph" as a larger text field (D86). Under it: "Your own words, the same in every letter. The app writes the paragraphs above it: the contribution total, what the donor received, and the EIN. Those are needed for taxes, so they cannot be changed here."
 4. **Plans and prices:** how many plans there are, and "Open price list".
 5. **Backups:** the two backup folders and "Restore from a backup". See "Backups" below.
 6. **Updates:** the version she has and "Check for updates". See "Updates" below.
@@ -31,16 +31,17 @@ Then one heading, "Advanced", which is closed until she opens it. Under it: "Set
 
 ### Saving
 
-There is no Save button. A field is saved when she leaves it, and a menu or checkbox when she changes it. The section then shows "Saved." When a change is refused, the field goes back to what it was, and the section says why and ends with "Nothing was changed."
+There is no Save button. A field is saved when she leaves it, and a menu or checkbox when she changes it. The section then shows "Saved." When a change is refused, the field goes back to what it was (the closing paragraph keeps her text, so she can fix it), and the section says why and ends with "Nothing was changed."
 
-| Refused                               | Message                                                                      |
-| ------------------------------------- | ---------------------------------------------------------------------------- |
-| An empty name, signer or title        | "The legal name cannot be empty." (with the name of the field)               |
-| An EIN in another shape               | "The EIN has two digits, a hyphen and seven digits, for example 12-3456789." |
-| A total that is not an amount         | "The total must be an amount, for example 45.00."                            |
-| An amount below zero                  | "The total cannot be below zero."                                            |
-| An empty account name                 | "The name of an account cannot be empty."                                    |
-| Anything else that could not be saved | "The change could not be saved."                                             |
+| Refused                                 | Message                                                                                                |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| An empty name, signer, title or closing | "The legal name cannot be empty." (with the name of the field)                                         |
+| An EIN in another shape                 | "The EIN has two digits, a hyphen and seven digits, for example 12-3456789."                           |
+| A total that is not an amount           | "The total must be an amount, for example 45.00."                                                      |
+| An amount below zero                    | "The total cannot be below zero."                                                                      |
+| An empty account name                   | "The name of an account cannot be empty."                                                              |
+| A character the letter PDF cannot print | "The closing paragraph has a character the letter PDF cannot print: "☮"." (with the name of the field) |
+| Anything else that could not be saved   | "The change could not be saved."                                                                       |
 
 ### What a change affects
 
@@ -137,4 +138,4 @@ Compared with the artboard `Settings` on 3 December 2026. The sections, their or
 - The intros of "PayPal subscriptions" and "PayPal types" are worded differently, and the first column of "PayPal types" is "Description in the PayPal file" on the screen.
 - Not on the artboard: the "Backups" section (D74) and the "Updates" section (D77).
 - Built, not on the artboard: the empty states, the loading state and the message when the database cannot be read.
-- Not built: adding or removing an account, a plan, a class or a PayPal type, changing an account code, a letter role or the time zone and picking a plan for a subscription ID. Not in v1 (decision D70): the settings file import and export, the letter wording editor, the signature image, the column mapping and the list of payments under the total. Removed (decision D72): the letter threshold setting and the organization keywords.
+- Not built: adding or removing an account, a plan, a class or a PayPal type, changing an account code, a letter role or the time zone and picking a plan for a subscription ID. Not in v1 (decision D70): the settings file import and export, the signature image, the column mapping and the list of payments under the total. Removed (decision D72): the letter threshold setting and the organization keywords.

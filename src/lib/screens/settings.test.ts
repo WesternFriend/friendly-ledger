@@ -76,6 +76,20 @@ describe('SettingsScreen', () => {
 		expect(screen.status).toEqual({ section: 'letters', ok: true, text: 'Saved.' });
 	});
 
+	it('saves the closing paragraph and explains a character the PDF cannot print', async () => {
+		await screen.saveClosing('Thank you, Friends.\nSee you in 2027. ');
+		expect(setting('letter_closing_paragraph')).toBe('Thank you, Friends.\nSee you in 2027.');
+		expect(screen.status).toEqual({ section: 'letters', ok: true, text: 'Saved.' });
+
+		await screen.saveClosing('Thank you ☮');
+		expect(setting('letter_closing_paragraph')).toBe('Thank you, Friends.\nSee you in 2027.');
+		expect(screen.status).toEqual({
+			section: 'letters',
+			ok: false,
+			text: 'The closing paragraph has a character the letter PDF cannot print: "☮". Nothing was changed.'
+		});
+	});
+
 	it('does nothing when the value did not change', async () => {
 		const before = screen.view?.values.org_ein ?? '';
 		await screen.saveText('organization', 'org_ein', { value: ` ${before} ` });

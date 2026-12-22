@@ -348,10 +348,11 @@ export function buildLetter(input: {
 			body.push(paragraph);
 		}
 	}
-	body.push(
-		fillTemplate(templates.organizationParagraph, organization),
-		fillTemplate(templates.closingParagraph, organization)
-	);
+	body.push(fillTemplate(templates.organizationParagraph, organization));
+	// The editor writes the closing in Settings (D86). Each line she starts is a paragraph.
+	for (const line of templates.closingParagraph.split(/[\r\n]+/).filter(present)) {
+		body.push(fillTemplate(line.trim(), organization));
+	}
 
 	return {
 		heading: templates.heading,

@@ -17,6 +17,7 @@ export interface MergeUndo {
 interface DonorUndoRow {
 	id: number;
 	display_name: string;
+	subscriber_number: string | null;
 	greeting: string | null;
 	address_line1: string | null;
 	address_line2: string | null;
@@ -46,6 +47,7 @@ function assignments(columns: readonly string[]): string {
 
 const DONOR_UNDO_COLUMNS = [
 	'display_name',
+	'subscriber_number',
 	'greeting',
 	...ADDRESS,
 	'notes',
@@ -58,7 +60,8 @@ const DONOR_UNDO_COLUMNS = [
  * Merges two donors (docs/screens/donors.md, "Merge two donors", D84). `keptId` is the donor
  * whose name and greeting stay; `addressFromId` is the donor whose address is kept. The other
  * donor's emails, payments and subscription links move to the kept donor, and the other donor
- * is marked as merged into it. Refused when either donor has a sent letter (D76).
+ * is marked as merged into it. The kept donor keeps its subscriber number, and takes the other
+ * donor's when it has none (D85). Refused when either donor has a sent letter (D76).
  */
 export async function mergeDonors(
 	sql: Sql,
@@ -127,9 +130,13 @@ export async function mergeDonors(
 			params: [keptId, keptId, mergedId, mergedId]
 		},
 		{
-			sql: `UPDATE donors SET ${assignments(ADDRESS)}, ${now}
+			sql: `UPDATE donors SET ${assignments(ADDRESS)}, subscriber_number = ?, ${now}
 			      WHERE id = ?`,
-			params: [...ADDRESS.map((column) => address[column]), keptId]
+			params: [
+				...ADDRESS.map((column) => address[column]),
+				kept.subscriber_number ?? merged.subscriber_number,
+				keptId
+			]
 		},
 		{ sql: `UPDATE donors SET merged_into_id = ?, ${now} WHERE id = ?`, params: [keptId, mergedId] }
 	]);

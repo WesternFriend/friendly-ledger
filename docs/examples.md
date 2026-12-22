@@ -421,6 +421,10 @@ The sentence "You received no goods or services in exchange for your other contr
 | Pat Example, greeting "Pat", no address                     | Dear Pat,        | None. The letter goes from the date to "Dear Pat," |
 | Sam Sample, no greeting, 12 Fake Street, Faketown, CA 90000 | Dear Sam Sample, | Sam Sample / 12 Fake Street / Faketown, CA 90000   |
 
+### F6. A closing with two paragraphs
+
+The closing in Settings is "It was a good year.", an empty line, and "See you in 2027.". For the donor in F1, the letter has the opening of F1, the organization paragraph, then "It was a good year." and "See you in 2027." as two paragraphs.
+
 ---
 
 ## G. Monthly export (coded sheet format)
@@ -610,3 +614,30 @@ The 2025 tax year holds one confirmed PayPal payment from Sam Sample on 12/31/20
 Totals: amount $170.00, fee -$2.28.
 
 Why: only confirmed payments are in the file. The payment marked as not income has no split lines, and the suggested one is not categorized yet. The 2025 payment is in the 2025 export. The fee is on a payment's first line only, so the Fee column adds up to the year's fees (D79).
+
+---
+
+## H. Subscriber numbers and addresses
+
+### H1. One number, one donor
+
+Casey Sample has subscriber number 1001. Typing 1001 for Robin Placeholder is refused: "Casey Sample already has this subscriber number. Nothing was saved."
+
+When two donors become one, the donor that stays keeps its number. When it has none, it takes the number of the other one. Undoing the merge gives both numbers back.
+
+### H2. Matching the address file
+
+| Donor in the app | Number | In the file                  | Result                                   |
+| ---------------- | ------ | ---------------------------- | ---------------------------------------- |
+| Alex Sample      | 1001   | The same address             | Nothing changes                          |
+| Devon Sample     | 1002   | Another address              | The whole address is replaced            |
+| Peña Fictional   | 1003   | Two rows                     | Nothing changes. The preview names Peña  |
+| Taylor Fictional | 1004   | A row with no street address | Nothing changes. The old address is kept |
+| Robin Example    | 1005   | No row                       | Nothing changes                          |
+| (nobody)         | 9999   | A row                        | Left out. No donor is made               |
+
+Why two rows change nothing: the app cannot tell which one is right.
+
+### H3. A file the app cannot use
+
+A file without the heading "City" is refused, and "City" is named. A file whose accented letters are lost is refused, so no broken name or street reaches a letter.

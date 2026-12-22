@@ -83,11 +83,23 @@
 	</section>
 
 	<section class="card" aria-labelledby="details-heading">
-		<h2 id="details-heading">Name, greeting and address</h2>
+		<h2 id="details-heading">Name, subscriber number, greeting and address</h2>
 		<form onsubmit={save}>
 			<label>
 				Name
 				<input type="text" bind:value={screen.fields.name} aria-invalid={screen.nameMissing} />
+			</label>
+			<label>
+				Subscriber number
+				<input
+					type="text"
+					bind:value={screen.fields.subscriberNumber}
+					aria-invalid={screen.numberTaken}
+					aria-describedby="number-help"
+				/>
+				<span id="number-help" class="muted small">
+					The number in your address spreadsheet. "Import addresses" uses it to find this donor.
+				</span>
 			</label>
 			<label>
 				Greeting

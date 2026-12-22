@@ -3,6 +3,7 @@
 // suggests again for the payments that are not confirmed (docs/decisions/D50.md).
 
 import { toCents } from '#lib/domain/money.ts';
+import { unprintable } from '#lib/domain/pdf.ts';
 import {
 	changeSplit,
 	dayBefore,
@@ -181,19 +182,27 @@ const TEXT_SETTINGS = {
 	org_publication_name: 'The publication name',
 	org_ein: 'The EIN',
 	letter_signer_name: 'The signer',
-	letter_signer_title: 'The signer title'
+	letter_signer_title: 'The signer title',
+	letter_closing_paragraph: 'The closing paragraph'
 } as const;
 
 export type TextSetting = keyof typeof TEXT_SETTINGS;
 
 const EIN_PATTERN = /^\d{2}-\d{7}$/;
 
-/** Saves one line of text of the organization or the letters. */
+/** Saves a text of the organization or the letters. */
 export async function saveTextSetting(sql: Sql, key: TextSetting, input: string): Promise<void> {
-	const value = input.trim();
+	const value = input.trim().replaceAll('\t', ' ');
 	if (value === '') throw new Refused(`${TEXT_SETTINGS[key]} cannot be empty.`);
 	if (key === 'org_ein' && !EIN_PATTERN.test(value)) {
 		throw new Refused('The EIN has two digits, a hyphen and seven digits, for example 12-3456789.');
+	}
+	// The letter PDF cannot print every character (D76). A line break starts a new paragraph.
+	const characters = unprintable(value.replaceAll(/[\r\n]/g, ''));
+	if (characters.length > 0) {
+		throw new Refused(
+			`${TEXT_SETTINGS[key]} has a character the letter PDF cannot print: "${characters.join('", "')}".`
+		);
 	}
 	await sql.transaction([setSetting(key, value)]);
 }

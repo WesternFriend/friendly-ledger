@@ -148,6 +148,22 @@
 					/>
 				</dd>
 			{/each}
+			<dt class="top"><label for="letter_closing_paragraph">Closing paragraph</label></dt>
+			<dd>
+				<textarea
+					id="letter_closing_paragraph"
+					rows="7"
+					aria-describedby="closing-help"
+					value={view.values.letter_closing_paragraph ?? ''}
+					onchange={(event) => {
+						void screen.saveClosing(event.currentTarget.value);
+					}}></textarea>
+				<span id="closing-help" class="muted help">
+					Your own words, the same in every letter. The app writes the paragraphs above it: the
+					contribution total, what the donor received, and the EIN. Those are needed for taxes, so
+					they cannot be changed here.
+				</span>
+			</dd>
 		</dl>
 		<SaveResult result={screen.status?.section === 'letters' ? screen.status : null} />
 	</section>
@@ -293,6 +309,18 @@
 	dd input[type='text'] {
 		width: 100%;
 		max-width: 420px;
+	}
+
+	/* A large field has its baseline at the bottom, so its label goes to the top instead. */
+	.top {
+		align-self: start;
+		padding-top: 7px;
+	}
+
+	dd textarea {
+		box-sizing: border-box;
+		width: 100%;
+		resize: vertical;
 	}
 
 	dd {
