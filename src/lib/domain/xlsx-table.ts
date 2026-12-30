@@ -54,13 +54,22 @@ function numberText(raw: string, format: string): string {
 	});
 }
 
-/** Excel's own date formats, which a file names by number only. */
-const DATE_FORMAT_IDS = new Set(['14', '15', '16', '17', '22']);
+/** Excel's own formats with a day and a year, which a file names by number only. */
+const DATE_FORMAT_IDS = new Set(['14', '15', '22', '30']);
 
-/** True for a format that shows a day or a year. Quoted text and [colors] do not count. */
+/**
+ * True for a format that shows a day and a year. A date shown without its year has a year Excel
+ * made up when it was typed, so it does not count (D90). Only the first section counts: the
+ * others are for negative numbers and text. Quoted text, [colors], escaped letters and spacing
+ * such as "_d" are left out.
+ */
 function isDateFormat(format: string): boolean {
 	const unquoted = format.split('"').filter((_, index) => index % 2 === 0);
-	return /[dy]/i.test(unquoted.join('').replaceAll(/\[[^[\]]*\]|\\./g, ''));
+	const [shown = ''] = unquoted
+		.join('')
+		.replaceAll(/\[[^[\]]*\]|[_*][^[]|\\./g, '')
+		.split(';');
+	return /d/i.test(shown) && /y/i.test(shown);
 }
 
 /**

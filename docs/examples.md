@@ -395,7 +395,7 @@ Expected: the four columns are chosen already, and she can change them. "Add 3 c
 - "What it was for" is "Choose…" on every row. Save waits until she has chosen for each check.
 - Robin's row has no date, because "Nov 14" has no year. The row says "Enter the date on the check, with the year."
 - The rest works as if she typed the rows: "Existing donor" or "New donor", the question about two donors with one name (D5), and the note about a check entered twice (D7).
-- "11/12/2026", "11/12/26", "2026-11-12" and a date cell of Excel all give Nov 12, 2026. The month comes first, as in the US. "13/2/2026" is not a date, so the field stays empty.
+- "11/12/2026", "11/12/26", "2026-11-12" and a date cell of Excel all give Nov 12, 2026. The month comes first, as in the US. "13/2/2026" is not a date, so the field stays empty. A date cell that shows no year, such as "12-Nov", stays empty too: Excel adds the year of the day it was typed, and does not show it.
 
 Why: the date on the check sets the tax year, so the app never guesses one.
 
