@@ -379,6 +379,26 @@ Expected: the row asks for the subscription type. She chooses "Basic print subsc
 
 A check marked "Split…" gets its type on Categorize. Saving the deposit again without a change to that check keeps its split and its type.
 
+### D9. Checks from a file
+
+A deposit of Nov 21, 2026 is open with one empty row. The editor chooses `checks.xlsx`:
+
+| Date       | Check number | Name         | Amount   | Memo   |
+| ---------- | ------------ | ------------ | -------- | ------ |
+| 11/12/2026 | 902          | Pat Example  | 75       |        |
+| 11/13/2026 |              | Sam Sample   | 1,250.00 | spring |
+| Nov 14     | 77           | Robin Sample | $45.00   |        |
+|            |              |              |          | total  |
+
+Expected: the four columns are chosen already, and she can change them. "Add 3 checks" fills three rows of the deposit and the empty row goes away. The last row holds nothing in the chosen columns, so it is left out. Nothing is saved.
+
+- "What it was for" is "Choose…" on every row. Save waits until she has chosen for each check.
+- Robin's row has no date, because "Nov 14" has no year. The row says "Enter the date on the check, with the year."
+- The rest works as if she typed the rows: "Existing donor" or "New donor", the question about two donors with one name (D5), and the note about a check entered twice (D7).
+- "11/12/2026", "11/12/26", "2026-11-12" and a date cell of Excel all give Nov 12, 2026. The month comes first, as in the US. "13/2/2026" is not a date, so the field stays empty.
+
+Why: the date on the check sets the tax year, so the app never guesses one.
+
 ---
 
 ## E. Who gets a letter
@@ -716,3 +736,15 @@ Expected: the Donors list does not show Lee, and says "1 contact without payment
 "Robin Example" is in the app with home@example.com and has no number. The row: 2, "Sam Example", "home@example.com sam@example.com".
 Expected: the app asks. "Same person as Robin Example": Robin gets the number 2 and sam@example.com. "A new contact": Sam is added with sam@example.com only, because home@example.com stays with Robin. No answer: nothing is saved for this row.
 Why: a couple can share an email. Robin must not get Sam's number and address.
+
+### H11. Numbers typed first, then the address list
+
+Three donors came from PayPal: "Pat Q Example", "sam sample" and "Robin Placeholder". The editor types the subscriber numbers 1001 and 1002 for Pat and Sam on their Donor pages. Then she imports an Excel file with the numbers, names and addresses, and no emails:
+
+| Subscriber number | Name          | Address line 1   |
+| ----------------- | ------------- | ---------------- |
+| 1001              | Example, Pat  | 1 Example Street |
+| 1002              | Samuel Sample | 2 Example Street |
+| 1003              | Lee Contact   | 3 Example Street |
+
+Expected: Pat and Sam get their addresses, found by number. Their names stay "Pat Q Example" and "sam sample", and their payments stay with them. Lee Contact is added with the number 1003. Robin does not change. The same file again changes nothing.

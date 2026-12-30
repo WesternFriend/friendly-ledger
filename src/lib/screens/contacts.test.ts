@@ -3,7 +3,9 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { loadDonor, saveDonor } from '#lib/db/donors.ts';
 import { createTestSql, type TestSql } from '#lib/db/test-sql.ts';
+import { writeXlsx, type Cell } from '#lib/domain/xlsx.ts';
 import { ContactsScreen } from './contacts.svelte.ts';
 
 const text = readFileSync(
@@ -35,6 +37,20 @@ function donors() {
 	return sql.all(
 		'SELECT id, display_name, address_line1, address_line2, city, postal_code, country FROM donors ORDER BY id'
 	);
+}
+
+/** The Excel file of H11. The numbers are number cells, as when she types them in Excel. */
+function addressList(): Uint8Array {
+	const text = (value: string): Cell => ({ kind: 'text', text: value });
+	return writeXlsx({
+		name: 'Addresses',
+		columns: ['Subscriber number', 'Name', 'Address line 1'],
+		rows: [
+			[{ kind: 'cents', cents: 100_100 }, text('Example, Pat'), text('1 Example Street')],
+			[{ kind: 'cents', cents: 100_200 }, text('Samuel Sample'), text('2 Example Street')],
+			[{ kind: 'cents', cents: 100_300 }, text('Lee Contact'), text('3 Example Street')]
+		]
+	});
 }
 
 describe('ContactsScreen', () => {
@@ -96,6 +112,44 @@ describe('ContactsScreen', () => {
 			{ name: 'New Person', number: '2', email: 'new@example.org' },
 			{ name: 'No Number', number: '1', email: 'other@example.org' }
 		]);
+	});
+
+	it('H11: links the address list to the numbers typed on the Donor pages', async () => {
+		sql = createTestSql();
+		screen = new ContactsScreen(sql);
+		sql.run(`INSERT INTO donors (id, display_name)
+		         VALUES (1, 'Pat Q Example'), (2, 'sam sample'), (3, 'Robin Placeholder')`);
+		sql.run(`INSERT INTO payments (donor_id, source, date_local, tax_year, gross_cents, time_zone)
+		         VALUES (1, 'paypal', '2026-11-12', 2026, 7500, 'America/Los_Angeles')`);
+		for (const [id, subscriberNumber] of [
+			[1, '1001'],
+			[2, '1002']
+		] as const) {
+			const donor = await loadDonor(sql, id, 2026);
+			if (!donor) throw new Error('No donor.');
+			expect(await saveDonor(sql, id, { ...donor.fields, subscriberNumber })).toEqual({ ok: true });
+		}
+		const readList = () => Promise.resolve(addressList());
+
+		await screen.chooseFile('list.xlsx', readList);
+		await screen.preview();
+		expect(screen.result.updates.map((update) => update.foundBy)).toEqual(['number', 'number']);
+		await screen.runImport(backUp);
+		expect(screen.step).toEqual({ name: 'done', added: 1, updated: 2 });
+		expect(
+			sql.all(`SELECT id, display_name AS name, subscriber_number AS number, address_line1 AS street,
+			                (SELECT COUNT(*) FROM payments WHERE donor_id = donors.id) AS payments
+			         FROM donors ORDER BY id`)
+		).toEqual([
+			{ id: 1, name: 'Pat Q Example', number: '1001', street: '1 Example Street', payments: 1 },
+			{ id: 2, name: 'sam sample', number: '1002', street: '2 Example Street', payments: 0 },
+			{ id: 3, name: 'Robin Placeholder', number: null, street: null, payments: 0 },
+			{ id: 4, name: 'Lee Contact', number: '1003', street: '3 Example Street', payments: 0 }
+		]);
+
+		await screen.chooseFile('list.xlsx', readList);
+		await screen.preview();
+		expect(screen.result).toEqual({ added: [], updates: [] });
 	});
 
 	it('H3: waits for the needed columns, and keeps the choice when she goes back', async () => {

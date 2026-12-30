@@ -3,9 +3,7 @@
 // Pure code: a file, a match and the people in the app in, a plan out.
 
 import { donorKey } from './checks.ts';
-import { parseCsv } from './paypal-csv.ts';
-import { columnName } from './xlsx.ts';
-import { readXlsxTable } from './xlsx-table.ts';
+import type { FileTable } from './table-file.ts';
 
 /** The app's fields, with the names they have on the Donor page. */
 export const CONTACT_FIELDS = [
@@ -40,66 +38,11 @@ export interface ContactRow {
 	address: Address;
 }
 
-export interface ContactTable {
-	/** The columns that hold anything, by position. A column without a heading is "Column C". */
-	columns: { index: number; label: string }[];
-	/** The rows under the headings that hold anything. */
-	rows: string[][];
-}
-
-export type ContactFile =
-	/** The file was saved in an older text format, so accented letters are lost. */
-	{ ok: false; reason: 'unreadable_letters' } | { ok: true; table: ContactTable };
-
-function startsWith(bytes: Uint8Array, start: readonly number[]): boolean {
-	return start.every((byte, index) => bytes[index] === byte);
-}
-
-/** A value on one line. A line break inside a cell becomes a comma, as in an address. */
-function clean(value: string): string {
-	return value
-		.split(/[\n\r]+/)
-		.map((line) => line.replaceAll(/\s+/g, ' ').trim())
-		.filter(Boolean)
-		.join(', ');
-}
-
-/**
- * The table in a CSV or .xlsx file. The first row that holds anything has the headings. The
- * content says which kind it is, not the file's name. Throws when the file holds no table.
- */
-export function readContactFile(bytes: Uint8Array): ContactFile {
-	// An older .xls file or one with a password.
-	if (startsWith(bytes, [0xd0, 0xcf])) throw new Error('Not an .xlsx or CSV file');
-	let cells: string[][];
-	// "PK": a zip file, which every .xlsx file is.
-	if (startsWith(bytes, [0x50, 0x4b])) cells = readXlsxTable(bytes);
-	else {
-		const text = new TextDecoder().decode(bytes);
-		if (text.includes('\u{FFFD}')) return { ok: false, reason: 'unreadable_letters' };
-		cells = parseCsv(text);
-	}
-	const [headings, ...rows] = cells
-		.map((row) => row.map((value) => clean(value)))
-		.filter((row) => row.some(Boolean));
-	if (!headings) throw new Error('The file is empty');
-
-	const width = Math.max(headings.length, ...rows.map((row) => row.length));
-	const columns = Array.from({ length: width }, (_, index) => {
-		const heading = headings[index] ?? '';
-		const used = heading !== '' || rows.some((row) => (row[index] ?? '') !== '');
-		return { index, label: heading === '' ? `Column ${columnName(index)}` : heading, used };
-	})
-		.filter(({ used }) => used)
-		.map(({ index, label }) => ({ index, label }));
-	return { ok: true, table: { columns, rows } };
-}
-
 /**
  * The columns whose heading is a field's own name, in any capitals. The editor chooses the
  * rest. A heading that is there twice is left to her too.
  */
-export function matchColumns({ columns }: ContactTable): ColumnMatch {
+export function matchColumns({ columns }: FileTable): ColumnMatch {
 	const find = (label: string): number | null => {
 		const [column, second] = columns.filter(
 			(item) => item.label.toLowerCase() === label.toLowerCase()
@@ -128,7 +71,7 @@ function sameText(one: string, other: string): boolean {
 	return one.toLowerCase() === other.toLowerCase();
 }
 
-export function contactRows({ rows }: ContactTable, match: ColumnMatch): ContactRow[] {
+export function contactRows({ rows }: FileTable, match: ColumnMatch): ContactRow[] {
 	return rows.map((row) => {
 		const value = (key: keyof ColumnMatch) => {
 			const index = match[key];

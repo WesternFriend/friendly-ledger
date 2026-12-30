@@ -8,18 +8,17 @@ import {
 	contactRows,
 	isMatched,
 	matchColumns,
-	readContactFile,
 	type ColumnMatch,
 	type ContactAnswer,
-	type ContactPlan,
-	type ContactTable
+	type ContactPlan
 } from '#lib/domain/contact-import.ts';
+import { readTableFile, type FileTable } from '#lib/domain/table-file.ts';
 
 export type ContactStep =
 	| { name: 'choose' }
 	| { name: 'unreadable-letters' }
-	| { name: 'columns'; fileName: string; table: ContactTable }
-	| { name: 'preview'; fileName: string; table: ContactTable; plan: ContactPlan }
+	| { name: 'columns'; fileName: string; table: FileTable }
+	| { name: 'preview'; fileName: string; table: FileTable; plan: ContactPlan }
 	| { name: 'done'; added: number; updated: number };
 
 export class ContactsScreen {
@@ -50,7 +49,7 @@ export class ContactsScreen {
 		// An earlier preview is gone, so a file that cannot be read never saves the one before it.
 		this.step = { name: 'choose' };
 		try {
-			const file = readContactFile(await read());
+			const file = readTableFile(await read());
 			if (file.ok) {
 				this.match = matchColumns(file.table);
 				this.step = { name: 'columns', fileName, table: file.table };

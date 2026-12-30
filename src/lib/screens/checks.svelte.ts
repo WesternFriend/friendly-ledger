@@ -28,6 +28,7 @@ import {
 	type CheckEntry,
 	type SavedCheck
 } from '#lib/domain/checks.ts';
+import type { ImportedCheck } from '#lib/domain/check-import.ts';
 import { formatDate } from '#lib/domain/import-plan.ts';
 import { formatCents } from '#lib/domain/money.ts';
 import { NOT_SHOWN } from '#lib/screens/not-shown.ts';
@@ -259,6 +260,16 @@ export class ChecksScreen {
 		const row = this.blankRow();
 		this.draft.rows.push(row);
 		return row.key;
+	}
+
+	/**
+	 * Adds the checks of a file as rows, as if she typed them (D90). The blank row of a new
+	 * deposit goes away. Nothing is saved.
+	 */
+	addImported(checks: readonly ImportedCheck[]) {
+		if (!this.draft) return;
+		const typed = this.draft.rows.filter((_, index) => this.read[index]?.kind !== 'blank');
+		this.draft.rows = [...typed, ...checks.map((check) => ({ ...this.blankRow(), ...check }))];
 	}
 
 	removeRow(key: number) {

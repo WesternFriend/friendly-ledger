@@ -193,7 +193,7 @@ This is what she sends the bookkeeper monthly today. The app must **export** thi
 - She has one large Excel workbook with several sheets, including bank debits and credits for all platforms. Her bank cannot export CSV.
 - The coded PayPal transactions are on a separate sheet.
 - **Ownership rule to avoid double counting:** PayPal payments come only from the PayPal CSV. Checks and other non-PayPal income come from the bank side. The app never reads PayPal lines from the bank side as income, and ignores PayPal-to-bank transfers.
-- v1: checks are typed in the Record checks screen, and matched against the deposit total on the bank statement when she types it (decision D63). Importing checks from the workbook is a possible later step (waiting on a sample of that sheet).
+- v1: checks are typed in the Record checks screen, and matched against the deposit total on the bank statement when she types it (decision D63). She can also fill the rows of a deposit from an Excel or CSV file with only checks (decision D90). The workbook itself is not imported.
 
 ### 4.4 Donor mailing addresses
 
@@ -364,7 +364,7 @@ See the design canvas for layouts. Each screen below exists there.
 
 - PayPal API.
 - Expense accounts and full bookkeeping.
-- Importing checks from the bank workbook (later, after seeing a sample).
+- Importing the bank workbook itself. A file with only the checks of one deposit can be imported (decision D90).
 - Mixed-format group orders and contributions on top of group orders (manual split only).
 - Sending email from the app. **v1 stops at PDF letters** (one combined PDF for printing plus one PDF per donor). Email is a stretch goal.
 - Group-rate matching (shelved until next year; see 3.4).
@@ -404,7 +404,7 @@ An "Until answered" line is a placeholder, not a decision. Do not build more on 
 8. Does she download a **monthly statement** or a **custom statement** from PayPal? Monthly statements fit her routine and are the simplest instruction to give.
 9. Structure of the bank workbook's check rows (one row per check, or deposit totals only).
 10. Accountant review of the version 2 letter, with the wording as it is now (decision D21). Descriptions to confirm: "a one-year Patron print subscription", "a one-year Patron PDF subscription", "a one-year Patron print and PDF subscription".
-11. Answered 11 December 2026 (decision D62): the editor types the January to November 2026 checks into Record checks, one deposit at a time, with each deposit's real date. No importer for now. The question was: how do 2026's checks get into the app before the January letters? The other options were importing the check rows from her workbook, or writing letters for PayPal donors only this year. Look at it again after she has entered a few deposits by hand.
+11. Answered 11 December 2026 (decision D62): the editor types the January to November 2026 checks into Record checks, one deposit at a time, with each deposit's real date. No importer for now. The question was: how do 2026's checks get into the app before the January letters? The other options were importing the check rows from her workbook, or writing letters for PayPal donors only this year. Look at it again after she has entered a few deposits by hand. Changed 30 December 2026 (decision D90): the rows of a deposit can also come from an Excel or CSV file.
 12. Which date sets a check's tax year? Built as: the date on the check (5.3). Confirm with the editor and the accountant.
 13. Which Description values appear in a year of her statements? (A list of the values only, no other data.) Until answered: the seeded list in 4.1, marked unconfirmed.
 14. Does she open the PayPal file in Excel before saving it? If so, ask her to keep the original download for the app.
