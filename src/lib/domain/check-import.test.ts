@@ -66,13 +66,27 @@ describe('importedChecks', () => {
 		const expected = [{ date: '2026-11-12', number: '', donor: 'Pat Example', amount: '75.50' }];
 		expect(checks(dateCell())).toEqual(expected);
 		// Excel's own format 14, which is not written out in the file.
-		const own = dateCell((xml) => xml.replace('<xf numFmtId="164"', '<xf numFmtId="14"'));
-		expect(checks(own)).toEqual(expected);
+		for (const id of ['14', '30']) {
+			const own = dateCell((xml) => xml.replace('<xf numFmtId="164"', `<xf numFmtId="${id}"`));
+			expect(checks(own)).toEqual(expected);
+		}
 		// An older Excel for Mac counts from 1904: the same day has a number 1462 lower.
 		const mac = dateCell((xml) =>
 			xml.replace('<sheets>', '<workbookPr date1904="1"/><sheets>').replace('46338', '44876')
 		);
 		expect(checks(mac)).toEqual(expected);
+	});
+
+	it.each([
+		['d-mmm', ''],
+		['m/d', ''],
+		['mmm-yy', ''],
+		['0_d_y', ''],
+		['[&gt;=100]0;yyyy-mm-dd', ''],
+		['[$-409]d-mmm-yyyy;@', '2026-11-12']
+	])('D9: reads a date cell with the format %s as "%s"', (format, expected) => {
+		const read = dateCell((xml) => xml.replace('formatCode="m/d/yyyy"', `formatCode="${format}"`));
+		expect(checks(read)[0]?.date).toBe(expected);
 	});
 
 	it('keeps an amount it cannot read, so the row shows it', () => {

@@ -92,6 +92,20 @@ describe('CheckFile', () => {
 		]);
 	});
 
+	it('ignores a slow read of an earlier file', async () => {
+		const slow = Promise.withResolvers<Uint8Array>();
+		const broken = Promise.withResolvers<Uint8Array>();
+		const a = file.choose('a.csv', () => slow.promise);
+		const b = file.choose('b.csv', () => broken.promise);
+		expect(await file.choose('c.csv', read(CHECKS))).toBe(true);
+		slow.resolve(new TextEncoder().encode('Date\n1'));
+		broken.reject(new Error('gone'));
+		expect(await Promise.all([a, b])).toEqual([false, false]);
+		expect(file.open?.name).toBe('c.csv');
+		expect(file.matched).toBe(true);
+		expect(file.error).toBe('');
+	});
+
 	it('explains a file it cannot use, and adds nothing', async () => {
 		expect(await file.choose('a.csv', read('Date,Name\n1,Pe\u{FFFD}a'))).toBe(false);
 		expect(file.error).toMatch(/^Some letters in this file cannot be read/);

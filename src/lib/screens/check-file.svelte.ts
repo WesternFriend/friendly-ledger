@@ -21,15 +21,22 @@ export class CheckFile {
 	matched = $derived(hasCheckColumns(this.match));
 	checks = $derived(this.open ? importedChecks(this.open.table, this.match) : []);
 
+	/** Counts the chosen files, so a slow read of an earlier one is ignored. */
+	private latest = 0;
+
 	constructor(private readonly addChecks: (checks: ImportedCheck[]) => void) {}
 
 	/** Reads the chosen file with `read`. True when its columns can be matched. */
 	async choose(name: string, read: () => Promise<Uint8Array>): Promise<boolean> {
+		this.latest += 1;
+		const current = this.latest;
 		this.open = null;
 		this.error = '';
 		this.added = '';
 		try {
-			const file = readTableFile(await read());
+			const bytes = await read();
+			if (current !== this.latest) return false;
+			const file = readTableFile(bytes);
 			if (file.ok) {
 				this.match = matchCheckColumns(file.table);
 				this.open = { name, table: file.table };
@@ -38,7 +45,7 @@ export class CheckFile {
 			this.error =
 				'Some letters in this file cannot be read, such as é or ñ. No checks were added. Save the spreadsheet as an Excel (.xlsx) file and choose the new file.';
 		} catch {
-			this.error = 'The file could not be read. No checks were added.';
+			if (current === this.latest) this.error = 'The file could not be read. No checks were added.';
 		}
 		return false;
 	}
