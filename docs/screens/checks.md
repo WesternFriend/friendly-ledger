@@ -2,13 +2,13 @@
 
 Status: built for the demo on 11 December 2026. Changed after the editor's check-in on 11 December 2026: the date on a check has a year and a calendar (decision D61), "Check no." comes before the name, and the line beside Save says what is missing. Also on 11 December 2026: a deposit can have any date, so the earlier checks of the year can be typed in (decision D62), a check already saved is pointed out under its row (example D7), and "Deposit on bank statement" is optional (decision D63). On 3 December 2026 the product owner compared it with the artboard and settled the wording: plain words for what a check was for, a question for two donors with one name, and no "batch" on screen (decision D55). Not clicked through by the product owner yet.
 
-Sources: the design canvas (layout), `SPEC.md` sections 4.3 and 5.3, `examples.md` section D, decisions D41 to D45, D55 and D61 to D63, and `glossary.md`.
+Sources: the design canvas (layout), `SPEC.md` sections 4.3 and 5.3, `examples.md` section D, decisions D41 to D45, D55, D61 to D63 and D90, and `glossary.md`.
 
 Route: `/checks`. Sidebar label: "Record checks".
 
 Design: artboard `Checks` ("Record checks: match the bank statement"). Compared on 3 December 2026: the differences are listed at the end.
 
-Where it stands: Spec page and app in step. Artboard behind: "Subscription type" (D89), column order, the date field (D61), "?", "(optional)", example D7.
+Where it stands: Spec page and app in step. "Import checks" (D90) is not tried with the editor's real file yet. Artboard behind: "Import checks", "Subscription type" (D89), column order, the date field (D61), "?", "(optional)", example D7.
 
 ## Purpose
 
@@ -58,6 +58,33 @@ One row for each check. The columns: "Date on the check", "Check no.", "Name on 
 - **What it was for:** see below.
 - "Remove" takes a row away. "Add a check" adds one. Enter moves to the next row and adds one after the last.
 - A row with nothing typed is ignored.
+
+### Import checks
+
+The button "Import checks", above the rows of a deposit, fills rows from a file (example D9, decision D90). Beside it: "Adds the checks of this deposit from an Excel (.xlsx) or CSV file. The first row must have the headings."
+
+One file is for one deposit. In an Excel file the app reads the first sheet only.
+
+After she chooses a file, a dialog opens: "Match the columns in checks.xlsx". One menu for each field, with every column of the file that holds anything:
+
+| Field             | Needed | Headings the app chooses by itself |
+| ----------------- | ------ | ---------------------------------- |
+| Date on the check | Yes    | "Date on the check", "Date"        |
+| Check no.         | No     | "Check no.", "Check number"        |
+| Name on the check | Yes    | "Name on the check", "Name"        |
+| Amount            | Yes    | "Amount"                           |
+
+- Capitals do not count. When two columns fit one field, she chooses.
+- Not chosen: "Choose a column" for a needed field, "Not in my file" for "Check no.".
+- Under the menus: "Choose the columns for the date, the name and the amount to continue." When they are chosen: "Nothing is saved until you save the deposit."
+- Buttons: "Add 8 checks" and "Cancel".
+
+The checks are added under the rows she already typed. Then: "8 checks added from checks.xlsx. Not saved yet. Look at each row and choose what the check was for." Each row then works as if she typed it, with the same labels, messages and notes.
+
+- "What it was for" is not read from the file. She chooses it for every check (decision D44).
+- A date the app cannot read for certain, such as one without a year, stays empty. An amount it cannot read stays as it is in the file. The row then asks for it.
+- Accented letters are lost: "Some letters in this file cannot be read, such as é or ñ. No checks were added. Save the spreadsheet as an Excel (.xlsx) file and choose the new file."
+- The file cannot be read: "The file could not be read. No checks were added."
 
 ### What it was for
 
@@ -149,5 +176,6 @@ Compared with the artboard `Checks` on 3 December 2026.
 - The "?" beside "Deposit on bank statement" is not on the artboard.
 - On the artboard "Deposit on bank statement" is needed. On the screen it is optional (decision D63).
 - The note under a check that may be entered twice is not on the artboard (example D7).
+- "Import checks" is not on the artboard.
 - Built, not on the artboard: every field of every row can be changed, "Add a check" and "Remove", the list of deposits, "Cancel", "Delete this deposit", the messages under a row, and the closed month.
 - Not built: "Attach scans", choosing the tax year by hand, and marking an amount that is unusual for a donor (outside the MVP, and no longer on the artboard).

@@ -3,6 +3,7 @@
 	import { onMount } from 'svelte';
 	import CheckTable from '#lib/components/CheckTable.svelte';
 	import DepositHeader from '#lib/components/DepositHeader.svelte';
+	import ImportChecks from '#lib/components/ImportChecks.svelte';
 	import { focusDate } from '#lib/components/focus-date.ts';
 	import { appSql } from '#lib/db/sql.ts';
 	import { balanceLabel } from '#lib/domain/checks.ts';
@@ -63,6 +64,7 @@
 		<p class="notice error" role="alert">{screen.error}</p>
 	{/if}
 
+	<ImportChecks {screen} />
 	<CheckTable {screen} />
 
 	<div class="actions">

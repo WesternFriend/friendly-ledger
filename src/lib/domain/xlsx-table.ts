@@ -1,5 +1,5 @@
-// Reads the first sheet of an .xlsx file as rows of text (D85). Made for the editor's address
-// spreadsheet: a file saved by Excel or Google Sheets, not only one this app wrote. Styles,
+// Reads the first sheet of an .xlsx file as rows of text (D85). Made for the editor's own
+// spreadsheets: a file saved by Excel or Google Sheets, not only one this app wrote. Styles,
 // formulas and other sheets are left out. Nothing here uses the network.
 
 import { strFromU8, unzipSync } from 'fflate';
@@ -54,6 +54,38 @@ function numberText(raw: string, format: string): string {
 	});
 }
 
+/** Excel's own formats with a day and a year, which a file names by number only. */
+const DATE_FORMAT_IDS = new Set(['14', '15', '22', '30']);
+
+/**
+ * True for a format that shows a day and a year. A date shown without its year has a year Excel
+ * made up when it was typed, so it does not count (D90). Only the first section counts: the
+ * others are for negative numbers and text. Quoted text, [colors], escaped letters and spacing
+ * such as "_d" are left out.
+ */
+function isDateFormat(format: string): boolean {
+	const unquoted = format.split('"').filter((_, index) => index % 2 === 0);
+	const [shown = ''] = unquoted
+		.join('')
+		.replaceAll(/\[[^[\]]*\]|[_*][^[]|\\./g, '')
+		.split(';');
+	return /d/i.test(shown) && /y/i.test(shown);
+}
+
+/**
+ * A date cell as YYYY-MM-DD. Excel stores a date as the number of days since the end of 1899,
+ * or since 1904 in a file from an older Excel for Mac.
+ */
+function dateText(raw: string, is1904: boolean): string {
+	const days = Math.floor(Number(raw)) + (is1904 ? 1462 : 0);
+	const date = new Date(Date.UTC(1899, 11, 30 + days));
+	return Number.isNaN(date.getTime()) ? raw : date.toISOString().slice(0, 10);
+}
+
+function numericText(raw: string, format: string, is1904: boolean): string {
+	return isDateFormat(format) ? dateText(raw, is1904) : numberText(raw, format);
+}
+
 /** The number format of each cell style, by position in cellXfs. */
 function styleFormats(styles: string): string[] {
 	const formats = new Map(
@@ -63,9 +95,10 @@ function styleFormats(styles: string): string[] {
 		])
 	);
 	const cellXfs = /<cellXfs\b[^>]*>(.*?)<\/cellXfs>/s.exec(styles)?.[1] ?? '';
-	return [...cellXfs.matchAll(/<xf\s[^>]*>/g)].map(
-		([tag]) => formats.get(attribute(tag, 'numFmtId')) ?? ''
-	);
+	return [...cellXfs.matchAll(/<xf\s[^>]*>/g)].map(([tag]) => {
+		const id = attribute(tag, 'numFmtId') ?? '';
+		return formats.get(id) ?? (DATE_FORMAT_IDS.has(id) ? 'm/d/yyyy' : '');
+	});
 }
 
 /** 0 for "A2", 26 for "AA2". */
@@ -77,7 +110,14 @@ function columnIndex(ref: string): number {
 	return index - 1;
 }
 
-function cellText(tag: string, content: string, strings: string[], formats: string[]): string {
+/** What the cells of a sheet point at. */
+interface Book {
+	strings: string[];
+	formats: string[];
+	is1904: boolean;
+}
+
+function cellText(tag: string, content: string, { strings, formats, is1904 }: Book): string {
 	const type = attribute(tag, 't') ?? 'n';
 	if (type === 'inlineStr') return richText(content);
 	// An error, such as #N/A, is not a value.
@@ -85,10 +125,11 @@ function cellText(tag: string, content: string, strings: string[], formats: stri
 	const raw = unescapeXml(/<v(?:\s[^>]*)?>(.*?)<\/v>/s.exec(content)?.[1] ?? '');
 	if (type === 's') return strings[Number(raw)] ?? '';
 	if (type !== 'n' || raw === '') return raw;
-	return numberText(raw, formats[Number(attribute(tag, 's') ?? 0)] ?? '');
+	const format = formats[Number(attribute(tag, 's') ?? 0)] ?? '';
+	return numericText(raw, format, is1904);
 }
 
-function sheetRows(sheet: string, strings: string[], formats: string[]): string[][] {
+function sheetRows(sheet: string, book: Book): string[][] {
 	return [...sheet.matchAll(/<row\b[^>]*[^>/]>(.*?)<\/row>|<row>(.*?)<\/row>/gs)].map(
 		([, content, plain]) => {
 			const row: string[] = [];
@@ -98,7 +139,7 @@ function sheetRows(sheet: string, strings: string[], formats: string[]): string[
 				const ref = attribute(tag, 'r');
 				const index = ref === undefined ? row.length : columnIndex(ref);
 				while (row.length < index) row.push('');
-				row[index] = cellText(tag, inner, strings, formats);
+				row[index] = cellText(tag, inner, book);
 			}
 			return row;
 		}
@@ -128,12 +169,17 @@ export function readXlsxTable(bytes: Uint8Array): string[][] {
 		const link = links.find((item) => item.type.endsWith(`/${type}`));
 		return link ? part(link.path) : '';
 	};
-	const firstSheet = /<sheet\s[^>]*>/.exec(part('xl/workbook.xml'))?.[0] ?? '';
+	const workbook = part('xl/workbook.xml');
+	const firstSheet = /<sheet\s[^>]*>/.exec(workbook)?.[0] ?? '';
 	const sheetId = /\s\w+:id="([^"]*)"/.exec(firstSheet)?.[1];
 	const sheet = links.find((link) => link.id === sheetId);
 	if (!sheet) throw new Error('No sheet in the file');
 
 	const items = optional('sharedStrings').matchAll(/<si\s*\/>|<si>(.*?)<\/si>/gs);
 	const strings = [...items].map(([, xml = '']) => richText(xml));
-	return sheetRows(part(sheet.path), strings, styleFormats(optional('styles')));
+	return sheetRows(part(sheet.path), {
+		strings,
+		formats: styleFormats(optional('styles')),
+		is1904: /<workbookPr\s[^>]*date1904="(?:1|true)"/.test(workbook)
+	});
 }
